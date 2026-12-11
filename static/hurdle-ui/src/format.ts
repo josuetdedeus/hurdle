@@ -24,7 +24,7 @@ export function formatAssumptionValue(value: number, unit: AssumptionUnit): stri
   }
 }
 
-export function formatPct(decimalRatio: number, digits: number = 1): string {
+export function formatPct(decimalRatio: number, digits: number = 0): string {
   if (!Number.isFinite(decimalRatio)) return '--';
   return `${(decimalRatio * 100).toFixed(digits)}%`;
 }
@@ -49,11 +49,11 @@ export function formatValuationMetric(
 export function gateLabel(status: GateStatus): string {
   switch (status) {
     case 'CLEARED':
-      return 'IC CLEARED';
+      return 'Clears hurdle';
     case 'DRIFT':
-      return 'THESIS DRIFT';
+      return 'At risk';
     case 'BLOCKED':
-      return 'SHIP BLOCKED';
+      return 'Blocked';
   }
 }
 
@@ -68,7 +68,7 @@ export function diligenceLabel(state: JiraDiligenceState): string {
     case 'verified':
       return 'Verified';
     case 'in_progress':
-      return 'In Progress';
+      return 'In progress';
     case 'overdue':
       return 'Overdue';
     case 'flagged':
@@ -91,11 +91,17 @@ export function formatShortTimestamp(iso: string): string {
 export function sliderBoundsForUnit(
   baseValue: number,
   unit: AssumptionUnit,
-): { minDelta: number; maxDelta: number; step: number; mode: 'absolute' | 'relative_pct'; formatDelta: (d: number) => string } {
+): {
+  minDelta: number;
+  maxDelta: number;
+  step: number;
+  mode: 'absolute' | 'relative_pct';
+  formatDelta: (d: number) => string;
+} {
   if (unit === 'fx_rate') {
     return {
-      minDelta: -12,
-      maxDelta: 15,
+      minDelta: -10,
+      maxDelta: 14,
       step: 0.5,
       mode: 'relative_pct',
       formatDelta: (d) => `${d >= 0 ? '+' : ''}${d.toFixed(1)}%`,
@@ -119,7 +125,6 @@ export function sliderBoundsForUnit(
       formatDelta: (d) => `${d >= 0 ? '+' : ''}${d.toFixed(2)}x`,
     };
   }
-  // ratio or currency
   const span = Math.max(0.15, Math.abs(baseValue) * 0.25);
   return {
     minDelta: Number((-span).toFixed(2)),

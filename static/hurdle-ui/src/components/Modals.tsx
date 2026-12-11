@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import type { AssumptionNode, ValuationModelType } from '../types';
+import type { AssumptionNode } from '../types';
 
 interface EditNodeModalProps {
   node: AssumptionNode;
@@ -45,44 +45,44 @@ export const EditNodeModal: React.FC<EditNodeModalProps> = ({
   };
 
   return (
-    <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal-card" onClick={(e) => e.stopPropagation()}>
-        <div className="card-header">
-          <span className="card-title">Edit Assumption: {node.label}</span>
-          <button className="btn btn-xs btn-ghost" onClick={onClose}>
-            ✕
+    <div className="ads-modal-backdrop" onClick={onClose}>
+      <div className="ads-modal" onClick={(e) => e.stopPropagation()}>
+        <div className="ads-card-header">
+          <strong>Edit driver: {node.label}</strong>
+          <button className="ads-btn ads-btn-sm ads-btn-subtle" onClick={onClose}>
+            Close
           </button>
         </div>
-        <form className="card-body" onSubmit={handleSubmit}>
-          <div style={{ fontSize: 11.5, color: 'var(--text-muted)', marginBottom: 10 }}>
-            {node.tooltip} {isPct ? '(Values entered in %)' : ''}
+        <form className="ads-card-body" onSubmit={handleSubmit}>
+          <div style={{ fontSize: 12.5, color: 'var(--text-subtle)', marginBottom: 12 }}>
+            {node.tooltip} {isPct ? '(Entered in %)' : ''}
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-            <div className="field">
-              <label>Base Case {isPct ? '(%)' : ''}</label>
-              <input className="input mono" type="number" step="any" value={baseStr} onChange={(e) => setBaseStr(e.target.value)} required />
+            <div className="ads-field">
+              <label>Base value {isPct ? '(%)' : ''}</label>
+              <input className="ads-input mono" type="number" step="any" value={baseStr} onChange={(e) => setBaseStr(e.target.value)} required />
             </div>
-            <div className="field">
-              <label>Std Dev σ {isPct ? '(%)' : ''}</label>
-              <input className="input mono" type="number" step="any" value={stdStr} onChange={(e) => setStdStr(e.target.value)} required />
+            <div className="ads-field">
+              <label>Annual volatility σ {isPct ? '(%)' : ''}</label>
+              <input className="ads-input mono" type="number" step="any" value={stdStr} onChange={(e) => setStdStr(e.target.value)} required />
             </div>
-            <div className="field">
+            <div className="ads-field">
               <label>Downside {isPct ? '(%)' : ''}</label>
-              <input className="input mono" type="number" step="any" value={downStr} onChange={(e) => setDownStr(e.target.value)} required />
+              <input className="ads-input mono" type="number" step="any" value={downStr} onChange={(e) => setDownStr(e.target.value)} required />
             </div>
-            <div className="field">
+            <div className="ads-field">
               <label>Upside {isPct ? '(%)' : ''}</label>
-              <input className="input mono" type="number" step="any" value={upStr} onChange={(e) => setUpStr(e.target.value)} required />
+              <input className="ads-input mono" type="number" step="any" value={upStr} onChange={(e) => setUpStr(e.target.value)} required />
             </div>
           </div>
-          <div className="field">
-            <label>Evidence Freshness TTL (Days)</label>
-            <input className="input mono" type="number" min={1} max={365} value={ttlStr} onChange={(e) => setTtlStr(e.target.value)} required />
+          <div className="ads-field">
+            <label>Verification freshness window (days)</label>
+            <input className="ads-input mono" type="number" min={1} max={365} value={ttlStr} onChange={(e) => setTtlStr(e.target.value)} required />
           </div>
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 12 }}>
-            <button type="button" className="btn" onClick={onClose}>Cancel</button>
-            <button type="submit" className="btn btn-primary" disabled={busy}>
-              {busy ? 'Recalculating...' : 'Save & Mark Verified'}
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 14 }}>
+            <button type="button" className="ads-btn" onClick={onClose}>Cancel</button>
+            <button type="submit" className="ads-btn ads-btn-primary" disabled={busy}>
+              {busy ? 'Recalculating...' : 'Save & verify'}
             </button>
           </div>
         </form>
@@ -116,42 +116,105 @@ export const AddDiligenceModal: React.FC<AddDiligenceModalProps> = ({
   };
 
   return (
-    <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal-card" onClick={(e) => e.stopPropagation()}>
-        <div className="card-header">
-          <span className="card-title">Bind New Jira Diligence Check</span>
-          <button className="btn btn-xs btn-ghost" onClick={onClose}>
-            ✕
+    <div className="ads-modal-backdrop" onClick={onClose}>
+      <div className="ads-modal" onClick={(e) => e.stopPropagation()}>
+        <div className="ads-card-header">
+          <strong>Add Jira due-diligence check</strong>
+          <button className="ads-btn ads-btn-sm ads-btn-subtle" onClick={onClose}>
+            Close
           </button>
         </div>
-        <form className="card-body" onSubmit={handleSubmit}>
-          <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginBottom: 10 }}>
-            Creates a live Jira issue in <strong>{projectKey}</strong> linked directly to{' '}
-            <strong>{node.label}</strong> (<code className="mono">{node.key}</code>). Flagging
-            it doubles node variance in the simulation.
+        <form className="ads-card-body" onSubmit={handleSubmit}>
+          <div style={{ fontSize: 12.5, color: 'var(--text-subtle)', marginBottom: 12 }}>
+            Creates a live Jira issue in <strong>{projectKey}</strong> linked to{' '}
+            <strong>{node.label}</strong>. Flagging the ticket widens this driver&apos;s
+            uncertainty range 2x.
           </div>
-          <div className="field">
-            <label>Jira Issue Summary</label>
+          <div className="ads-field">
+            <label>Jira issue summary</label>
             <input
-              className="input"
+              className="ads-input"
               type="text"
               value={summary}
               onChange={(e) => setSummary(e.target.value)}
               required
             />
           </div>
-          <label style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 12, cursor: 'pointer', marginBottom: 12 }}>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 12.5, cursor: 'pointer', marginBottom: 14 }}>
             <input
               type="checkbox"
               checked={isCritical}
               onChange={(e) => setIsCritical(e.target.checked)}
             />
-            Critical IC Blocker (locks Ship Gate if Flagged)
+            Critical check (blocks approval transition if flagged)
           </label>
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-            <button type="button" className="btn" onClick={onClose}>Cancel</button>
-            <button type="submit" className="btn btn-primary" disabled={busy}>
-              {busy ? 'Creating Jira Issue...' : 'Create & Bind to DAG'}
+            <button type="button" className="ads-btn" onClick={onClose}>Cancel</button>
+            <button type="submit" className="ads-btn ads-btn-primary" disabled={busy}>
+              {busy ? 'Creating...' : 'Create Jira check'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+};
+
+interface OverrideModalProps {
+  dealCode: string;
+  snapshotSequence: number;
+  busy: boolean;
+  onClose: () => void;
+  onSubmit: (reason: string) => void;
+}
+
+export const OverrideModal: React.FC<OverrideModalProps> = ({
+  dealCode,
+  snapshotSequence,
+  busy,
+  onClose,
+  onSubmit,
+}) => {
+  const [reason, setReason] = useState('');
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (reason.trim().length < 5) return;
+    onSubmit(reason.trim());
+  };
+
+  return (
+    <div className="ads-modal-backdrop" onClick={onClose}>
+      <div className="ads-modal" onClick={(e) => e.stopPropagation()}>
+        <div className="ads-card-header">
+          <strong>Record committee override ({dealCode})</strong>
+          <button className="ads-btn ads-btn-sm ads-btn-subtle" onClick={onClose}>
+            Close
+          </button>
+        </div>
+        <form className="ads-card-body" onSubmit={handleSubmit}>
+          <div style={{ fontSize: 12.5, color: 'var(--text-subtle)', marginBottom: 12 }}>
+            Allows approving this deal in Jira for <strong>Snapshot #{snapshotSequence}</strong>{' '}
+            only. The justification is recorded permanently in the SHA-256 history and posted to
+            the Jira ticket. Any subsequent assumption or ticket change automatically revokes this
+            override.
+          </div>
+          <div className="ads-field">
+            <label>Written committee justification</label>
+            <input
+              className="ads-input"
+              type="text"
+              placeholder="e.g. IC approved subject to closing escrow on insurer renewal"
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              minLength={5}
+              required
+            />
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 14 }}>
+            <button type="button" className="ads-btn" onClick={onClose}>Cancel</button>
+            <button type="submit" className="ads-btn ads-btn-primary" disabled={busy || reason.trim().length < 5}>
+              {busy ? 'Recording...' : 'Record override'}
             </button>
           </div>
         </form>
@@ -164,7 +227,7 @@ interface NewDealModalProps {
   projectKey: string;
   busy: boolean;
   onClose: () => void;
-  onCreate: (input: { template: ValuationModelType; title: string; code: string }) => void;
+  onCreate: (input: { title: string; code: string }) => void;
 }
 
 export const NewDealModal: React.FC<NewDealModalProps> = ({
@@ -173,63 +236,51 @@ export const NewDealModal: React.FC<NewDealModalProps> = ({
   onClose,
   onCreate,
 }) => {
-  const [template, setTemplate] = useState<ValuationModelType>('ev_ebitda_fx');
   const [title, setTitle] = useState('');
   const [code, setCode] = useState('');
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     onCreate({
-      template,
       title: title.trim(),
       code: code.trim().toUpperCase(),
     });
   };
 
   return (
-    <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal-card" onClick={(e) => e.stopPropagation()}>
-        <div className="card-header">
-          <span className="card-title">New Investment Thesis ({projectKey})</span>
-          <button className="btn btn-xs btn-ghost" onClick={onClose}>
-            ✕
+    <div className="ads-modal-backdrop" onClick={onClose}>
+      <div className="ads-modal" onClick={(e) => e.stopPropagation()}>
+        <div className="ads-card-header">
+          <strong>New acquisition deal ({projectKey})</strong>
+          <button className="ads-btn ads-btn-sm ads-btn-subtle" onClick={onClose}>
+            Close
           </button>
         </div>
-        <form className="card-body" onSubmit={handleSubmit}>
-          <div className="field">
-            <label>Valuation Model Template</label>
-            <select
-              className="select"
-              value={template}
-              onChange={(e) => setTemplate(e.target.value as ValuationModelType)}
-            >
-              <option value="dcf_fx">Equity DCF + FX Translation</option>
-              <option value="ev_ebitda_fx">PE / M&amp;A Buyout (EV/EBITDA)</option>
-              <option value="credit_coverage">Credit Risk (Interest Coverage)</option>
-            </select>
-          </div>
-          <div className="field">
-            <label>Deal Title (Optional)</label>
+        <form className="ads-card-body" onSubmit={handleSubmit}>
+          <div className="ads-field">
+            <label>Target company &amp; deal name</label>
             <input
-              className="input"
-              placeholder="Leave blank for institutional template title"
+              className="ads-input"
+              placeholder="e.g. Pacific Diagnostics Group (Acquisition)"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
+              required
             />
           </div>
-          <div className="field">
-            <label>Deal Code (Optional)</label>
+          <div className="ads-field">
+            <label>Deal code</label>
             <input
-              className="input mono"
-              placeholder="e.g. NORD-MA"
+              className="ads-input mono"
+              placeholder="e.g. PDG-ACQ"
               value={code}
               onChange={(e) => setCode(e.target.value)}
+              required
             />
           </div>
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 12 }}>
-            <button type="button" className="btn" onClick={onClose}>Cancel</button>
-            <button type="submit" className="btn btn-primary" disabled={busy}>
-              {busy ? 'Creating...' : 'Create Thesis'}
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 14 }}>
+            <button type="button" className="ads-btn" onClick={onClose}>Cancel</button>
+            <button type="submit" className="ads-btn ads-btn-primary" disabled={busy}>
+              {busy ? 'Creating...' : 'Create deal'}
             </button>
           </div>
         </form>

@@ -1,17 +1,20 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { view } from '@forge/bridge';
 import { hurdleApi } from './api';
-import { CausalFlow } from './components/CausalFlow';
-import { CompactPanel } from './components/CompactPanel';
+import { DealDetailView } from './components/DealDetailView';
 import { EmptyState } from './components/EmptyState';
+import {
+  ConfluenceMacroView,
+  IssueContextGlance,
+  IssuePanelView,
+} from './components/IssueSurfaces';
 import {
   AddDiligenceModal,
   EditNodeModal,
   NewDealModal,
+  OverrideModal,
 } from './components/Modals';
-import { QuantDrawer } from './components/QuantDrawer';
-import { ShockLabRail } from './components/ShockLabRail';
-import { VerdictBar } from './components/VerdictBar';
+import { PortfolioView } from './components/PortfolioView';
 import type {
   AssumptionNode,
   AuditVerificationResult,
@@ -19,35 +22,35 @@ import type {
   ShockDelta,
   SimulationResult,
   SiteBootstrapResponse,
+  SnapshotDiffResult,
   ThesisBundle,
-  ValuationModelType,
 } from './types';
 
 export function App() {
-  const [theme, setTheme] = useState<'dark' | 'light'>('dark');
+  // Default to Atlassian Light Mode; auto-syncs with Jira dark mode via view.theme.enable()
+  const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [bootstrap, setBootstrap] = useState<SiteBootstrapResponse | null>(null);
+  const [viewMode, setViewMode] = useState<'portfolio' | 'deal'>('portfolio');
   const [bundle, setBundle] = useState<ThesisBundle | null>(null);
+  const [reviewDiff, setReviewDiff] = useState<SnapshotDiffResult | null>(null);
   const [previewResult, setPreviewResult] = useState<SimulationResult | null>(null);
   const [shocks, setShocks] = useState<Record<string, ShockDelta>>({});
-  const [activeNodeKey, setActiveNodeKey] = useState<string | null>(null);
-  const [showProofs, setShowProofs] = useState(false);
-  const [showQuantDrawer, setShowQuantDrawer] = useState(false);
   const [auditCheck, setAuditCheck] = useState<AuditVerificationResult | null>(null);
 
   const [editingNode, setEditingNode] = useState<AssumptionNode | null>(null);
   const [diligenceNode, setDiligenceNode] = useState<AssumptionNode | null>(null);
+  const [showOverrideModal, setShowOverrideModal] = useState(false);
   const [showNewDeal, setShowNewDeal] = useState(false);
 
   const [loading, setLoading] = useState(true);
   const [busyAction, setBusyAction] = useState<string | null>(null);
-  const [notice, setNotice] = useState<{ kind: 'success' | 'error'; text: string } | null>(
+  const [notice, setNotice] = useState<{ kind: 'cleared' | 'blocked'; text: string } | null>(
     null,
   );
 
   const previewTimerRef = useRef<number | null>(null);
   const previewSeqRef = useRef(0);
 
-  // Sync Atlassian adaptive theme on mount
   useEffect(() => {
     view.theme.enable().catch(() => {});
     view
@@ -65,44 +68,68 @@ export function App() {
     document.documentElement.setAttribute('data-theme', theme);
   }, [theme]);
 
-  const loadWorkspace = useCallback(async (preferredThesisId?: string) => {
-    setLoading(true);
-    try {
-      const boot = await hurdleApi.getBootstrap();
-      setBootstrap(boot);
-      const targetId = preferredThesisId ?? boot.activeThesisId ?? undefined;
-      if (targetId) {
-        const res = await hurdleApi.getThesisBundle(targetId);
-        setBundle(res.bundle);
-        setPreviewResult(null);
-        setShocks({});
-        setAuditCheck(null);
-      } else {
-        setBundle(null);
-        setPreviewResult(null);
-        setShocks({});
-      }
-    } catch (err) {
-      setNotice({
-        kind: 'error',
-        text: err instanceof Error ? err.message : 'Failed to load Hurdle workspace.',
-      });
-    } finally {
-      setLoading(false);
-    }
+  const openDeal = useCallback(async (thesisId: string) => {
+    const [bundleRes, diffRes] = await Promise.all([
+      hurdleApi.getThesisBundle(thesisId),
+      hurdleApi.getChangesSinceLastReview(thesisId).catch(() => ({ ok: true, diff: null })),
+    ]);
+    setBundle(bundleRes.bundle);
+    setReviewDiff(diffRes.diff);
+    setPreviewResult(null);
+    setShocks({});
+    setAuditCheck(null);
+    setViewMode('deal');
   }, []);
+
+  const loadWorkspace = useCallback(
+    async (preferredDealId?: string) => {
+      setLoading(true);
+      try {
+        const boot = await hurdleApi.getBootstrap();
+        setBootstrap(boot);
+
+        const mod = boot.capabilities.moduleKey;
+        const isEmbeddedSurface =
+          mod === 'hurdle-issue-context' ||
+          mod === 'hurdle-issue-panel' ||
+          mod === 'hurdle-memo-macro' ||
+          mod === 'hurdle-confluence-byline';
+
+        const targetId = preferredDealId ?? boot.activeThesisId ?? undefined;
+        if (targetId && (isEmbeddedSurface || preferredDealId)) {
+          await openDeal(targetId);
+        } else if (boot.theses.length > 0) {
+          setViewMode('portfolio');
+          setBundle(null);
+        } else {
+          setBundle(null);
+        }
+      } catch (err) {
+        setNotice({
+          kind: 'blocked',
+          text: err instanceof Error ? err.message : 'Failed to load Hurdle.',
+        });
+      } finally {
+        setLoading(false);
+      }
+    },
+    [openDeal],
+  );
 
   useEffect(() => {
     loadWorkspace();
   }, [loadWorkspace]);
 
-  // Debounced live Monte Carlo shock preview (<100ms feel)
+  const refreshBootstrap = useCallback(async () => {
+    const boot = await hurdleApi.getBootstrap();
+    setBootstrap(boot);
+  }, []);
+
   const triggerLivePreview = useCallback(
     (thesisId: string, nextShocks: Record<string, ShockDelta>) => {
       if (previewTimerRef.current !== null) {
         window.clearTimeout(previewTimerRef.current);
       }
-
       const list = Object.values(nextShocks).filter(
         (s) => Math.abs(s.delta) > 1e-9,
       );
@@ -114,18 +141,15 @@ export function App() {
       const seq = ++previewSeqRef.current;
       previewTimerRef.current = window.setTimeout(async () => {
         try {
-          const res = await hurdleApi.runShockPreview({
-            thesisId,
-            shocks: list,
-          });
+          const res = await hurdleApi.runShockPreview({ thesisId, shocks: list });
           if (seq === previewSeqRef.current) {
             setPreviewResult(res.result);
           }
         } catch (err) {
           if (seq === previewSeqRef.current) {
             setNotice({
-              kind: 'error',
-              text: err instanceof Error ? err.message : 'Shock preview failed.',
+              kind: 'blocked',
+              text: err instanceof Error ? err.message : 'Scenario preview failed.',
             });
           }
         }
@@ -137,11 +161,8 @@ export function App() {
   const handleChangeShock = (shock: ShockDelta | null, nodeKey: string) => {
     if (!bundle) return;
     const next = { ...shocks };
-    if (!shock) {
-      delete next[nodeKey];
-    } else {
-      next[nodeKey] = shock;
-    }
+    if (!shock) delete next[nodeKey];
+    else next[nodeKey] = shock;
     setShocks(next);
     triggerLivePreview(bundle.meta.id, next);
   };
@@ -149,9 +170,7 @@ export function App() {
   const handleApplyPreset = (preset: MacroShockPreset) => {
     if (!bundle) return;
     const next: Record<string, ShockDelta> = {};
-    for (const s of preset.shocks) {
-      next[s.nodeKey] = s;
-    }
+    for (const s of preset.shocks) next[s.nodeKey] = s;
     setShocks(next);
     triggerLivePreview(bundle.meta.id, next);
   };
@@ -176,16 +195,17 @@ export function App() {
       setBundle(res.bundle);
       setPreviewResult(null);
       setShocks({});
+      const diffRes = await hurdleApi.getChangesSinceLastReview(bundle.meta.id);
+      setReviewDiff(diffRes.diff);
+      await refreshBootstrap();
       setNotice({
-        kind: 'success',
-        text: `Committed scenario (${res.bundle.latest.gateStatus}) to SHA-256 audit chain.`,
+        kind: 'cleared',
+        text: `Saved scenario snapshot (#${res.bundle.auditTrail.length}).`,
       });
-      const boot = await hurdleApi.getBootstrap();
-      setBootstrap(boot);
     } catch (err) {
       setNotice({
-        kind: 'error',
-        text: err instanceof Error ? err.message : 'Failed to commit scenario.',
+        kind: 'blocked',
+        text: err instanceof Error ? err.message : 'Failed to save scenario.',
       });
     } finally {
       setBusyAction(null);
@@ -201,21 +221,17 @@ export function App() {
     setNotice(null);
     try {
       const res = await hurdleApi.seedDemoWorkspace(params);
-      setBundle(res.bundle);
-      setPreviewResult(null);
-      setShocks({});
-      const boot = await hurdleApi.getBootstrap();
-      setBootstrap(boot);
-      const warnSuffix =
-        res.warnings.length > 0 ? ` (${res.warnings[0]})` : '';
+      await refreshBootstrap();
+      setViewMode('portfolio');
+      setBundle(null);
       setNotice({
-        kind: 'success',
-        text: `Seeded ${res.bundle.meta.code}: IC ticket ${res.icIssueKey} + ${res.createdIssueKeys.length - 1} Jira diligence checks${res.confluencePageId ? ' + Confluence Memo' : ''}.${warnSuffix}`,
+        kind: 'cleared',
+        text: `Seeded 3 acquisition deals (${res.createdIssueKeys.length} Jira issues${res.confluencePageId ? ' + Confluence memo' : ''}).`,
       });
     } catch (err) {
       setNotice({
-        kind: 'error',
-        text: err instanceof Error ? err.message : 'Demo Seed failed.',
+        kind: 'blocked',
+        text: err instanceof Error ? err.message : 'Demo seed failed.',
       });
     } finally {
       setBusyAction(null);
@@ -226,18 +242,16 @@ export function App() {
     setBusyAction('resetDemo');
     setNotice(null);
     try {
-      const res = await hurdleApi.resetDemoWorkspace({
-        deleteAtlassianArtifacts: true,
-      });
+      const res = await hurdleApi.resetDemoWorkspace({ deleteAtlassianArtifacts: true });
       setNotice({
-        kind: 'success',
-        text: `Demo reset complete. Cleaned ${res.deletedIssueKeys.length} Jira issues and ${res.deletedPageIds.length} Confluence page(s).`,
+        kind: 'cleared',
+        text: `Removed ${res.removedThesisIds.length} demo deals and ${res.deletedIssueKeys.length} Jira issues.`,
       });
       await loadWorkspace();
     } catch (err) {
       setNotice({
-        kind: 'error',
-        text: err instanceof Error ? err.message : 'Demo reset failed.',
+        kind: 'blocked',
+        text: err instanceof Error ? err.message : 'Reset failed.',
       });
     } finally {
       setBusyAction(null);
@@ -255,18 +269,19 @@ export function App() {
       });
       setBundle(res.bundle);
       setPreviewResult(null);
+      const diffRes = await hurdleApi.getChangesSinceLastReview(bundle.meta.id);
+      setReviewDiff(diffRes.diff);
+      await refreshBootstrap();
       setNotice({
-        kind: 'success',
+        kind: 'cleared',
         text:
           res.updatedKeys.length > 0
-            ? `Synced Jira updates for ${res.updatedKeys.join(', ')}. Gate: ${res.bundle.latest.gateStatus}.`
-            : `Jira bindings verified live. Gate: ${res.bundle.latest.gateStatus}.`,
+            ? `Synced Jira updates for ${res.updatedKeys.join(', ')}.`
+            : 'All linked Jira tickets are up to date.',
       });
-      const boot = await hurdleApi.getBootstrap();
-      setBootstrap(boot);
     } catch (err) {
       setNotice({
-        kind: 'error',
+        kind: 'blocked',
         text: err instanceof Error ? err.message : 'Jira sync failed.',
       });
     } finally {
@@ -279,19 +294,21 @@ export function App() {
     setBusyAction('pullConfluence');
     setNotice(null);
     try {
-      const res = await hurdleApi.syncFromConfluence({
-        thesisId: bundle.meta.id,
-      });
+      const res = await hurdleApi.syncFromConfluence({ thesisId: bundle.meta.id });
       setBundle(res.bundle);
       setPreviewResult(null);
       setShocks({});
+      const diffRes = await hurdleApi.getChangesSinceLastReview(bundle.meta.id);
+      setReviewDiff(diffRes.diff);
+      await refreshBootstrap();
+      const warnText = res.warnings.length > 0 ? ` Note: ${res.warnings[0]}` : '';
       setNotice({
-        kind: 'success',
-        text: `Pulled ${res.updatedNodeKeys.length} updated & ${res.addedNodeKeys.length} new assumptions from "${res.pageTitle}".`,
+        kind: 'cleared',
+        text: `Re-read ${res.updatedNodeKeys.length} driver(s) from "${res.pageTitle}".${warnText}`,
       });
     } catch (err) {
       setNotice({
-        kind: 'error',
+        kind: 'blocked',
         text: err instanceof Error ? err.message : 'Confluence sync failed.',
       });
     } finally {
@@ -299,22 +316,67 @@ export function App() {
     }
   };
 
-  const handlePushConfluence = async () => {
+  const handleMarkReview = async () => {
     if (!bundle) return;
-    setBusyAction('pushConfluence');
+    setBusyAction('markReview');
     setNotice(null);
     try {
-      const res = await hurdleApi.pushToConfluence({
-        thesisId: bundle.meta.id,
-      });
+      const res = await hurdleApi.markCommitteeReview({ thesisId: bundle.meta.id });
+      setBundle(res.bundle);
+      const diffRes = await hurdleApi.getChangesSinceLastReview(bundle.meta.id);
+      setReviewDiff(diffRes.diff);
       setNotice({
-        kind: 'success',
-        text: `Updated Confluence memo (version ${res.versionNumber}) with live Gate verdict.`,
+        kind: 'cleared',
+        text: `Marked Snapshot #${res.bundle.auditTrail.length} as committee review baseline.`,
       });
     } catch (err) {
       setNotice({
-        kind: 'error',
-        text: err instanceof Error ? err.message : 'Confluence push failed.',
+        kind: 'blocked',
+        text: err instanceof Error ? err.message : 'Could not mark review.',
+      });
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleRecordOverride = async (reason: string) => {
+    if (!bundle) return;
+    setBusyAction('override');
+    setNotice(null);
+    try {
+      const res = await hurdleApi.recordCommitteeOverride({
+        thesisId: bundle.meta.id,
+        reason,
+      });
+      setBundle(res.bundle);
+      setShowOverrideModal(false);
+      await refreshBootstrap();
+      setNotice({
+        kind: 'cleared',
+        text: 'Committee override recorded for the current snapshot.',
+      });
+    } catch (err) {
+      setNotice({
+        kind: 'blocked',
+        text: err instanceof Error ? err.message : 'Override failed.',
+      });
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleClearOverride = async () => {
+    if (!bundle) return;
+    setBusyAction('override');
+    try {
+      const res = await hurdleApi.clearCommitteeOverride({ thesisId: bundle.meta.id });
+      setBundle(res.bundle);
+      await refreshBootstrap();
+      setNotice({ kind: 'cleared', text: 'Committee override revoked.' });
+    } catch (err) {
+      setNotice({
+        kind: 'blocked',
+        text: err instanceof Error ? err.message : 'Failed to revoke override.',
       });
     } finally {
       setBusyAction(null);
@@ -342,14 +404,14 @@ export function App() {
       setPreviewResult(null);
       setShocks({});
       setEditingNode(null);
-      setNotice({
-        kind: 'success',
-        text: `Updated & verified "${input.nodeKey}". Gate: ${res.bundle.latest.gateStatus}.`,
-      });
+      const diffRes = await hurdleApi.getChangesSinceLastReview(bundle.meta.id);
+      setReviewDiff(diffRes.diff);
+      await refreshBootstrap();
+      setNotice({ kind: 'cleared', text: `Updated and verified "${input.nodeKey}".` });
     } catch (err) {
       setNotice({
-        kind: 'error',
-        text: err instanceof Error ? err.message : 'Failed to update node.',
+        kind: 'blocked',
+        text: err instanceof Error ? err.message : 'Failed to update driver.',
       });
     } finally {
       setBusyAction(null);
@@ -372,49 +434,42 @@ export function App() {
       setBundle(res.bundle);
       setPreviewResult(null);
       setDiligenceNode(null);
+      const diffRes = await hurdleApi.getChangesSinceLastReview(bundle.meta.id);
+      setReviewDiff(diffRes.diff);
+      await refreshBootstrap();
       setNotice({
-        kind: 'success',
-        text: `Created Jira diligence task ${res.issueKey} bound to ${input.nodeKey}.`,
+        kind: 'cleared',
+        text: `Created Jira check ${res.issueKey} linked to ${input.nodeKey}.`,
       });
     } catch (err) {
       setNotice({
-        kind: 'error',
-        text: err instanceof Error ? err.message : 'Failed to create Jira task.',
+        kind: 'blocked',
+        text: err instanceof Error ? err.message : 'Failed to create Jira check.',
       });
     } finally {
       setBusyAction(null);
     }
   };
 
-  const handleCreateTemplate = async (
-    template: ValuationModelType,
-    projectKey?: string,
-    title?: string,
-    code?: string,
-  ) => {
-    setBusyAction('createTemplate');
+  const handleCreateDeal = async (title?: string, code?: string, projectKey?: string) => {
+    setBusyAction('createDeal');
     setNotice(null);
     try {
       const res = await hurdleApi.createThesisFromTemplate({
-        template,
-        projectKey: projectKey ?? bootstrap?.capabilities.projectKey ?? bootstrap?.projects[0]?.key,
+        template: 'dcf_fx',
+        projectKey:
+          projectKey ?? bootstrap?.capabilities.projectKey ?? bootstrap?.projects[0]?.key,
         title,
         code,
       });
-      setBundle(res.bundle);
-      setPreviewResult(null);
-      setShocks({});
       setShowNewDeal(false);
-      const boot = await hurdleApi.getBootstrap();
-      setBootstrap(boot);
-      setNotice({
-        kind: 'success',
-        text: `Created ${res.bundle.meta.code} (${res.bundle.meta.title}).`,
-      });
+      await refreshBootstrap();
+      await openDeal(res.bundle.meta.id);
+      setNotice({ kind: 'cleared', text: `Created deal ${res.bundle.meta.code}.` });
     } catch (err) {
       setNotice({
-        kind: 'error',
-        text: err instanceof Error ? err.message : 'Failed to create thesis.',
+        kind: 'blocked',
+        text: err instanceof Error ? err.message : 'Failed to create deal.',
       });
     } finally {
       setBusyAction(null);
@@ -429,39 +484,132 @@ export function App() {
       setAuditCheck(res);
     } catch (err) {
       setNotice({
-        kind: 'error',
-        text: err instanceof Error ? err.message : 'Audit check failed.',
+        kind: 'blocked',
+        text: err instanceof Error ? err.message : 'Verification failed.',
       });
     } finally {
       setBusyAction(null);
     }
   };
 
-  const isCompactSurface =
-    bootstrap?.capabilities.moduleKey === 'hurdle-issue-panel' ||
-    bootstrap?.capabilities.moduleKey === 'hurdle-confluence-byline';
+  const moduleKey = bootstrap?.capabilities.moduleKey ?? 'hurdle-project-page';
 
   if (loading) {
     return (
-      <div className={isCompactSurface ? 'hurdle-compact' : 'hurdle-shell'}>
-        <div className="card">
-          <div className="card-body" style={{ padding: 24, textAlign: 'center', color: 'var(--text-muted)' }}>
-            Loading Hurdle Risk Engine...
-          </div>
-        </div>
+      <div className="ads-panel" style={{ color: 'var(--text-subtle)', fontSize: 13 }}>
+        Loading Hurdle...
       </div>
     );
   }
 
-  if (!bundle) {
+  // Embedded Surface 1: Jira Issue Context sidebar glance
+  if (moduleKey === 'hurdle-issue-context') {
+    if (!bundle) {
+      return (
+        <div className="ads-glance" style={{ fontSize: 12, color: 'var(--text-subtle)' }}>
+          Not linked to a Hurdle deal.
+        </div>
+      );
+    }
     return (
-      <div className={isCompactSurface ? 'hurdle-compact' : 'hurdle-shell'}>
+      <IssueContextGlance
+        bundle={bundle}
+        activeResult={previewResult ?? bundle.latest}
+        busyAction={busyAction}
+        onSyncJira={handleSyncJira}
+      />
+    );
+  }
+
+  // Embedded Surface 2: Jira Issue Panel
+  if (moduleKey === 'hurdle-issue-panel') {
+    if (!bundle) {
+      return (
+        <EmptyState
+          projects={bootstrap?.projects ?? []}
+          defaultProjectKey={bootstrap?.capabilities.projectKey}
+          confluenceAvailable={bootstrap?.confluenceAvailable ?? false}
+          confluenceSpaces={bootstrap?.confluenceSpaces ?? []}
+          busyAction={busyAction}
+          onSeedDemo={handleSeedDemo}
+          onCreateBlankDeal={(proj) => handleCreateDeal(undefined, undefined, proj)}
+        />
+      );
+    }
+    const head = bundle.auditTrail[bundle.auditTrail.length - 1];
+    return (
+      <>
         {notice && (
-          <div className={`banner ${notice.kind}`}>
+          <div className={`ads-section-msg ${notice.kind}`} style={{ margin: '10px 16px 0' }}>
             <span>{notice.text}</span>
-            <button className="btn btn-xs btn-ghost" onClick={() => setNotice(null)}>
-              ✕
+            <button className="ads-btn ads-btn-sm ads-btn-subtle" onClick={() => setNotice(null)}>
+              Dismiss
             </button>
+          </div>
+        )}
+        <IssuePanelView
+          bundle={bundle}
+          activeResult={previewResult ?? bundle.latest}
+          busyAction={busyAction}
+          onSyncJira={handleSyncJira}
+          onOpenOverride={() => setShowOverrideModal(true)}
+        />
+        {showOverrideModal && (
+          <OverrideModal
+            dealCode={bundle.meta.code}
+            snapshotSequence={head?.sequence ?? 1}
+            busy={busyAction === 'override'}
+            onClose={() => setShowOverrideModal(false)}
+            onSubmit={handleRecordOverride}
+          />
+        )}
+      </>
+    );
+  }
+
+  // Embedded Surface 3: Confluence Macro & Byline
+  if (moduleKey === 'hurdle-memo-macro' || moduleKey === 'hurdle-confluence-byline') {
+    if (!bundle) {
+      return (
+        <div className="ads-panel" style={{ fontSize: 12.5, color: 'var(--text-subtle)' }}>
+          No Hurdle deal is linked to this Confluence page yet. Open Hurdle in Jira to seed or
+          link a deal.
+        </div>
+      );
+    }
+    return (
+      <>
+        {notice && (
+          <div className={`ads-section-msg ${notice.kind}`} style={{ margin: '10px 16px 0' }}>
+            <span>{notice.text}</span>
+            <button className="ads-btn ads-btn-sm ads-btn-subtle" onClick={() => setNotice(null)}>
+              Dismiss
+            </button>
+          </div>
+        )}
+        <ConfluenceMacroView
+          bundle={bundle}
+          activeResult={previewResult ?? bundle.latest}
+          busyAction={busyAction}
+          onSyncJira={handleSyncJira}
+          onPullConfluence={handlePullConfluence}
+        />
+      </>
+    );
+  }
+
+  // Full Project Page: Empty -> Portfolio -> Deal Detail
+  if (!bootstrap || bootstrap.theses.length === 0) {
+    return (
+      <>
+        {notice && (
+          <div className="ads-page" style={{ paddingBottom: 0 }}>
+            <div className={`ads-section-msg ${notice.kind}`}>
+              <span>{notice.text}</span>
+              <button className="ads-btn ads-btn-sm ads-btn-subtle" onClick={() => setNotice(null)}>
+                Dismiss
+              </button>
+            </div>
           </div>
         )}
         <EmptyState
@@ -471,122 +619,94 @@ export function App() {
           confluenceSpaces={bootstrap?.confluenceSpaces ?? []}
           busyAction={busyAction}
           onSeedDemo={handleSeedDemo}
-          onCreateTemplate={(tpl, proj) => handleCreateTemplate(tpl, proj)}
-        />
-      </div>
-    );
-  }
-
-  const activeResult = previewResult ?? bundle.latest;
-  const isPreviewing = previewResult !== null;
-  const shockedKeys = new Set(
-    Object.values(shocks)
-      .filter((s) => Math.abs(s.delta) > 1e-9)
-      .map((s) => s.nodeKey),
-  );
-
-  if (isCompactSurface) {
-    return (
-      <>
-        {notice && (
-          <div className={`banner ${notice.kind}`} style={{ margin: '8px 14px 0' }}>
-            <span>{notice.text}</span>
-            <button className="btn btn-xs btn-ghost" onClick={() => setNotice(null)}>
-              ✕
-            </button>
-          </div>
-        )}
-        <CompactPanel
-          bundle={bundle}
-          activeResult={activeResult}
-          presets={bootstrap?.macroPresets ?? []}
-          isPreviewing={isPreviewing}
-          busyAction={busyAction}
-          onApplyPreset={handleApplyPreset}
-          onResetSliders={handleResetSliders}
-          onSyncJira={handleSyncJira}
-          onPullConfluence={
-            bootstrap?.confluenceAvailable ? handlePullConfluence : undefined
-          }
+          onCreateBlankDeal={(proj) => handleCreateDeal(undefined, undefined, proj)}
         />
       </>
     );
   }
 
+  if (viewMode === 'portfolio' || !bundle) {
+    return (
+      <>
+        {notice && (
+          <div className="ads-page" style={{ paddingBottom: 0 }}>
+            <div className={`ads-section-msg ${notice.kind}`}>
+              <span>{notice.text}</span>
+              <button className="ads-btn ads-btn-sm ads-btn-subtle" onClick={() => setNotice(null)}>
+                Dismiss
+              </button>
+            </div>
+          </div>
+        )}
+        <PortfolioView
+          deals={bootstrap.theses}
+          projects={bootstrap.projects}
+          defaultProjectKey={bootstrap.capabilities.projectKey}
+          validatorHeartbeat={bootstrap.validatorHeartbeat}
+          theme={theme}
+          busyAction={busyAction}
+          onSelectDeal={(id) => openDeal(id)}
+          onOpenNewDeal={() => setShowNewDeal(true)}
+          onResetDemo={handleResetDemo}
+          onToggleTheme={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
+        />
+        {showNewDeal && (
+          <NewDealModal
+            projectKey={bootstrap.capabilities.projectKey ?? bootstrap.projects[0]?.key ?? 'KAN'}
+            busy={busyAction === 'createDeal'}
+            onClose={() => setShowNewDeal(false)}
+            onCreate={(input) => handleCreateDeal(input.title, input.code)}
+          />
+        )}
+      </>
+    );
+  }
+
+  const activeResult = previewResult ?? bundle.latest;
+  const head = bundle.auditTrail[bundle.auditTrail.length - 1];
+
   return (
-    <div className="hurdle-shell">
+    <>
       {notice && (
-        <div className={`banner ${notice.kind}`}>
-          <span>{notice.text}</span>
-          <button className="btn btn-xs btn-ghost" onClick={() => setNotice(null)}>
-            ✕
-          </button>
+        <div className="ads-page" style={{ paddingBottom: 0 }}>
+          <div className={`ads-section-msg ${notice.kind}`}>
+            <span>{notice.text}</span>
+            <button className="ads-btn ads-btn-sm ads-btn-subtle" onClick={() => setNotice(null)}>
+              Dismiss
+            </button>
+          </div>
         </div>
       )}
 
-      <VerdictBar
+      <DealDetailView
         bundle={bundle}
         activeResult={activeResult}
-        isPreviewing={isPreviewing}
-        theses={bootstrap?.theses ?? []}
+        isPreviewing={previewResult !== null}
+        presets={bootstrap.macroPresets}
+        shocks={shocks}
+        reviewDiff={reviewDiff}
+        auditCheck={auditCheck}
+        confluenceAvailable={bootstrap.confluenceAvailable}
         theme={theme}
-        showProofs={showProofs}
-        showQuantDrawer={showQuantDrawer}
         busyAction={busyAction}
-        onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
-        onSelectThesis={(id) => loadWorkspace(id)}
-        onToggleProofs={() => setShowProofs((v) => !v)}
-        onToggleQuantDrawer={() => {
-          setShowQuantDrawer((v) => {
-            const next = !v;
-            if (next && !auditCheck) {
-              handleVerifyAudit();
-            }
-            return next;
-          });
+        onBackToPortfolio={() => {
+          setViewMode('portfolio');
+          refreshBootstrap();
         }}
+        onToggleTheme={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
         onSyncJira={handleSyncJira}
-        onOpenNewDeal={() => setShowNewDeal(true)}
-        onResetDemo={handleResetDemo}
+        onPullConfluence={handlePullConfluence}
+        onMarkReview={handleMarkReview}
+        onOpenOverride={() => setShowOverrideModal(true)}
+        onClearOverride={handleClearOverride}
+        onEditNode={setEditingNode}
+        onAddDiligence={setDiligenceNode}
+        onChangeShock={handleChangeShock}
+        onApplyPreset={handleApplyPreset}
+        onResetSliders={handleResetSliders}
+        onCommitScenario={handleCommitScenario}
+        onVerifyAudit={handleVerifyAudit}
       />
-
-      <div className="workspace-grid">
-        <CausalFlow
-          bundle={bundle}
-          activeResult={activeResult}
-          activeNodeKey={activeNodeKey}
-          shockedKeys={shockedKeys}
-          onHoverNode={setActiveNodeKey}
-          onEditNode={setEditingNode}
-          onAddDiligence={setDiligenceNode}
-        />
-
-        <ShockLabRail
-          bundle={bundle}
-          activeResult={activeResult}
-          presets={bootstrap?.macroPresets ?? []}
-          shocks={shocks}
-          confluenceAvailable={bootstrap?.confluenceAvailable ?? false}
-          busyAction={busyAction}
-          onChangeShock={handleChangeShock}
-          onApplyPreset={handleApplyPreset}
-          onResetSliders={handleResetSliders}
-          onCommitScenario={handleCommitScenario}
-          onPullConfluence={handlePullConfluence}
-          onPushConfluence={handlePushConfluence}
-          onHoverNode={setActiveNodeKey}
-        />
-      </div>
-
-      {showQuantDrawer && (
-        <QuantDrawer
-          bundle={bundle}
-          activeResult={activeResult}
-          auditCheck={auditCheck}
-          busyAction={busyAction}
-          onVerifyAudit={handleVerifyAudit}
-        />
-      )}
 
       {editingNode && (
         <EditNodeModal
@@ -607,21 +727,15 @@ export function App() {
         />
       )}
 
-      {showNewDeal && (
-        <NewDealModal
-          projectKey={bundle.meta.projectKey}
-          busy={busyAction === 'createTemplate'}
-          onClose={() => setShowNewDeal(false)}
-          onCreate={(input) =>
-            handleCreateTemplate(
-              input.template,
-              bundle.meta.projectKey,
-              input.title || undefined,
-              input.code || undefined,
-            )
-          }
+      {showOverrideModal && (
+        <OverrideModal
+          dealCode={bundle.meta.code}
+          snapshotSequence={head?.sequence ?? 1}
+          busy={busyAction === 'override'}
+          onClose={() => setShowOverrideModal(false)}
+          onSubmit={handleRecordOverride}
         />
       )}
-    </div>
+    </>
   );
 }

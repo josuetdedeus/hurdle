@@ -7,6 +7,7 @@ import type {
   ShockDelta,
   SimulationResult,
   SiteBootstrapResponse,
+  SnapshotDiffResult,
   ThesisBundle,
   ValuationModelType,
 } from './types';
@@ -81,12 +82,6 @@ export const hurdleApi = {
     return invoke<ConfluenceSyncResult>('syncFromConfluence', params);
   },
 
-  pushToConfluence(params: {
-    thesisId: string;
-  }): Promise<{ ok: boolean; pageId: string; versionNumber: number }> {
-    return invoke('pushToConfluence', params);
-  },
-
   createThesisFromTemplate(params: {
     template: ValuationModelType;
     projectKey?: string;
@@ -114,10 +109,44 @@ export const hurdleApi = {
   verifyAuditTrail(thesisId: string): Promise<AuditVerificationResult> {
     return invoke<AuditVerificationResult>('verifyAuditTrail', { thesisId });
   },
+
+  getChangesSinceLastReview(thesisId: string): Promise<{ ok: boolean; diff: SnapshotDiffResult | null }> {
+    return invoke('getChangesSinceLastReview', { thesisId });
+  },
+
+  markCommitteeReview(params: {
+    thesisId: string;
+    reviewLabel?: string;
+  }): Promise<{ ok: boolean; bundle: ThesisBundle }> {
+    return invoke('markCommitteeReview', params);
+  },
+
+  recordCommitteeOverride(params: {
+    thesisId: string;
+    reason: string;
+  }): Promise<{ ok: boolean; bundle: ThesisBundle }> {
+    return invoke('recordCommitteeOverride', params);
+  },
+
+  clearCommitteeOverride(params: {
+    thesisId: string;
+  }): Promise<{ ok: boolean; bundle: ThesisBundle }> {
+    return invoke('clearCommitteeOverride', params);
+  },
 };
 
 export function openJiraIssue(issueKey: string): void {
   router.open(`/browse/${encodeURIComponent(issueKey)}`).catch(() => {});
+}
+
+export function openJiraJql(jql: string): void {
+  router.open(`/issues/?jql=${encodeURIComponent(jql)}`).catch(() => {});
+}
+
+export function openJiraWorkflowSettings(projectKey: string): void {
+  router
+    .open(`/jira/software/projects/${encodeURIComponent(projectKey)}/settings/workflows`)
+    .catch(() => {});
 }
 
 export function openConfluencePage(pageId: string, spaceKey?: string): void {

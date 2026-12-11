@@ -1,9 +1,6 @@
 import React, { useState } from 'react';
-import type {
-  ConfluenceSpaceInfo,
-  SiteProject,
-  ValuationModelType,
-} from '../types';
+import type { ConfluenceSpaceInfo, SiteProject } from '../types';
+import { BrandMark } from './BrandMark';
 
 interface EmptyStateProps {
   projects: SiteProject[];
@@ -16,7 +13,7 @@ interface EmptyStateProps {
     spaceId?: string;
     includeConfluence: boolean;
   }) => void;
-  onCreateTemplate: (template: ValuationModelType, projectKey?: string) => void;
+  onCreateBlankDeal: (projectKey?: string) => void;
 }
 
 export const EmptyState: React.FC<EmptyStateProps> = ({
@@ -26,7 +23,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   confluenceSpaces,
   busyAction,
   onSeedDemo,
-  onCreateTemplate,
+  onCreateBlankDeal,
 }) => {
   const [selectedProject, setSelectedProject] = useState(
     defaultProjectKey ?? projects[0]?.key ?? '',
@@ -39,53 +36,45 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   );
 
   return (
-    <div style={{ maxWidth: 760, margin: '28px auto' }}>
-      <div className="card">
-        <div className="card-header" style={{ padding: '14px 18px' }}>
-          <div className="brand-group">
-            <span className="brand-icon">H</span>
+    <div className="ads-page" style={{ maxWidth: 700, paddingTop: 32 }}>
+      <div className="ads-card">
+        <div className="ads-card-header">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <BrandMark size={28} />
             <div>
-              <div style={{ fontWeight: 800, fontSize: 14, letterSpacing: '0.06em' }}>
-                HURDLE
-              </div>
-              <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
-                Automated stress-testing and approval gates for capital decisions
+              <div style={{ fontWeight: 600, fontSize: 15 }}>Hurdle</div>
+              <div style={{ fontSize: 12, color: 'var(--text-subtle)' }}>
+                Acquisition approval gates inside Jira and Confluence
               </div>
             </div>
           </div>
-          <span className="pill pill-cleared">
-            <span className="dot" />
-            Runs on Atlassian
-          </span>
         </div>
 
-        <div className="card-body" style={{ padding: '20px 18px' }}>
-          <h2 style={{ margin: '0 0 8px', fontSize: 18, fontWeight: 750 }}>
-            Launch Your First Live Investment Gate
+        <div className="ads-card-body">
+          <h2 style={{ margin: '0 0 8px', fontSize: 18, fontWeight: 600 }}>
+            Set up your first acquisition portfolio
           </h2>
-          <p style={{ margin: '0 0 16px', color: 'var(--text-secondary)', fontSize: 13 }}>
-            Seed the flagship <strong>Apex Photonics Malaysia (APX-MY)</strong> semiconductor
-            deal in one click. Hurdle creates 1 Jira IC Approval ticket, 4 linked due-diligence
-            tickets{confluenceAvailable ? ', and a synced Confluence Investment Memo' : ''}, then runs
-            a 5,000-trial Cholesky Student-t simulation inside Forge.
+          <p style={{ margin: '0 0 16px', color: 'var(--text-subtle)', fontSize: 13.5 }}>
+            Seed three cross-border acquisition deals in one click so you can test every approval
+            state immediately: <strong>Meridian Healthcare Malaysia</strong> (Clears hurdle),{' '}
+            <strong>Harborline Cold Logistics</strong> (At risk), and{' '}
+            <strong>Surya Diagnostics ASEAN</strong> (Blocked).
           </p>
 
           <div
+            className="ads-card-subtle"
             style={{
+              padding: 14,
               display: 'grid',
               gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
               gap: 12,
-              padding: 14,
-              borderRadius: 9,
-              background: 'var(--bg-subtle)',
-              border: '1px solid var(--border-subtle)',
               marginBottom: 16,
             }}
           >
-            <div className="field" style={{ marginBottom: 0 }}>
-              <label>Target Jira Project</label>
+            <div className="ads-field" style={{ marginBottom: 0 }}>
+              <label>Jira project</label>
               <select
-                className="select"
+                className="ads-select"
                 value={selectedProject}
                 onChange={(e) => setSelectedProject(e.target.value)}
               >
@@ -96,7 +85,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
                 ) : (
                   projects.map((p) => (
                     <option key={p.id} value={p.key}>
-                      {p.key} | {p.name}
+                      {p.key} · {p.name}
                     </option>
                   ))
                 )}
@@ -104,17 +93,17 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
             </div>
 
             {confluenceAvailable && confluenceSpaces.length > 0 ? (
-              <div className="field" style={{ marginBottom: 0 }}>
-                <label>Confluence Space (Optional Memo)</label>
+              <div className="ads-field" style={{ marginBottom: 0 }}>
+                <label>Confluence space (flagship IC memo)</label>
                 <select
-                  className="select"
+                  className="ads-select"
                   value={selectedSpace}
                   onChange={(e) => setSelectedSpace(e.target.value)}
                   disabled={!includeConfluence}
                 >
                   {confluenceSpaces.map((s) => (
                     <option key={s.id} value={s.id}>
-                      {s.key} | {s.name}
+                      {s.key} · {s.name}
                     </option>
                   ))}
                 </select>
@@ -123,7 +112,8 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
                     display: 'flex',
                     alignItems: 'center',
                     gap: 6,
-                    marginTop: 5,
+                    marginTop: 6,
+                    fontWeight: 400,
                     cursor: 'pointer',
                   }}
                 >
@@ -132,20 +122,20 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
                     checked={includeConfluence}
                     onChange={(e) => setIncludeConfluence(e.target.checked)}
                   />
-                  Create synced Confluence IC Memo
+                  Create linked Confluence memo
                 </label>
               </div>
             ) : (
-              <div style={{ display: 'flex', alignItems: 'center', fontSize: 12, color: 'var(--text-muted)' }}>
-                Jira-only mode detected. Full Monte Carlo engine, Shock Lab, and Jira Ship Gate work out of the box.
+              <div style={{ display: 'flex', alignItems: 'center', fontSize: 12.5, color: 'var(--text-subtle)' }}>
+                Jira-only site detected. Portfolio, approval blocking, and breakeven engine work
+                without Confluence.
               </div>
             )}
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 20 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
             <button
-              className="btn btn-primary"
-              style={{ height: 36, padding: '0 16px', fontSize: 13 }}
+              className="ads-btn ads-btn-primary"
               disabled={busyAction !== null}
               onClick={() =>
                 onSeedDemo({
@@ -156,40 +146,23 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
               }
             >
               {busyAction === 'seedDemo'
-                ? 'Seeding Jira & Monte Carlo Baseline...'
-                : 'Seed Institutional Demo (1 Click)'}
+                ? 'Creating 3 deals & Jira tickets...'
+                : 'Seed 3-deal portfolio demo'}
+            </button>
+
+            <button
+              className="ads-btn"
+              disabled={busyAction !== null}
+              onClick={() => onCreateBlankDeal(selectedProject || undefined)}
+            >
+              Create single deal
             </button>
           </div>
-
-          <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: 14 }}>
-            <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)', marginBottom: 8 }}>
-              Or Start From an Institutional Model Template
-            </div>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              <button
-                className="btn"
-                disabled={busyAction !== null}
-                onClick={() => onCreateTemplate('dcf_fx', selectedProject || undefined)}
-              >
-                Equity DCF + FX
-              </button>
-              <button
-                className="btn"
-                disabled={busyAction !== null}
-                onClick={() => onCreateTemplate('ev_ebitda_fx', selectedProject || undefined)}
-              >
-                PE / M&amp;A (EV/EBITDA)
-              </button>
-              <button
-                className="btn"
-                disabled={busyAction !== null}
-                onClick={() => onCreateTemplate('credit_coverage', selectedProject || undefined)}
-              >
-                Credit Coverage
-              </button>
-            </div>
-          </div>
         </div>
+      </div>
+
+      <div className="ads-footer">
+        <span>Eligible for Runs on Atlassian · Zero external data egress.</span>
       </div>
     </div>
   );
