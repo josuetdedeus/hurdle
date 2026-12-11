@@ -24,4 +24,4 @@ Hurdle requests the minimum Forge scopes required to operate:
 
 ## Contact
 
-For privacy or security questions, contact the maintainer through the Atlassian Marketplace support contact listed on the app profile.
+For privacy or security questions, email josuetdedeus@gmail.com.
