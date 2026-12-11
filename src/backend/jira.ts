@@ -1,0 +1,559 @@
+import api, { route, type APIResponse, type RequestInit, type Route } from '@forge/api';
+import { DILIGENCE_MULTIPLIERS } from '../engine/drivers';
+import type {
+  GateStatus,
+  JiraBinding,
+  JiraDiligenceState,
+  SimulationResult,
+  SiteProject,
+  ThesisMeta,
+} from '../shared/types';
+
+export interface ProductRequestClient {
+  requestJira(url: Route, init?: RequestInit): Promise<APIResponse>;
+  requestConfluence(url: Route, init?: RequestInit): Promise<APIResponse>;
+}
+
+export function createDefaultProductClient(): ProductRequestClient {
+  return {
+    requestJira: (url, init) => api.asApp().requestJira(url, init),
+    requestConfluence: (url, init) => api.asApp().requestConfluence(url, init),
+  };
+}
+
+export interface JiraIssueFields {
+  summary?: string;
+  labels?: string[];
+  duedate?: string | null;
+  updated?: string;
+  status?: {
+    name?: string;
+    statusCategory?: {
+      key?: string;
+      name?: string;
+    };
+  };
+  [key: string]: unknown;
+}
+
+export interface JiraIssueResponse {
+  id?: string;
+  key: string;
+  fields?: JiraIssueFields;
+}
+
+export interface ClassifiedJiraIssue {
+  issueKey: string;
+  summary: string;
+  statusName: string;
+  diligenceState: JiraDiligenceState;
+  varianceMultiplier: number;
+  updatedAt: string;
+  flaggedReason?: string;
+}
+
+const FLAGGED_LABELS = new Set([
+  'flagged',
+  'blocked',
+  'impediment',
+  'hurdle-flagged',
+  'ic-blocker',
+  'risk-flag',
+]);
+
+const FLAGGED_STATUS_TOKENS = [
+  'blocked',
+  'flagged',
+  'impediment',
+  'on hold',
+  'rejected',
+];
+
+function hasNativeJiraFlag(fields: JiraIssueFields): boolean {
+  for (const [key, val] of Object.entries(fields)) {
+    if (!key.startsWith('customfield_') && key.toLowerCase() !== 'flagged') {
+      continue;
+    }
+    if (!Array.isArray(val)) {
+      continue;
+    }
+    for (const item of val) {
+      if (typeof item === 'string' && item.toLowerCase() === 'impediment') {
+        return true;
+      }
+      if (item && typeof item === 'object') {
+        const record = item as Record<string, unknown>;
+        const text = String(record.value ?? record.name ?? '').toLowerCase();
+        if (text === 'impediment' || text === 'flagged') {
+          return true;
+        }
+      }
+    }
+  }
+  return false;
+}
+
+function isDueDateOverdue(
+  dueDate: string | null | undefined,
+  nowMs: number,
+): boolean {
+  if (!dueDate || typeof dueDate !== 'string') {
+    return false;
+  }
+  // Jira duedate is YYYY-MM-DD; treat end-of-day UTC as due cutoff
+  const parsed = Date.parse(`${dueDate.slice(0, 10)}T23:59:59.999Z`);
+  return Number.isFinite(parsed) && parsed < nowMs;
+}
+
+/**
+ * Maps live Jira fields into Hurdle's quantitative diligence state and
+ * variance multiplier (1.0x verified -> 2.0x flagged).
+ */
+export function classifyJiraIssueState(
+  issue: JiraIssueResponse,
+  nowMs: number = Date.now(),
+): ClassifiedJiraIssue {
+  const fields = issue.fields ?? {};
+  const summary = fields.summary ?? issue.key;
+  const statusName = fields.status?.name ?? 'To Do';
+  const statusCategoryKey = (
+    fields.status?.statusCategory?.key ?? ''
+  ).toLowerCase();
+  const statusLower = statusName.toLowerCase();
+  const labels = Array.isArray(fields.labels)
+    ? fields.labels.map((l) => String(l).toLowerCase().trim())
+    : [];
+  const updatedAt = fields.updated ?? new Date(nowMs).toISOString();
+
+  let diligenceState: JiraDiligenceState = 'in_progress';
+  let flaggedReason: string | undefined;
+
+  if (hasNativeJiraFlag(fields)) {
+    diligenceState = 'flagged';
+    flaggedReason = 'Jira native Impediment flag active';
+  } else if (labels.some((l) => FLAGGED_LABELS.has(l))) {
+    diligenceState = 'flagged';
+    const matched = labels.find((l) => FLAGGED_LABELS.has(l));
+    flaggedReason = `Issue labeled "${matched}"`;
+  } else if (FLAGGED_STATUS_TOKENS.some((tok) => statusLower.includes(tok))) {
+    diligenceState = 'flagged';
+    flaggedReason = `Issue status is "${statusName}"`;
+  } else if (
+    statusCategoryKey === 'done' ||
+    statusLower === 'done' ||
+    statusLower === 'verified' ||
+    statusLower === 'closed' ||
+    statusLower === 'resolved'
+  ) {
+    diligenceState = 'verified';
+  } else if (isDueDateOverdue(fields.duedate, nowMs)) {
+    diligenceState = 'overdue';
+  } else {
+    diligenceState = 'in_progress';
+  }
+
+  return {
+    issueKey: issue.key.toUpperCase(),
+    summary,
+    statusName,
+    diligenceState,
+    varianceMultiplier: DILIGENCE_MULTIPLIERS[diligenceState],
+    updatedAt,
+    flaggedReason,
+  };
+}
+
+export function mergeClassifiedIntoBinding(
+  existing: JiraBinding,
+  classified: ClassifiedJiraIssue,
+): { binding: JiraBinding; changed: boolean } {
+  const changed =
+    existing.diligenceState !== classified.diligenceState ||
+    existing.statusName !== classified.statusName ||
+    existing.summary !== classified.summary ||
+    existing.varianceMultiplier !== classified.varianceMultiplier;
+
+  const binding: JiraBinding = {
+    ...existing,
+    issueKey: classified.issueKey,
+    summary: classified.summary,
+    statusName: classified.statusName,
+    diligenceState: classified.diligenceState,
+    varianceMultiplier: classified.varianceMultiplier,
+    updatedAt: classified.updatedAt,
+  };
+
+  return { binding, changed };
+}
+
+export async function discoverJiraProjects(
+  client: ProductRequestClient = createDefaultProductClient(),
+): Promise<SiteProject[]> {
+  const res = await client.requestJira(
+    route`/rest/api/3/project/search?maxResults=50&orderBy=name`,
+    { headers: { Accept: 'application/json' } },
+  );
+  if (!res.ok) {
+    throw new Error(
+      `Jira project discovery failed (${res.status} ${res.statusText})`,
+    );
+  }
+  const data = (await res.json()) as {
+    values?: Array<{
+      id: string;
+      key: string;
+      name: string;
+      projectTypeKey?: string;
+    }>;
+  };
+  return (data.values ?? []).map((p) => ({
+    id: String(p.id),
+    key: String(p.key),
+    name: String(p.name),
+    projectTypeKey: p.projectTypeKey,
+  }));
+}
+
+interface JiraIssueTypeCandidate {
+  id: string;
+  name: string;
+  subtask?: boolean;
+}
+
+function selectBestIssueType(
+  types: JiraIssueTypeCandidate[],
+): JiraIssueTypeCandidate | undefined {
+  const nonSubtasks = types.filter((t) => !t.subtask);
+  const pool = nonSubtasks.length > 0 ? nonSubtasks : types;
+  return (
+    pool.find((t) => t.name.toLowerCase() === 'task') ??
+    pool.find((t) => t.name.toLowerCase() === 'story') ??
+    pool.find((t) => t.name.toLowerCase().includes('task')) ??
+    pool[0]
+  );
+}
+
+export async function discoverCreateIssueTypeId(
+  projectKey: string,
+  client: ProductRequestClient = createDefaultProductClient(),
+): Promise<string> {
+  // Primary path: Jira Cloud v3 project-scoped createmeta endpoint
+  const metaRes = await client.requestJira(
+    route`/rest/api/3/issue/createmeta/${projectKey}/issuetypes`,
+    { headers: { Accept: 'application/json' } },
+  );
+  if (metaRes.ok) {
+    const data = (await metaRes.json()) as {
+      issueTypes?: JiraIssueTypeCandidate[];
+      values?: JiraIssueTypeCandidate[];
+    };
+    const candidates = data.issueTypes ?? data.values ?? [];
+    const chosen = selectBestIssueType(candidates);
+    if (chosen) {
+      return chosen.id;
+    }
+  }
+
+  // Fallback: inspect project object directly
+  const projRes = await client.requestJira(
+    route`/rest/api/3/project/${projectKey}`,
+    { headers: { Accept: 'application/json' } },
+  );
+  if (projRes.ok) {
+    const project = (await projRes.json()) as {
+      issueTypes?: JiraIssueTypeCandidate[];
+    };
+    const chosen = selectBestIssueType(project.issueTypes ?? []);
+    if (chosen) {
+      return chosen.id;
+    }
+  }
+
+  throw new Error(
+    `Could not discover a creatable issue type for Jira project "${projectKey}".`,
+  );
+}
+
+export async function getJiraIssue(
+  issueKey: string,
+  client: ProductRequestClient = createDefaultProductClient(),
+): Promise<JiraIssueResponse> {
+  const res = await client.requestJira(route`/rest/api/3/issue/${issueKey}`, {
+    headers: { Accept: 'application/json' },
+  });
+  if (!res.ok) {
+    throw new Error(
+      `Failed to fetch Jira issue ${issueKey} (${res.status} ${res.statusText})`,
+    );
+  }
+  return (await res.json()) as JiraIssueResponse;
+}
+
+export interface AdfNode {
+  type: string;
+  attrs?: Record<string, unknown>;
+  content?: AdfNode[];
+  text?: string;
+  marks?: Array<{ type: string; attrs?: Record<string, unknown> }>;
+}
+
+export interface AdfDocument {
+  type: 'doc';
+  version: 1;
+  content: AdfNode[];
+}
+
+export function adfText(
+  text: string,
+  marks?: Array<{ type: string; attrs?: Record<string, unknown> }>,
+): AdfNode {
+  return marks && marks.length > 0 ? { type: 'text', text, marks } : { type: 'text', text };
+}
+
+export function adfParagraph(...nodes: AdfNode[]): AdfNode {
+  return { type: 'paragraph', content: nodes };
+}
+
+export function adfHeading(level: number, text: string): AdfNode {
+  return {
+    type: 'heading',
+    attrs: { level },
+    content: [adfText(text)],
+  };
+}
+
+export function adfBulletList(items: string[]): AdfNode {
+  return {
+    type: 'bulletList',
+    content: items.map((item) => ({
+      type: 'listItem',
+      content: [adfParagraph(adfText(item))],
+    })),
+  };
+}
+
+export function buildIcTicketDescriptionAdf(meta: ThesisMeta): AdfDocument {
+  return {
+    type: 'doc',
+    version: 1,
+    content: [
+      adfHeading(3, `Hurdle IC Ship Gate: ${meta.title} (${meta.code})`),
+      adfParagraph(
+        adfText(
+          'This Jira issue is the live Investment Committee approval gate managed by Hurdle. Open the Hurdle IC Gate panel below to inspect the correlated Monte Carlo distribution, run macro shocks, and review the SHA-256 audit chain.',
+        ),
+      ),
+      adfBulletList([
+        `Sector: ${meta.sector}`,
+        `Valuation Model: ${meta.template}`,
+        `Target Upside Hurdle: >= +${meta.thresholds.targetUpsidePct}%`,
+        `Minimum Hurdle Probability: >= ${(meta.thresholds.minHurdleProbability * 100).toFixed(0)}% (Drift < ${(meta.thresholds.driftHurdleProbability * 100).toFixed(0)}%)`,
+        `CVaR 5% Tail Loss Limit: >= -${meta.thresholds.maxCvar5LossPct}%`,
+      ]),
+    ],
+  };
+}
+
+export function buildDiligenceDescriptionAdf(params: {
+  thesisTitle: string;
+  thesisCode: string;
+  nodeKey: string;
+  nodeLabel: string;
+  isCritical: boolean;
+  downsideHaircutPct?: number;
+}): AdfDocument {
+  return {
+    type: 'doc',
+    version: 1,
+    content: [
+      adfHeading(3, `Hurdle Linked Due-Diligence Check (${params.thesisCode})`),
+      adfParagraph(
+        adfText('Linked Assumption Node: ', [{ type: 'strong' }]),
+        adfText(`${params.nodeLabel} (${params.nodeKey})`),
+      ),
+      adfParagraph(
+        adfText(
+          'This Jira issue directly controls the uncertainty multiplier for its bound assumption inside Hurdle\'s 5,000-trial Cholesky Student-t simulation:',
+        ),
+      ),
+      adfBulletList([
+        'Done / Verified: 1.0x baseline market volatility',
+        'In Progress: 1.25x uncertainty multiplier',
+        'Overdue: 1.50x uncertainty multiplier',
+        `Flagged (native Jira Flag or "flagged" label): 2.0x variance${params.downsideHaircutPct ? ` + ${params.downsideHaircutPct}% downside shift` : ''}${params.isCritical ? ' + CRITICAL IC SHIP GATE LOCK' : ''}`,
+      ]),
+    ],
+  };
+}
+
+export function buildGateTransitionAdfComment(params: {
+  meta: ThesisMeta;
+  result: SimulationResult;
+  prevGateStatus?: GateStatus;
+  triggerLabel: string;
+  detailLine: string;
+  auditHash: string;
+}): AdfDocument {
+  const transitionText =
+    params.prevGateStatus && params.prevGateStatus !== params.result.gateStatus
+      ? `${params.prevGateStatus} -> ${params.result.gateStatus}`
+      : params.result.gateStatus;
+
+  const proofBullets = params.result.gateProofs.map(
+    (p) =>
+      `[${p.status.toUpperCase()}] ${p.label}: ${p.actualText} (rule: ${p.thresholdText})`,
+  );
+
+  return {
+    type: 'doc',
+    version: 1,
+    content: [
+      adfHeading(3, `Hurdle IC Ship Gate Update: ${transitionText}`),
+      adfParagraph(
+        adfText('Trigger: ', [{ type: 'strong' }]),
+        adfText(`${params.triggerLabel}. ${params.detailLine}`),
+      ),
+      adfParagraph(
+        adfText('Quantitative Verdict: ', [{ type: 'strong' }]),
+        adfText(
+          `P(Hurdle Met) = ${(params.result.pHurdleMet * 100).toFixed(1)}% | CVaR 5% = ${params.result.cvar5UpsidePct >= 0 ? '+' : ''}${params.result.cvar5UpsidePct.toFixed(1)}% | P50 Upside = ${params.result.p50UpsidePct >= 0 ? '+' : ''}${params.result.p50UpsidePct.toFixed(1)}% | Open Blockers = ${params.result.openBlockerCount}`,
+        ),
+      ),
+      adfBulletList(proofBullets),
+      adfParagraph(
+        adfText('Audit SHA-256: ', [{ type: 'strong' }]),
+        adfText(params.auditHash.slice(0, 16), [{ type: 'code' }]),
+        adfText(
+          ` (${params.result.trials.toLocaleString()} Student-t trials, df=${params.result.degreesOfFreedom}, seed=${params.result.seed})`,
+        ),
+      ),
+    ],
+  };
+}
+
+export interface CreateJiraIssueInput {
+  projectKey: string;
+  issueTypeId: string;
+  summary: string;
+  description: AdfDocument;
+  labels?: string[];
+}
+
+export async function createJiraIssue(
+  input: CreateJiraIssueInput,
+  client: ProductRequestClient = createDefaultProductClient(),
+): Promise<{ id: string; key: string }> {
+  const res = await client.requestJira(route`/rest/api/3/issue`, {
+    method: 'POST',
+    headers: {
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      fields: {
+        project: { key: input.projectKey },
+        issuetype: { id: input.issueTypeId },
+        summary: input.summary,
+        description: input.description,
+        ...(input.labels && input.labels.length > 0
+          ? { labels: input.labels }
+          : {}),
+      },
+    }),
+  });
+
+  if (!res.ok) {
+    const errText = await res.text().catch(() => '');
+    throw new Error(
+      `Failed to create Jira issue in ${input.projectKey} (${res.status}): ${errText.slice(0, 240)}`,
+    );
+  }
+
+  const created = (await res.json()) as { id: string; key: string };
+  return { id: String(created.id), key: String(created.key).toUpperCase() };
+}
+
+export async function transitionJiraIssueToDone(
+  issueKey: string,
+  client: ProductRequestClient = createDefaultProductClient(),
+): Promise<{ transitioned: boolean; statusName: string }> {
+  const listRes = await client.requestJira(
+    route`/rest/api/3/issue/${issueKey}/transitions`,
+    { headers: { Accept: 'application/json' } },
+  );
+  if (!listRes.ok) {
+    return { transitioned: false, statusName: 'To Do' };
+  }
+
+  const data = (await listRes.json()) as {
+    transitions?: Array<{
+      id: string;
+      name: string;
+      to?: { name?: string; statusCategory?: { key?: string } };
+    }>;
+  };
+  const transitions = data.transitions ?? [];
+  const doneTransition =
+    transitions.find(
+      (t) => (t.to?.statusCategory?.key ?? '').toLowerCase() === 'done',
+    ) ??
+    transitions.find((t) =>
+      ['done', 'complete', 'completed', 'resolved', 'closed'].includes(
+        t.name.toLowerCase(),
+      ),
+    );
+
+  if (!doneTransition) {
+    return { transitioned: false, statusName: 'To Do' };
+  }
+
+  const postRes = await client.requestJira(
+    route`/rest/api/3/issue/${issueKey}/transitions`,
+    {
+      method: 'POST',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ transition: { id: doneTransition.id } }),
+    },
+  );
+
+  if (!postRes.ok) {
+    return { transitioned: false, statusName: 'To Do' };
+  }
+
+  return {
+    transitioned: true,
+    statusName: doneTransition.to?.name ?? doneTransition.name ?? 'Done',
+  };
+}
+
+export async function postJiraComment(
+  issueKey: string,
+  body: AdfDocument,
+  client: ProductRequestClient = createDefaultProductClient(),
+): Promise<boolean> {
+  const res = await client.requestJira(
+    route`/rest/api/3/issue/${issueKey}/comment`,
+    {
+      method: 'POST',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ body }),
+    },
+  );
+  return res.ok;
+}
+
+export async function deleteJiraIssue(
+  issueKey: string,
+  client: ProductRequestClient = createDefaultProductClient(),
+): Promise<boolean> {
+  const res = await client.requestJira(route`/rest/api/3/issue/${issueKey}`, {
+    method: 'DELETE',
+  });
+  return res.ok || res.status === 404;
+}

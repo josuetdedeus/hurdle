@@ -1,0 +1,498 @@
+import { route } from '@forge/api';
+import type {
+  AssumptionKind,
+  AssumptionUnit,
+  ConfluenceSpaceInfo,
+  ThesisBundle,
+} from '../shared/types';
+import {
+  createDefaultProductClient,
+  type ProductRequestClient,
+} from './jira';
+
+export interface ConfluencePageRecord {
+  id: string;
+  title: string;
+  spaceId: string;
+  versionNumber: number;
+  storageValue: string;
+}
+
+export interface ParsedAssumptionRow {
+  key: string;
+  label: string;
+  kind: AssumptionKind;
+  unit: AssumptionUnit;
+  baseValue: number;
+  downsideValue: number;
+  upsideValue: number;
+  stdDev: number;
+  ttlDays?: number;
+  linkedIssueKeys: string[];
+}
+
+export interface ParsedConfluenceTableResult {
+  rows: ParsedAssumptionRow[];
+  warnings: string[];
+}
+
+export function decodeHtmlEntities(input: string): string {
+  return input
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&#(\d+);/g, (_m, code) => String.fromCharCode(Number(code)));
+}
+
+export function stripHtmlTags(input: string): string {
+  return decodeHtmlEntities(input.replace(/<[^>]+>/g, ' '))
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function escapeXml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+const CANONICAL_KEY_ALIASES: Array<{ match: RegExp; key: string; kind: AssumptionKind; unit: AssumptionUnit }> = [
+  { match: /\b(fx|usd\/myr|usd\/eur|exchange\s*rate|fx_rate)\b/i, key: 'fx_rate', kind: 'macro', unit: 'fx_rate' },
+  { match: /\b(wacc|discount\s*rate)\b/i, key: 'wacc', kind: 'macro', unit: 'percent' },
+  { match: /\b(rev(enue)?\s*(cagr|growth)|rev_cagr)\b/i, key: 'rev_cagr', kind: 'operating', unit: 'percent' },
+  { match: /\b(ebitda\s*margin|ebitda_margin)\b/i, key: 'ebitda_margin', kind: 'operating', unit: 'percent' },
+  { match: /\b(fcf|free\s*cash\s*flow|fcf_conversion)\b/i, key: 'fcf_conversion', kind: 'operating', unit: 'percent' },
+  { match: /\b(term(inal)?\s*growth|term_growth)\b/i, key: 'term_growth', kind: 'valuation', unit: 'percent' },
+  { match: /\b(customer|retention|volume\s*factor|customer_retention)\b/i, key: 'customer_retention', kind: 'binary_catalyst', unit: 'ratio' },
+  { match: /\b(exit\s*multiple|ev\/ebitda|exit_multiple)\b/i, key: 'exit_multiple', kind: 'valuation', unit: 'multiple' },
+  { match: /\b(interest\s*rate|debt\s*rate|interest_rate)\b/i, key: 'interest_rate', kind: 'macro', unit: 'percent' },
+];
+
+function inferUnit(rawUnit: string | undefined, rawSample: string, fallback: AssumptionUnit): AssumptionUnit {
+  const u = (rawUnit ?? '').toLowerCase().trim();
+  if (u === 'percent' || u === '%' || u === 'pct') return 'percent';
+  if (u === 'bps' || u === 'basis points') return 'bps';
+  if (u === 'fx_rate' || u === 'fx' || u.includes('/')) return 'fx_rate';
+  if (u === 'multiple' || u === 'x') return 'multiple';
+  if (u === 'currency' || u === 'usd' || u === 'myr' || u === '$') return 'currency';
+  if (u === 'ratio') return 'ratio';
+
+  if (rawSample.includes('%')) return 'percent';
+  if (/\bbps\b/i.test(rawSample)) return 'bps';
+  if (/\d\s*x\b/i.test(rawSample)) return 'multiple';
+  return fallback;
+}
+
+function parseNumericCell(raw: string, unit: AssumptionUnit): number | null {
+  const cleaned = raw.trim();
+  if (!cleaned) return null;
+
+  const hasPercent = cleaned.includes('%');
+  const hasBps = /\bbps\b/i.test(cleaned);
+  const match = cleaned.replace(/,/g, '').match(/-?\d+(?:\.\d+)?/);
+  if (!match) return null;
+
+  const num = Number(match[0]);
+  if (!Number.isFinite(num)) return null;
+
+  if (hasBps) {
+    return num / 10000;
+  }
+  if (hasPercent) {
+    return num / 100;
+  }
+  // If unit is percent and analyst wrote "14.5" without "%", normalize > 1.5 to decimal
+  if (unit === 'percent' && Math.abs(num) > 1.5) {
+    return num / 100;
+  }
+  return num;
+}
+
+function toSnakeKey(label: string): string {
+  return label
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 32);
+}
+
+function extractJiraKeys(raw: string): string[] {
+  const matches = raw.toUpperCase().match(/\b[A-Z][A-Z0-9]+-\d+\b/g);
+  return matches ? Array.from(new Set(matches)) : [];
+}
+
+/**
+ * Parses standard Confluence Storage XHTML assumption tables into typed
+ * assumption rows. Supports flexible headers and auto-calibrates stdDev
+ * from the downside/upside P5-P95 span when no StdDev column is present.
+ */
+export function parseConfluenceAssumptionTable(
+  xhtml: string,
+): ParsedConfluenceTableResult {
+  const warnings: string[] = [];
+  const tableMatches = xhtml.match(/<table[\s\S]*?<\/table>/gi) ?? [];
+
+  for (const tableHtml of tableMatches) {
+    const rowMatches = tableHtml.match(/<tr[\s\S]*?<\/tr>/gi) ?? [];
+    if (rowMatches.length < 2) {
+      continue;
+    }
+
+    const extractCells = (rowHtml: string): string[] => {
+      const cells = rowHtml.match(/<(?:th|td)[\s\S]*?<\/(?:th|td)>/gi) ?? [];
+      return cells.map((c) => stripHtmlTags(c));
+    };
+
+    const headerRow = rowMatches[0];
+    if (!headerRow) {
+      continue;
+    }
+    const headers = extractCells(headerRow).map((h) => h.toLowerCase());
+
+    const findCol = (patterns: RegExp[]): number =>
+      headers.findIndex((h) => patterns.some((p) => p.test(h)));
+
+    const labelCol = findCol([/assumption/, /driver/, /variable/, /metric/, /input/]);
+    const keyCol = findCol([/^key$/, /node\s*key/, /slug/, /id$/]);
+    const baseCol = findCol([/\bbase\b/, /expected/, /central/]);
+    const downsideCol = findCol([/downside/, /bear/, /\blow\b/, /p10/]);
+    const upsideCol = findCol([/upside/, /bull/, /\bhigh\b/, /p90/]);
+    const unitCol = findCol([/unit/, /type/]);
+    const stdCol = findCol([/std/, /sigma/, /vol(atility)?/]);
+    const jiraCol = findCol([/jira/, /ticket/, /diligence/, /issue/]);
+    const ttlCol = findCol([/ttl/, /expiry/, /freshness/]);
+
+    if (baseCol === -1 || (labelCol === -1 && keyCol === -1)) {
+      continue;
+    }
+
+    const rows: ParsedAssumptionRow[] = [];
+
+    for (let r = 1; r < rowMatches.length; r++) {
+      const cells = extractCells(rowMatches[r]);
+      if (cells.length === 0) continue;
+
+      const rawLabel = labelCol >= 0 ? cells[labelCol] ?? '' : '';
+      const rawKey = keyCol >= 0 ? cells[keyCol] ?? '' : '';
+      const label = rawLabel || rawKey;
+      if (!label) continue;
+
+      const alias =
+        CANONICAL_KEY_ALIASES.find(
+          (a) => a.match.test(rawKey) || a.match.test(label),
+        ) ?? null;
+
+      const key = rawKey
+        ? toSnakeKey(rawKey)
+        : alias?.key ?? toSnakeKey(label);
+      if (!key) continue;
+
+      const rawBase = cells[baseCol] ?? '';
+      const rawDownside = downsideCol >= 0 ? cells[downsideCol] ?? '' : '';
+      const rawUpside = upsideCol >= 0 ? cells[upsideCol] ?? '' : '';
+      const rawUnit = unitCol >= 0 ? cells[unitCol] ?? '' : '';
+      const rawStd = stdCol >= 0 ? cells[stdCol] ?? '' : '';
+      const rawJira = jiraCol >= 0 ? cells[jiraCol] ?? '' : '';
+      const rawTtl = ttlCol >= 0 ? cells[ttlCol] ?? '' : '';
+
+      const unit = inferUnit(
+        rawUnit,
+        `${rawBase} ${rawDownside} ${rawUpside}`,
+        alias?.unit ?? 'ratio',
+      );
+      const kind: AssumptionKind = alias?.kind ?? 'operating';
+
+      const baseValue = parseNumericCell(rawBase, unit);
+      if (baseValue === null) {
+        warnings.push(`Skipped row "${label}": could not parse Base value "${rawBase}".`);
+        continue;
+      }
+
+      const parsedDown = parseNumericCell(rawDownside, unit);
+      const parsedUp = parseNumericCell(rawUpside, unit);
+      const downsideValue = parsedDown ?? baseValue * 0.9;
+      const upsideValue = parsedUp ?? baseValue * 1.1;
+
+      const parsedStd = parseNumericCell(rawStd, unit);
+      const span = Math.abs(upsideValue - downsideValue);
+      // P5-P95 span equals ~3.29 standard deviations under normal approximation
+      const stdDev =
+        parsedStd !== null && parsedStd > 0
+          ? parsedStd
+          : span > 1e-6
+            ? Number((span / 3.29).toFixed(5))
+            : Math.max(0.005, Math.abs(baseValue) * 0.05);
+
+      const ttlMatch = rawTtl.match(/\d+/);
+      const ttlDays = ttlMatch ? Number(ttlMatch[0]) : undefined;
+
+      rows.push({
+        key,
+        label,
+        kind,
+        unit,
+        baseValue,
+        downsideValue,
+        upsideValue,
+        stdDev,
+        ttlDays,
+        linkedIssueKeys: extractJiraKeys(rawJira),
+      });
+    }
+
+    if (rows.length > 0) {
+      return { rows, warnings };
+    }
+  }
+
+  warnings.push(
+    'No parseable Assumption table found. Expected headers including "Assumption" and "Base".',
+  );
+  return { rows: [], warnings };
+}
+
+function formatNodeValueForMemo(value: number, unit: AssumptionUnit): string {
+  if (unit === 'percent') {
+    return `${(value * 100).toFixed(2)}%`;
+  }
+  if (unit === 'bps') {
+    return `${Math.round(value * 10000)} bps`;
+  }
+  if (unit === 'multiple') {
+    return `${value.toFixed(2)}x`;
+  }
+  if (unit === 'currency') {
+    return `$${value.toFixed(2)}`;
+  }
+  return value.toFixed(3).replace(/0+$/, '').replace(/\.$/, '');
+}
+
+/**
+ * Generates an executive Confluence Storage XHTML memo whose assumption
+ * table can be edited in Confluence and synced straight back into Hurdle.
+ */
+export function buildConfluenceMemoXhtml(
+  bundle: ThesisBundle,
+  auditHeadHash?: string | null,
+): string {
+  const { meta, graph, latest } = bundle;
+  const gateColor =
+    latest.gateStatus === 'CLEARED'
+      ? 'Green'
+      : latest.gateStatus === 'DRIFT'
+        ? 'Yellow'
+        : 'Red';
+
+  const assumptionRowsHtml = graph.nodes
+    .map((node) => {
+      const jiraText =
+        node.jiraBindings.length > 0
+          ? node.jiraBindings
+              .map((b) => `${b.issueKey} (${b.diligenceState})`)
+              .join(', ')
+          : 'None';
+      return [
+        '<tr>',
+        `<td><strong>${escapeXml(node.label)}</strong></td>`,
+        `<td><code>${escapeXml(node.key)}</code></td>`,
+        `<td>${escapeXml(formatNodeValueForMemo(node.baseValue, node.unit))}</td>`,
+        `<td>${escapeXml(formatNodeValueForMemo(node.downsideValue, node.unit))}</td>`,
+        `<td>${escapeXml(formatNodeValueForMemo(node.upsideValue, node.unit))}</td>`,
+        `<td>${escapeXml(node.unit)}</td>`,
+        `<td>${escapeXml(jiraText)}</td>`,
+        '</tr>',
+      ].join('');
+    })
+    .join('');
+
+  const proofListHtml = latest.gateProofs
+    .map(
+      (p) =>
+        `<li><strong>[${escapeXml(p.status.toUpperCase())}] ${escapeXml(p.label)}:</strong> ${escapeXml(p.actualText)} (Rule: ${escapeXml(p.thresholdText)})</li>`,
+    )
+    .join('');
+
+  return [
+    `<p><ac:structured-macro ac:name="status"><ac:parameter ac:name="colour">${gateColor}</ac:parameter><ac:parameter ac:name="title">HURDLE GATE: ${escapeXml(latest.gateStatus)}</ac:parameter></ac:structured-macro> `,
+    `<strong>${escapeXml(meta.title)} (${escapeXml(meta.code)})</strong> | Sector: ${escapeXml(meta.sector)} | IC Ticket: <code>${escapeXml(meta.icIssueKey ?? 'Unlinked')}</code></p>`,
+    '<h2>1. Live Quantitative Verdict</h2>',
+    '<table><thead><tr><th>Metric</th><th>Value</th><th>IC Rule</th></tr></thead><tbody>',
+    `<tr><td><strong>P(Hurdle Met)</strong></td><td>${(latest.pHurdleMet * 100).toFixed(1)}%</td><td>&gt;= ${(meta.thresholds.minHurdleProbability * 100).toFixed(0)}% (Drift &lt; ${(meta.thresholds.driftHurdleProbability * 100).toFixed(0)}%)</td></tr>`,
+    `<tr><td><strong>Downside CVaR (5%)</strong></td><td>${latest.cvar5UpsidePct >= 0 ? '+' : ''}${latest.cvar5UpsidePct.toFixed(1)}%</td><td>&gt;= -${meta.thresholds.maxCvar5LossPct.toFixed(0)}%</td></tr>`,
+    `<tr><td><strong>P10 / P50 / P90 Target</strong></td><td>$${latest.p10Price.toFixed(2)} / $${latest.p50Price.toFixed(2)} / $${latest.p90Price.toFixed(2)}</td><td>Current: $${graph.model.currentPrice.toFixed(2)} (Hurdle +${meta.thresholds.targetUpsidePct}%)</td></tr>`,
+    `<tr><td><strong>Open Jira Blockers</strong></td><td>${latest.openBlockerCount}</td><td>Critical blockers = 0</td></tr>`,
+    '</tbody></table>',
+    '<h2>2. Assumption Dependency Table (Synced with Hurdle)</h2>',
+    '<p>Edit any numeric assumption below and click <strong>Sync from Confluence</strong> inside Hurdle to re-run the 5,000-trial correlated Student-t simulation.</p>',
+    '<table><thead><tr><th>Assumption</th><th>Key</th><th>Base</th><th>Downside</th><th>Upside</th><th>Unit</th><th>Linked Jira</th></tr></thead><tbody>',
+    assumptionRowsHtml,
+    '</tbody></table>',
+    '<h2>3. Gate Rule Verification</h2>',
+    `<ul>${proofListHtml}</ul>`,
+    `<p><em>Managed by Hurdle Risk Engine. Trials: ${latest.trials} (Student-t df=${latest.degreesOfFreedom}, seed=${latest.seed}). Audit SHA-256: <code>${escapeXml((auditHeadHash ?? 'pending').slice(0, 16))}</code>.</em></p>`,
+  ].join('');
+}
+
+export async function discoverConfluenceSpaces(
+  client: ProductRequestClient = createDefaultProductClient(),
+): Promise<{ available: boolean; spaces: ConfluenceSpaceInfo[] }> {
+  try {
+    const res = await client.requestConfluence(
+      route`/wiki/api/v2/spaces?limit=25&status=current`,
+      { headers: { Accept: 'application/json' } },
+    );
+    if (!res.ok) {
+      return { available: false, spaces: [] };
+    }
+    const data = (await res.json()) as {
+      results?: Array<{ id: string; key: string; name: string; type?: string }>;
+    };
+    const spaces: ConfluenceSpaceInfo[] = (data.results ?? []).map((s) => ({
+      id: String(s.id),
+      key: String(s.key),
+      name: String(s.name),
+      type: s.type,
+    }));
+    return { available: true, spaces };
+  } catch {
+    // Graceful degradation on Jira-only sites where Confluence is not installed
+    return { available: false, spaces: [] };
+  }
+}
+
+export async function getConfluencePage(
+  pageId: string,
+  client: ProductRequestClient = createDefaultProductClient(),
+): Promise<ConfluencePageRecord> {
+  const res = await client.requestConfluence(
+    route`/wiki/api/v2/pages/${pageId}?body-format=storage`,
+    { headers: { Accept: 'application/json' } },
+  );
+  if (!res.ok) {
+    throw new Error(
+      `Failed to fetch Confluence page ${pageId} (${res.status} ${res.statusText})`,
+    );
+  }
+  const page = (await res.json()) as {
+    id: string;
+    title: string;
+    spaceId: string;
+    version?: { number?: number };
+    body?: { storage?: { value?: string } };
+  };
+  return {
+    id: String(page.id),
+    title: String(page.title),
+    spaceId: String(page.spaceId),
+    versionNumber: Number(page.version?.number ?? 1),
+    storageValue: page.body?.storage?.value ?? '',
+  };
+}
+
+export async function createConfluencePage(
+  input: {
+    spaceId: string;
+    title: string;
+    storageValue: string;
+  },
+  client: ProductRequestClient = createDefaultProductClient(),
+): Promise<{ id: string; title: string; spaceId: string }> {
+  const res = await client.requestConfluence(route`/wiki/api/v2/pages`, {
+    method: 'POST',
+    headers: {
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      spaceId: input.spaceId,
+      status: 'current',
+      title: input.title,
+      body: {
+        representation: 'storage',
+        value: input.storageValue,
+      },
+    }),
+  });
+  if (!res.ok) {
+    const errText = await res.text().catch(() => '');
+    throw new Error(
+      `Failed to create Confluence page (${res.status}): ${errText.slice(0, 240)}`,
+    );
+  }
+  const created = (await res.json()) as {
+    id: string;
+    title: string;
+    spaceId: string;
+  };
+  return {
+    id: String(created.id),
+    title: String(created.title),
+    spaceId: String(created.spaceId),
+  };
+}
+
+export async function updateConfluencePage(
+  input: {
+    pageId: string;
+    title?: string;
+    storageValue: string;
+    versionMessage?: string;
+  },
+  client: ProductRequestClient = createDefaultProductClient(),
+): Promise<{ id: string; versionNumber: number }> {
+  const current = await getConfluencePage(input.pageId, client);
+  const nextVersion = current.versionNumber + 1;
+
+  const res = await client.requestConfluence(
+    route`/wiki/api/v2/pages/${input.pageId}`,
+    {
+      method: 'PUT',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        id: input.pageId,
+        status: 'current',
+        title: input.title ?? current.title,
+        spaceId: current.spaceId,
+        body: {
+          representation: 'storage',
+          value: input.storageValue,
+        },
+        version: {
+          number: nextVersion,
+          message: input.versionMessage ?? 'Synced by Hurdle IC Ship Gate',
+        },
+      }),
+    },
+  );
+  if (!res.ok) {
+    const errText = await res.text().catch(() => '');
+    throw new Error(
+      `Failed to update Confluence page ${input.pageId} (${res.status}): ${errText.slice(0, 240)}`,
+    );
+  }
+  return { id: input.pageId, versionNumber: nextVersion };
+}
+
+export async function deleteConfluencePage(
+  pageId: string,
+  client: ProductRequestClient = createDefaultProductClient(),
+): Promise<boolean> {
+  try {
+    const res = await client.requestConfluence(
+      route`/wiki/api/v2/pages/${pageId}`,
+      { method: 'DELETE' },
+    );
+    return res.ok || res.status === 404;
+  } catch {
+    return false;
+  }
+}

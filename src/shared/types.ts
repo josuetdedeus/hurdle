@@ -229,3 +229,109 @@ export interface ResolverHealthResponse {
   timestamp: string;
   capabilities: SiteCapabilities;
 }
+
+export interface SiteProject {
+  id: string;
+  key: string;
+  name: string;
+  projectTypeKey?: string;
+}
+
+export interface ConfluenceSpaceInfo {
+  id: string;
+  key: string;
+  name: string;
+  type?: string;
+}
+
+export interface ThesisSummaryItem {
+  id: string;
+  code: string;
+  title: string;
+  sector: string;
+  template: ValuationModelType;
+  projectKey: string;
+  icIssueKey?: string;
+  confluencePageId?: string;
+  confluenceSpaceKey?: string;
+  gateStatus: GateStatus;
+  pHurdleMet: number;
+  cvar5UpsidePct: number;
+  baseUpsidePct: number;
+  openBlockerCount: number;
+  staleNodeCount: number;
+  updatedAt: string;
+  isDemo?: boolean;
+}
+
+export interface AuditVerificationResult {
+  valid: boolean;
+  checkedCount: number;
+  headHash: string | null;
+  brokenAtSequence?: number;
+  reason?: string;
+}
+
+export interface SiteBootstrapResponse {
+  ok: boolean;
+  capabilities: SiteCapabilities;
+  projects: SiteProject[];
+  confluenceAvailable: boolean;
+  confluenceSpaces: ConfluenceSpaceInfo[];
+  theses: ThesisSummaryItem[];
+  activeThesisId: string | null;
+}
+
+export interface UpdateNodeInput {
+  nodeKey: string;
+  baseValue?: number;
+  downsideValue?: number;
+  upsideValue?: number;
+  stdDev?: number;
+  ttlDays?: number;
+  markVerified?: boolean;
+}
+
+export interface CreateDiligenceTaskInput {
+  thesisId?: string;
+  nodeKey: string;
+  summary: string;
+  isCritical?: boolean;
+  downsideHaircutPct?: number;
+}
+
+export interface DemoSeedInput {
+  projectKey?: string;
+  spaceId?: string;
+  spaceKey?: string;
+  includeConfluence?: boolean;
+}
+
+export interface DemoSeedResult {
+  ok: boolean;
+  bundle: ThesisBundle;
+  createdIssueKeys: string[];
+  icIssueKey?: string;
+  confluencePageId?: string;
+  confluencePageTitle?: string;
+  warnings: string[];
+}
+
+export interface DemoResetResult {
+  ok: boolean;
+  removedThesisIds: string[];
+  deletedIssueKeys: string[];
+  deletedPageIds: string[];
+  warnings: string[];
+}
+
+export interface ConfluenceSyncResult {
+  ok: boolean;
+  pageId: string;
+  pageTitle: string;
+  updatedNodeKeys: string[];
+  addedNodeKeys: string[];
+  linkedIssueKeys: string[];
+  bundle: ThesisBundle;
+  warnings: string[];
+}
