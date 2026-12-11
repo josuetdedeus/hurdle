@@ -1,54 +1,55 @@
-# Hurdle — Devpost Submission Copy (Codegeist 2026)
+# Hurdle Devpost Submission Copy (Codegeist 2026)
 
-Use this copy directly in the Codegeist 2026 submission form (`codegeist2026.devpost.com`). Plain, concrete, and verified against Hurdle v3.0.
-
----
+Ready-to-paste copy for `codegeist2026.devpost.com`.
 
 ## Project Title
-**Hurdle**
 
-## Tagline (One Sentence)
-Hurdle stops an acquisition deal from being approved in Jira while the numbers or due diligence say no, and tells the committee exactly what has to be true for it to pass.
+Hurdle
 
-## Main Category
-**Apps for Specialized Industries** (Finance: Corporate Development, M&A, and Capital Allocation Committees)
+## Tagline
+
+Hurdle stops an acquisition deal from being approved in Jira while the numbers or due diligence say no, and shows the committee what has to be true for it to pass.
+
+## Category
+
+Apps for Specialized Industries
 
 ## Targeted Bonus Prizes
-1. **Best Agents (Rovo):** Uses `rovo:agent` (`Hurdle Deal Assistant`), `rovo:skill` (`hurdle-audit-skill`), and 8 engine-backed `action` modules. Every Rovo answer cites the exact snapshot number and breakeven calculation computed by Hurdle's deterministic engine, never LLM-guessed math.
-2. **Best Atlassian MCP:** Uses `rovo:mcp` (`Hurdle Risk Engine`) exposing the same 8 actions (`list_theses`, `get_thesis_state`, `check_ic_gate`, `path_to_clear`, `biggest_risk`, `draft_ic_summary`, `run_macro_shock`, `create_diligence_task`) as a native Atlassian Forge MCP server with zero outbound tenant egress.
-3. **Best Marketplace Published App:** Review ticket submitted for Atlassian Marketplace (free Forge app, eligible for `Runs on Atlassian`). *(Insert review ticket link once submitted.)*
 
----
+- **Best Agents (Rovo):** Uses `rovo:agent` (`Hurdle Deal Assistant`), `rovo:skill` (`hurdle-audit-skill`), and engine-backed Forge `action` modules. Every Rovo response cites deterministic figures and breakeven thresholds computed by the engine.
+- **Best Atlassian MCP:** Uses `rovo:mcp` (`Hurdle Risk Engine`) exposing the same verified deal state, breakeven, shock, and diligence actions as a native Forge MCP server with zero external egress.
+- **Best Marketplace Published App:** Free Cloud Forge app submitted for Atlassian Marketplace review. (Add the Marketplace review ticket link once submitted.)
 
 ## What It Does
-Corporate development teams, fintech risk committees, and enterprise capital allocation boards approve acquisitions using static memos while critical due-diligence tasks (insurer contract renewals, FX hedge audits, regulatory accreditations) live in Jira. When market rates move or a diligence ticket gets flagged before the committee vote, nobody re-runs the downside math in time.
 
-Hurdle embeds an enforced quantitative approval gate natively into Jira and Confluence:
-- **Real Jira Approval Blocking (`jira:workflowValidator`):** Physically stops a deal ticket from transitioning to `Approved` or `Done` whenever Hurdle shows `Blocked`, returning the exact plain-English reason inside Jira's transition dialog. Works across both company-managed and team-managed workflows, passes non-deal tickets through untouched, and supports an audited committee override anchored to a single snapshot hash.
-- **Live Jira Diligence Coupling (`avi:jira:updated:issue`):** Each financial driver links directly to Jira due-diligence tickets. Flagging a ticket (via Jira's native Impediment flag or label) automatically widens that driver's uncertainty range 2x, re-runs the 5,000-trial simulation, updates indexed JQL properties (`hurdleGate = "Blocked"`), and posts plain-English gate notes to the Jira deal ticket and as Confluence footer comments (without overwriting the analyst's memo body).
-- **Correlated Fat-Tailed Simulation & "What Has to Be True" Breakevens:** Runs 5,000 Cholesky-correlated Multivariate Student-t (`df = 5`) scenarios inside Forge Node.js 24 (~75ms) with a deterministic seeded PRNG (`Mulberry32`). Uses Common Random Numbers and bisection to state exact failure thresholds in plain English (for example: *"Deal fails if USD/MYR rises above 4.73"*).
-- **Changes Since Last Committee Review & SHA-256 History:** Auto-tags committee review baselines when a deal enters review and shows exact driver, Jira ticket, hurdle probability, and tail-risk deltas since the last meeting, backed by a verifiable SHA-256 snapshot chain.
-- **Confluence Live Macro (`macro`):** Renders the live gate card inside any Confluence deal memo while keeping the memo text completely untouched.
-- **Rovo Deal Assistant & Forge MCP Server:** Answers *"What would it take to clear this deal?"*, *"What is the biggest risk right now?"*, and drafts Investment Committee summaries using verified engine outputs.
+Corporate development teams, M&A committees, and capital allocation boards track due diligence in Jira and write deal memos in Confluence, while the valuation math lives in static spreadsheets. When an exchange rate moves or a critical Jira diligence ticket is flagged before the committee vote, the memo stays green until someone remembers to re-run the model.
 
----
+Hurdle puts an enforced quantitative approval gate directly inside Jira and Confluence:
+
+- **Jira workflow blocking (`jira:workflowValidator`):** Stops moving a deal ticket to Approved or Done while Hurdle shows Blocked, returning the exact mathematical and diligence reason inside Jira. Supports company-managed and team-managed workflows, lets non-deal tickets pass untouched, and allows a written committee override tied to the current audit hash. Any input or ticket change revokes the override automatically.
+- **Live diligence coupling (`avi:jira:updated:issue`):** Each valuation driver links to Jira due-diligence tickets. Flagging a linked ticket widens that driver's uncertainty range, re-runs the downside model, updates native JQL properties (`hurdleGate = "Blocked"`), and posts plain-English gate notes on the Jira ticket and as Confluence footer comments without touching memo text.
+- **Correlated fat-tail risk and breakevens:** Runs deterministic correlated Student-t scenarios inside Forge and solves the single-driver threshold where each assumption breaks the return hurdle (for example, "Deal fails if USD/MYR rises above 4.56").
+- **Changes since last review and verified history:** Compares the current deal state against the previous committee review baseline and stores a hash-chained audit trail inside Forge storage.
+- **Confluence live macro (`macro`):** Displays current gate status, key figures, and top breakeven conditions inside a Confluence memo while leaving analyst prose untouched.
+- **Rovo Deal Assistant and Forge MCP server:** Answers what it takes to clear a deal, names the largest risk, and drafts committee summaries backed strictly by engine outputs.
 
 ## How It Uses Atlassian Forge
-Hurdle runs 100% serverlessly on Atlassian Forge (`nodejs24.x`, `arm64`) with **zero external network egress** (verified eligible for **Runs on Atlassian** via `forge eligibility -e production`):
-- **Forge Modules Used (11 module types):** `jira:projectPage`, `jira:issuePanel`, `jira:issueContext`, `jira:workflowValidator`, `jira:entityProperty`, `macro` (Confluence), `confluence:contentBylineItem`, `trigger` (`avi:jira:updated:issue`), `rovo:agent`, `rovo:skill`, `rovo:mcp`, and 8 `action` modules.
-- **Forge Storage (`@forge/kvs`):** Partitioned keys (`index:theses`, `thesis:{id}:meta`, `thesis:{id}:graph`, `thesis:{id}:latest`, `thesis:{id}:audit`, O(1) `map:issue:*` and `map:page:*`, plus `meta:validator:heartbeat`) guarded under 220 KiB per key. Workflow enforcement reads KVS directly so users cannot bypass the gate by editing issue properties.
-- **Atlassian Design System UI:** Built with `@atlaskit/tokens` and `@forge/bridge` (`view.theme.enable()`, `router.open()`) for native Jira light and dark mode parity across all embedded surfaces.
 
----
+Hurdle runs serverlessly on Atlassian Forge (`nodejs24.x`, `arm64`) with zero external network egress and is eligible for Runs on Atlassian (`forge eligibility -e production`):
 
-## Judge Testing Instructions (Under 5 Minutes)
+- **Modules:** `jira:projectPage`, `jira:issuePanel`, `jira:issueContext`, `jira:workflowValidator`, `jira:entityProperty`, `macro`, `confluence:contentBylineItem`, `trigger` (`avi:jira:updated:issue`), `rovo:agent`, `rovo:skill`, `rovo:mcp`, and `action`.
+- **Storage (`@forge/kvs`):** Partitioned keys per deal (`meta`, `graph`, `latest`, `audit`, issue and page lookup maps, and validator heartbeat) kept under Forge storage limits. The workflow validator reads Forge storage directly so users cannot bypass approval checks by editing issue properties.
+- **Custom UI:** Built with Atlassian Design System tokens (`@atlaskit/tokens`) and `@forge/bridge` (`view.theme.enable()`, `router.open()`) with self-hosted fonts and zero external asset requests.
 
-1. **Install Hurdle** using the Production Installation Link on any Jira Cloud site (Confluence optional; works cleanly on Jira-only sites too).
-2. **Open Jira -> Any Project -> Hurdle (left sidebar)** and click **Seed 3-deal portfolio demo**.
-   - Hurdle discovers your project automatically and seeds 3 acquisition deals across all 3 states: **Meridian Healthcare Malaysia** (`Clears hurdle`), **Harborline Cold Logistics MY** (`At risk`), and **Surya Diagnostics ASEAN** (`Blocked`), plus a linked Confluence IC memo if Confluence is installed.
-3. **Test Portfolio & Native JQL:** Click **Open blocked deals in Jira** to verify `hurdleGate = "Blocked"` finds the blocked acquisition ticket natively.
-4. **Explore "What has to be true" & Scenarios:** Open **Meridian Healthcare Malaysia (`MHM-ACQ`)**, inspect the hero outcome curve and breakeven table, expand **Show the math** to see the correlated Student-t vs naive normal tail gap, then open the **Scenarios** tab and click **MYR -6%** or **Macro combo** to watch the curve and gate flip live.
-5. **Test Real Jira Workflow Blocking (Optional 30-Second Setup):** Click **Setup steps** in the Portfolio view, add **Hurdle Approval Gate** to your project's transition into `Done`/`Approved`, then try moving the blocked deal (`SDA-ACQ`) to `Done` — Jira stops the transition with the exact mathematical and diligence explanation.
-6. **Test Live Diligence Trigger:** Open any linked Jira diligence ticket on `MHM-ACQ` (such as the Insurer Panel check), add the label `flagged` (or Jira's native **Add flag**), and refresh Hurdle to see `MHM-ACQ` flip from **Clears hurdle** to **Blocked**, log a plain-English gate note on the deal ticket, and populate **Changes since last review**.
-7. **Test Rovo or MCP:** Open **Atlassian Rovo**, choose **Hurdle Deal Assistant**, and ask *"What would it take to clear SDA-ACQ?"* (or connect an MCP client to `Hurdle Risk Engine`).
-8. **Clean Reset:** Click **Reset demo** in the Portfolio view to delete all seeded demo issues, memo pages, and storage cleanly.
+## Testing Instructions
+
+Takes under five minutes on any Jira Cloud site (Confluence is optional; Jira-only sites are fully supported):
+
+- Install Hurdle via the production installation link.
+- Open any Jira project, click **Hurdle** in the left sidebar, and click **Load the demo portfolio**. Hurdle discovers your project and seeds three cross-border acquisition deals covering all three states: Meridian Healthcare Malaysia (Clears hurdle), Harborline Cold Logistics MY (At risk), and Surya Diagnostics ASEAN (Blocked), plus a linked Confluence memo when Confluence is present.
+- Click **Blocked deals in Jira** to verify native JQL filtering (`hurdleGate = "Blocked"`).
+- Open **Meridian Healthcare Malaysia** to view the outcome curve and breakeven thresholds. Expand **Show the math** to compare correlated fat-tail downside against an independent normal curve and verify the audit hash chain. Switch to **Scenarios** and click **MYR -6%** or **Macro combo** to watch the curve and gate flip live.
+- Optional workflow blocking test: click **Workflow setup** in the portfolio view, add **Hurdle Approval Gate** to the transition into Done or Approved, then attempt to move Surya Diagnostics ASEAN to Done to see Jira block the transition with the exact reason.
+- Optional live trigger test: open any linked diligence ticket on Meridian Healthcare Malaysia, add the `flagged` label (or Jira's Add flag), and return to Hurdle to see the deal flip to Blocked, log a plain-English gate note, and update **Changes since last review**.
+- Optional Rovo and MCP test: open **Hurdle Deal Assistant** in Rovo and ask "What would it take to clear Surya Diagnostics ASEAN?" or connect an MCP client to `Hurdle Risk Engine`.
+- Click **Reset demo** in the portfolio view to delete all seeded issues, pages, and storage cleanly.

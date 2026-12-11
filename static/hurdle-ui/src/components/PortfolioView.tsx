@@ -1,9 +1,20 @@
 import React, { useState } from 'react';
 import {
+  ArrowUpRight,
+  HalfMoon,
+  NavArrowDown,
+  NavArrowUp,
+  Plus,
+  Settings,
+  SunLight,
+  Trash,
+} from 'iconoir-react';
+import {
   openJiraIssue,
   openJiraJql,
   openJiraWorkflowSettings,
 } from '../api';
+import signalBg from '../brand/signal-bg.jpg';
 import {
   formatPct,
   formatShortTimestamp,
@@ -16,7 +27,9 @@ import type {
   ThesisSummaryItem,
   ValidatorHeartbeat,
 } from '../types';
-import { BrandMark } from './BrandMark';
+import { BrandAsset } from './BrandAssets';
+import { CornerCrosshairs } from './CornerCrosshairs';
+import { GlassSurface } from './GlassSurface';
 
 interface PortfolioViewProps {
   deals: ThesisSummaryItem[];
@@ -52,132 +65,180 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({
   const hasDemo = deals.some((d) => d.isDemo);
 
   return (
-    <div className="ads-page">
-      {/* Page Header */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: 12,
-          marginBottom: 16,
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <BrandMark size={28} />
-          <div>
-            <h1 style={{ margin: 0, fontSize: 20, fontWeight: 600, lineHeight: 1.25 }}>
-              Deal Approval Portfolio
-            </h1>
-            <div style={{ fontSize: 12.5, color: 'var(--text-subtle)' }}>
-              {deals.length} active acquisition deal(s) · {clearedCount} clears hurdle ·{' '}
-              {driftCount} at risk · {blockedCount} blocked
+    <div className="h-page">
+      {/* Signal Hero Header Band with Liquid Glass bar */}
+      <div className="h-hero-band" style={{ backgroundImage: `url(${signalBg})` }}>
+        <CornerCrosshairs tone="light" inset={16} />
+
+        <div className="h-hero-inner">
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 16,
+              marginBottom: 16,
+              flexWrap: 'wrap',
+            }}
+          >
+            <BrandAsset variant="lockup-white" height={24} alt="Hurdle" />
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <button
+                className="h-btn h-btn-sm h-btn-hero-ghost"
+                onClick={() =>
+                  openJiraJql(`project = "${projectKey}" AND hurdleGate = "Blocked"`)
+                }
+              >
+                Blocked deals in Jira
+                <ArrowUpRight width={16} height={16} strokeWidth={1.5} />
+              </button>
+              <button
+                className="h-btn h-btn-sm h-btn-hero-primary"
+                onClick={onOpenNewDeal}
+                disabled={busyAction !== null}
+              >
+                <Plus width={16} height={16} strokeWidth={1.5} />
+                New deal
+              </button>
+              {hasDemo && (
+                <button
+                  className="h-btn h-btn-sm h-btn-hero-ghost"
+                  onClick={onResetDemo}
+                  disabled={busyAction !== null}
+                >
+                  <Trash width={16} height={16} strokeWidth={1.5} />
+                  {busyAction === 'resetDemo' ? 'Resetting...' : 'Reset demo'}
+                </button>
+              )}
+              <button
+                className="h-btn h-btn-sm h-btn-hero-ghost"
+                onClick={onToggleTheme}
+                aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
+                style={{ width: 32, padding: 0 }}
+              >
+                {theme === 'light' ? (
+                  <HalfMoon width={16} height={16} strokeWidth={1.5} />
+                ) : (
+                  <SunLight width={16} height={16} strokeWidth={1.5} />
+                )}
+              </button>
             </div>
           </div>
-        </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <button
-            className="ads-btn"
-            onClick={() => openJiraJql(`project = "${projectKey}" AND hurdleGate = "Blocked"`)}
-            title='Runs native Jira JQL: hurdleGate = "Blocked"'
-          >
-            Open blocked deals in Jira ↗
-          </button>
-          <button
-            className="ads-btn ads-btn-primary"
-            onClick={onOpenNewDeal}
-            disabled={busyAction !== null}
-          >
-            New deal
-          </button>
-          {hasDemo && (
-            <button
-              className="ads-btn ads-btn-subtle"
-              onClick={onResetDemo}
-              disabled={busyAction !== null}
+          <GlassSurface variant="clear">
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 16,
+                flexWrap: 'wrap',
+              }}
             >
-              {busyAction === 'resetDemo' ? 'Resetting...' : 'Reset demo'}
-            </button>
-          )}
-          <button className="ads-btn ads-btn-subtle" onClick={onToggleTheme}>
-            {theme === 'light' ? 'Dark' : 'Light'}
-          </button>
+              <div>
+                <h1 className="h-h1" style={{ margin: '0 0 4px', color: 'var(--signal-mist)' }}>
+                  Acquisition portfolio
+                </h1>
+                <div className="h-body" style={{ color: 'rgba(243, 245, 238, 0.84)' }}>
+                  {deals.length} active deals in <span className="mono">{projectKey}</span>.{' '}
+                  {blockedCount > 0
+                    ? `${blockedCount} blocked from approval until open checks clear.`
+                    : 'No deals are currently blocked.'}
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                <span className="h-pill cleared">
+                  <span className="mono">{clearedCount}</span> Clears hurdle
+                </span>
+                <span className="h-pill drift">
+                  <span className="mono">{driftCount}</span> At risk
+                </span>
+                <span className="h-pill blocked">
+                  <span className="mono">{blockedCount}</span> Blocked
+                </span>
+              </div>
+            </div>
+          </GlassSurface>
         </div>
       </div>
 
-      {/* Approval Blocking Setup & Heartbeat Card */}
-      <div className="ads-card" style={{ marginBottom: 16 }}>
-        <div className="ads-card-header" style={{ padding: '10px 16px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-            <span
-              className={`ads-lozenge ${validatorHeartbeat ? 'cleared' : 'info'}`}
-            >
-              {validatorHeartbeat ? 'Blocking active' : 'Workflow setup'}
+      {/* Workflow Validator Gate Status */}
+      <div className="h-card" style={{ marginBottom: 24 }}>
+        <div className="h-card-header" style={{ padding: '12px 24px', borderBottom: showSetup ? '1px solid var(--border)' : 'none' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+            <span className={`h-pill ${validatorHeartbeat ? 'cleared' : 'neutral'}`}>
+              {validatorHeartbeat ? 'Gate active' : 'Gate setup'}
             </span>
-            <span style={{ fontSize: 13, fontWeight: 500 }}>
+            <span className="h-body" style={{ color: 'var(--text)' }}>
               {validatorHeartbeat
-                ? `Approval blocking is on. Last check: ${validatorHeartbeat.lastIssueKey} at ${formatShortTimestamp(validatorHeartbeat.lastCheckedAt)} (${validatorHeartbeat.lastResult.replace('_', ' ')}).`
-                : 'Turn on Jira approval blocking so Blocked deals cannot move to Approved or Done.'}
+                ? `Jira workflow gate checked ${validatorHeartbeat.lastIssueKey} at ${formatShortTimestamp(validatorHeartbeat.lastCheckedAt)} (${validatorHeartbeat.lastResult.replace('_', ' ')}).`
+                : 'Add Hurdle Approval Gate to your Jira transition into Approved or Done to block failing deals.'}
             </span>
           </div>
           <button
-            className="ads-btn ads-btn-sm ads-btn-subtle"
+            className="h-btn h-btn-sm h-btn-subtle"
             onClick={() => setShowSetup((v) => !v)}
           >
-            {showSetup ? 'Hide steps' : 'Setup steps'}
+            {showSetup ? 'Hide setup' : 'Workflow setup'}
+            {showSetup ? (
+              <NavArrowUp width={16} height={16} strokeWidth={1.5} />
+            ) : (
+              <NavArrowDown width={16} height={16} strokeWidth={1.5} />
+            )}
           </button>
         </div>
 
         {showSetup && (
-          <div className="ads-card-body" style={{ padding: '12px 16px' }}>
-            <ol
+          <div className="h-card-body" style={{ padding: '16px 24px' }}>
+            <ul
+              className="h-body"
               style={{
-                margin: '0 0 12px',
-                paddingLeft: 18,
-                fontSize: 13,
+                margin: '0 0 16px',
+                paddingLeft: 20,
                 color: 'var(--text-subtle)',
                 display: 'flex',
                 flexDirection: 'column',
-                gap: 4,
+                gap: 8,
               }}
             >
               <li>
-                Open your Jira project workflow editor for <strong>{projectKey}</strong> (works
-                in both company-managed and team-managed projects).
+                Open the Jira workflow editor for <strong className="mono">{projectKey}</strong>.
               </li>
               <li>
                 Select the transition into <strong>Approved</strong> or <strong>Done</strong> and
-                add the rule <strong>Hurdle Approval Gate</strong>.
+                attach the <strong>Hurdle Approval Gate</strong> validator.
               </li>
               <li>
-                Save the workflow. Non-deal tickets pass through untouched; blocked deal tickets
-                stop with the exact reason.
+                Save the workflow. Non-deal issues pass untouched while blocked deals stop with the
+                exact reason.
               </li>
-            </ol>
+            </ul>
             <button
-              className="ads-btn ads-btn-sm"
+              className="h-btn h-btn-sm"
               onClick={() => openJiraWorkflowSettings(projectKey)}
             >
-              Open {projectKey} workflow settings ↗
+              <Settings width={16} height={16} strokeWidth={1.5} />
+              Open {projectKey} workflow settings
+              <ArrowUpRight width={16} height={16} strokeWidth={1.5} />
             </button>
           </div>
         )}
       </div>
 
       {/* Portfolio Deals Table */}
-      <div className="ads-card">
-        <table className="ads-table">
+      <div className="h-card" style={{ overflowX: 'auto' }}>
+        <table className="h-table">
           <thead>
             <tr>
               <th>Deal</th>
-              <th>Gate status</th>
+              <th>Gate</th>
               <th>Chance of clearing</th>
               <th>Worst 5% average</th>
-              <th>What is blocking or at risk</th>
+              <th>Primary reason</th>
               <th>Jira ticket</th>
-              <th style={{ textAlign: 'right' }}>Action</th>
+              <th style={{ textAlign: 'right' }}></th>
             </tr>
           </thead>
           <tbody>
@@ -189,53 +250,56 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({
               >
                 <td>
                   <div style={{ fontWeight: 600, color: 'var(--text)' }}>
-                    {deal.title}
+                    {deal.title.replace(/\s*\(Acquisition\)$/i, '')}
                   </div>
-                  <div className="mono" style={{ fontSize: 11.5, color: 'var(--text-subtlest)' }}>
+                  <div className="mono h-caption" style={{ color: 'var(--text-subtlest)' }}>
                     {deal.code} · {deal.sector}
                   </div>
                 </td>
                 <td>
-                  <span className={`ads-lozenge ${gateClass(deal.gateStatus)}`}>
+                  <span className={`h-pill ${gateClass(deal.gateStatus)}`}>
+                    <span className="h-pill-dot" />
                     {gateLabel(deal.gateStatus)}
                   </span>
                   {deal.hasActiveOverride && (
                     <div style={{ marginTop: 4 }}>
-                      <span className="ads-lozenge info">Override active</span>
+                      <span className="h-pill neutral">Override active</span>
                     </div>
                   )}
                 </td>
-                <td className="mono" style={{ fontWeight: 600 }}>
+                <td className="mono" style={{ fontWeight: 600, fontSize: 16 }}>
                   {formatPct(deal.pHurdleMet, 0)}
                 </td>
                 <td
                   className="mono"
                   style={{
-                    color:
-                      deal.cvar5UpsidePct < -22 ? 'var(--danger-fg)' : 'var(--text)',
+                    color: deal.cvar5UpsidePct < -22 ? 'var(--danger-fg)' : 'var(--text)',
                     fontWeight: 500,
                   }}
                 >
                   {formatSignedPct(deal.cvar5UpsidePct, 1)}
                 </td>
-                <td style={{ fontSize: 12.5, color: 'var(--text-subtle)', maxWidth: 280 }}>
-                  {deal.primaryBlocker ?? 'None'}
+                <td className="h-body" style={{ color: 'var(--text-subtle)', maxWidth: 280 }}>
+                  {deal.primaryBlocker ?? 'Clears return hurdle and diligence checks'}
                 </td>
                 <td onClick={(e) => e.stopPropagation()}>
                   {deal.icIssueKey ? (
                     <button
-                      className="jira-key-btn mono"
+                      className="h-jira-chip mono"
                       onClick={() => openJiraIssue(deal.icIssueKey!)}
                     >
-                      {deal.icIssueKey} ↗
+                      {deal.icIssueKey}
+                      <ArrowUpRight width={16} height={16} strokeWidth={1.5} />
                     </button>
                   ) : (
-                    <span style={{ color: 'var(--text-subtlest)', fontSize: 12 }}>Unlinked</span>
+                    <span className="h-caption" style={{ color: 'var(--text-subtlest)' }}>
+                      Unlinked
+                    </span>
                   )}
                 </td>
                 <td style={{ textAlign: 'right' }} onClick={(e) => e.stopPropagation()}>
                   <button
-                    className="ads-btn ads-btn-sm"
+                    className="h-btn h-btn-sm"
                     onClick={() => onSelectDeal(deal.id)}
                   >
                     Open
@@ -247,12 +311,8 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({
         </table>
       </div>
 
-      <div className="ads-footer">
-        <span>
-          Eligible for Runs on Atlassian · All simulations and audit snapshots execute inside
-          Atlassian Forge with zero external data egress.
-        </span>
-        <span className="mono">JQL indexed: hurdleGate, hurdleChance, hurdleBlockers</span>
+      <div className="h-footer">
+        <span>Eligible for Runs on Atlassian. All calculations stay inside Jira and Confluence.</span>
       </div>
     </div>
   );

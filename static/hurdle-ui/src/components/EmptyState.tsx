@@ -1,6 +1,10 @@
 import React, { useState } from 'react';
+import { NavArrowDown, NavArrowUp } from 'iconoir-react';
+import signalBg from '../brand/signal-bg.jpg';
 import type { ConfluenceSpaceInfo, SiteProject } from '../types';
-import { BrandMark } from './BrandMark';
+import { BrandAsset } from './BrandAssets';
+import { CornerCrosshairs } from './CornerCrosshairs';
+import { GlassSurface } from './GlassSurface';
 
 interface EmptyStateProps {
   projects: SiteProject[];
@@ -16,6 +20,11 @@ interface EmptyStateProps {
   onCreateBlankDeal: (projectKey?: string) => void;
 }
 
+/**
+ * Signal Empty State:
+ * Brand green backdrop, official white mark, thin corner crosshairs,
+ * one line of copy, and one primary button ("Load the demo portfolio").
+ */
 export const EmptyState: React.FC<EmptyStateProps> = ({
   projects,
   defaultProjectKey,
@@ -28,114 +37,49 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   const [selectedProject, setSelectedProject] = useState(
     defaultProjectKey ?? projects[0]?.key ?? '',
   );
-  const [selectedSpace, setSelectedSpace] = useState(
-    confluenceSpaces[0]?.id ?? '',
-  );
+  const [selectedSpace, setSelectedSpace] = useState(confluenceSpaces[0]?.id ?? '');
   const [includeConfluence, setIncludeConfluence] = useState(
     confluenceAvailable && confluenceSpaces.length > 0,
   );
+  const [showOptions, setShowOptions] = useState(false);
 
   return (
-    <div className="ads-page" style={{ maxWidth: 700, paddingTop: 32 }}>
-      <div className="ads-card">
-        <div className="ads-card-header">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <BrandMark size={28} />
-            <div>
-              <div style={{ fontWeight: 600, fontSize: 15 }}>Hurdle</div>
-              <div style={{ fontSize: 12, color: 'var(--text-subtle)' }}>
-                Acquisition approval gates inside Jira and Confluence
-              </div>
-            </div>
+    <div className="h-page" style={{ maxWidth: 864, paddingTop: 40 }}>
+      <div
+        className="h-hero-band"
+        style={{
+          backgroundImage: `url(${signalBg})`,
+          padding: '64px 48px',
+          minHeight: 420,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          textAlign: 'center',
+          marginBottom: 16,
+        }}
+      >
+        <CornerCrosshairs tone="light" inset={20} />
+
+        <div className="h-hero-inner" style={{ maxWidth: 560, width: '100%' }}>
+          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 32 }}>
+            <BrandAsset variant="lockup-white" height={32} alt="Hurdle" />
           </div>
-        </div>
 
-        <div className="ads-card-body">
-          <h2 style={{ margin: '0 0 8px', fontSize: 18, fontWeight: 600 }}>
-            Set up your first acquisition portfolio
-          </h2>
-          <p style={{ margin: '0 0 16px', color: 'var(--text-subtle)', fontSize: 13.5 }}>
-            Seed three cross-border acquisition deals in one click so you can test every approval
-            state immediately: <strong>Meridian Healthcare Malaysia</strong> (Clears hurdle),{' '}
-            <strong>Harborline Cold Logistics</strong> (At risk), and{' '}
-            <strong>Surya Diagnostics ASEAN</strong> (Blocked).
-          </p>
-
-          <div
-            className="ads-card-subtle"
+          <h1
+            className="h-h1"
             style={{
-              padding: 14,
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-              gap: 12,
-              marginBottom: 16,
+              margin: '0 0 32px',
+              color: 'var(--signal-mist)',
+              fontWeight: 500,
             }}
           >
-            <div className="ads-field" style={{ marginBottom: 0 }}>
-              <label>Jira project</label>
-              <select
-                className="ads-select"
-                value={selectedProject}
-                onChange={(e) => setSelectedProject(e.target.value)}
-              >
-                {projects.length === 0 ? (
-                  <option value={defaultProjectKey ?? ''}>
-                    {defaultProjectKey ?? 'Auto-discover project'}
-                  </option>
-                ) : (
-                  projects.map((p) => (
-                    <option key={p.id} value={p.key}>
-                      {p.key} · {p.name}
-                    </option>
-                  ))
-                )}
-              </select>
-            </div>
+            Stop acquisition deals in Jira when market shifts or diligence checks break the numbers.
+          </h1>
 
-            {confluenceAvailable && confluenceSpaces.length > 0 ? (
-              <div className="ads-field" style={{ marginBottom: 0 }}>
-                <label>Confluence space (flagship IC memo)</label>
-                <select
-                  className="ads-select"
-                  value={selectedSpace}
-                  onChange={(e) => setSelectedSpace(e.target.value)}
-                  disabled={!includeConfluence}
-                >
-                  {confluenceSpaces.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.key} · {s.name}
-                    </option>
-                  ))}
-                </select>
-                <label
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 6,
-                    marginTop: 6,
-                    fontWeight: 400,
-                    cursor: 'pointer',
-                  }}
-                >
-                  <input
-                    type="checkbox"
-                    checked={includeConfluence}
-                    onChange={(e) => setIncludeConfluence(e.target.checked)}
-                  />
-                  Create linked Confluence memo
-                </label>
-              </div>
-            ) : (
-              <div style={{ display: 'flex', alignItems: 'center', fontSize: 12.5, color: 'var(--text-subtle)' }}>
-                Jira-only site detected. Portfolio, approval blocking, and breakeven engine work
-                without Confluence.
-              </div>
-            )}
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', justifyContent: 'center', gap: 12, flexWrap: 'wrap' }}>
             <button
-              className="ads-btn ads-btn-primary"
+              className="h-btn h-btn-hero-primary"
+              style={{ height: 40, padding: '0 24px' }}
               disabled={busyAction !== null}
               onClick={() =>
                 onSeedDemo({
@@ -145,24 +89,107 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
                 })
               }
             >
-              {busyAction === 'seedDemo'
-                ? 'Creating 3 deals & Jira tickets...'
-                : 'Seed 3-deal portfolio demo'}
+              {busyAction === 'seedDemo' ? 'Loading demo portfolio...' : 'Load the demo portfolio'}
             </button>
 
             <button
-              className="ads-btn"
+              className="h-btn h-btn-hero-ghost"
+              style={{ height: 40, padding: '0 16px' }}
               disabled={busyAction !== null}
               onClick={() => onCreateBlankDeal(selectedProject || undefined)}
             >
-              Create single deal
+              Create blank deal
             </button>
           </div>
+
+          {(projects.length > 0 || confluenceSpaces.length > 0) && (
+            <div style={{ marginTop: 32 }}>
+              <button
+                type="button"
+                className="h-btn-link h-caption"
+                style={{ color: 'rgba(243, 245, 238, 0.78)' }}
+                onClick={() => setShowOptions((v) => !v)}
+              >
+                Target Jira project and Confluence space
+                {showOptions ? (
+                  <NavArrowUp width={16} height={16} strokeWidth={1.5} />
+                ) : (
+                  <NavArrowDown width={16} height={16} strokeWidth={1.5} />
+                )}
+              </button>
+
+              {showOptions && (
+                <GlassSurface
+                  variant="clear"
+                  style={{
+                    marginTop: 16,
+                    textAlign: 'left',
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+                    gap: 16,
+                  }}
+                >
+                  <div className="h-field" style={{ marginBottom: 0 }}>
+                    <label style={{ color: 'rgba(243, 245, 238, 0.84)' }}>Jira project</label>
+                    <select
+                      className="h-select"
+                      value={selectedProject}
+                      onChange={(e) => setSelectedProject(e.target.value)}
+                    >
+                      {projects.map((p) => (
+                        <option key={p.id} value={p.key}>
+                          {p.key} · {p.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {confluenceAvailable && confluenceSpaces.length > 0 && (
+                    <div className="h-field" style={{ marginBottom: 0 }}>
+                      <label style={{ color: 'rgba(243, 245, 238, 0.84)' }}>
+                        Confluence space
+                      </label>
+                      <select
+                        className="h-select"
+                        value={selectedSpace}
+                        onChange={(e) => setSelectedSpace(e.target.value)}
+                        disabled={!includeConfluence}
+                      >
+                        {confluenceSpaces.map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {s.key} · {s.name}
+                          </option>
+                        ))}
+                      </select>
+                      <label
+                        className="h-caption"
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 8,
+                          marginTop: 8,
+                          color: 'var(--signal-mist)',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={includeConfluence}
+                          onChange={(e) => setIncludeConfluence(e.target.checked)}
+                        />
+                        Create linked Confluence memo
+                      </label>
+                    </div>
+                  )}
+                </GlassSurface>
+              )}
+            </div>
+          )}
         </div>
       </div>
 
-      <div className="ads-footer">
-        <span>Eligible for Runs on Atlassian · Zero external data egress.</span>
+      <div className="h-footer" style={{ marginTop: 16 }}>
+        <span>Eligible for Runs on Atlassian. All calculations stay inside your Jira site.</span>
       </div>
     </div>
   );

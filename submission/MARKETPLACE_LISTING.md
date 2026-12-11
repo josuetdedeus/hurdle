@@ -1,29 +1,35 @@
-# Hurdle — Atlassian Marketplace Listing Prep
+# Hurdle Atlassian Marketplace Listing Prep
 
-Ready-to-paste copy and checklist for submitting Hurdle to the Atlassian Marketplace (free Forge app, eligible for `Runs on Atlassian`). Submit by Dec 18 to get your Marketplace review ticket link for the Codegeist 2026 bonus prize.
+Ready-to-paste copy and asset paths for Atlassian Marketplace submission. Free Cloud Forge app, eligible for Runs on Atlassian.
 
 ## Listing Metadata
+
 - **App Name:** Hurdle
-- **Tagline (max 120 chars):** Enforced acquisition approval gates in Jira & Confluence powered by correlated stress-testing and live diligence checks.
+- **Tagline:** Enforced acquisition approval gates in Jira and Confluence backed by correlated downside math and live diligence checks.
 - **Category:** Finance / Project Management / Workflow
 - **Pricing:** Free
 - **Hosting:** Cloud (Atlassian Forge, zero external egress, eligible for Runs on Atlassian)
 - **Compatible Products:** Jira (required), Confluence (optional)
 
-## Highlights (3 Bullets)
-1. **Enforce Deal Approvals in Jira:** Block deal tickets from moving to Approved or Done while hurdle probability, tail risk, or flagged critical diligence checks fail.
-2. **See Exactly What Has to Be True:** Run 5,000 correlated Student-t scenarios inside Forge and read plain-English driver breakevens, review diffs, and verified SHA-256 history.
-3. **Native Confluence, Rovo & MCP:** Embed live gate status inside Confluence memos without overwriting prose, query deals in JQL (`hurdleGate = "Blocked"`), and ask Rovo Deal Assistant what clears a deal.
+## Highlights
 
-## Assets Ready in `/assets`
-- App Icon (512x512 PNG): `assets/app-icon-512.png`
-- App Icon (144x144 PNG): `assets/app-icon-144.png`
-- Cover / Banner (1600x900 PNG): `assets/devpost-cover.png`
-- Gallery Screenshots (4 PNGs): `assets/gallery/01-portfolio-view-light.png` through `04-rovo-diff-confluence.png`
-- Architecture & Workflow Diagrams: `assets/architecture-diagram.png`, `assets/how-it-works.png`
+- **Block failing deal approvals in Jira:** Stop deal tickets from moving to Approved or Done when return probability, downside tail risk, or flagged critical diligence checks breach committee limits.
+- **See what has to be true:** Run correlated downside scenarios inside Forge and read plain-English breakeven thresholds, review diffs, and verified audit history.
+- **Connect Confluence, Rovo, and Forge MCP:** Display live gate status inside Confluence memos without modifying page text, filter blocked deals in JQL (`hurdleGate = "Blocked"`), and ask Rovo Deal Assistant what clears a deal.
 
-## Privacy & Security Questionnaire Answers (Runs on Atlassian)
-- **Does the app store customer data outside Atlassian?** No. All data stays in `@forge/kvs` inside the customer's Atlassian tenant.
-- **Does the app make outbound external network requests?** No. Zero `external.fetch` permissions declared in `manifest.yml`.
-- **Personal data stored:** Only Atlassian `accountId` strings recorded as audit snapshot actors inside tenant-scoped Forge KVS; no email addresses, names, or secrets stored.
-- **Privacy Policy Document:** `submission/PRIVACY_POLICY.md` (publish via GitHub Pages or a public Confluence page to supply a public URL during listing submission).
+## Marketplace Assets Ready in `assets/marketplace/`
+
+- App icon (144x144 PNG): `assets/marketplace/app-icon-144.png`
+- App icon (512x512 PNG): `assets/marketplace/app-icon-512.png`
+- App icon (SVG): `assets/marketplace/app-icon.svg`
+- Hero banner (1120x548 PNG): `assets/marketplace/banner-1120x548.png`
+- Highlight 1 (1840x900 PNG): `assets/marketplace/highlight-1-portfolio-1840x900.png`
+- Highlight 2 (1840x900 PNG): `assets/marketplace/highlight-2-breakevens-1840x900.png`
+- Highlight 3 (1840x900 PNG): `assets/marketplace/highlight-3-blocking-1840x900.png`
+
+## Privacy and Security Questionnaire Answers
+
+- **Does the app store customer data outside Atlassian?** No. All state stays inside `@forge/kvs` within the customer's Atlassian tenant.
+- **Does the app make outbound external network requests?** No. Zero external fetch permissions are declared in `manifest.yml`.
+- **Personal data stored:** Only Atlassian `accountId` strings recorded as audit snapshot actors inside tenant-scoped Forge storage. No email addresses, names, or secrets are stored.
+- **Privacy policy:** `submission/PRIVACY_POLICY.md`

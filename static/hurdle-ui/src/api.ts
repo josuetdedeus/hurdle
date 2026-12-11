@@ -1,4 +1,4 @@
-import { invoke, router } from '@forge/bridge';
+import { invoke as forgeInvoke, router } from '@forge/bridge';
 import type {
   AuditVerificationResult,
   ConfluenceSyncResult,
@@ -11,6 +11,18 @@ import type {
   ThesisBundle,
   ValuationModelType,
 } from './types';
+
+function invoke<T>(fnKey: string, payload?: Record<string, unknown>): Promise<T> {
+  const mock = (
+    window as unknown as {
+      __HURDLE_MOCK_INVOKE__?: (key: string, body?: Record<string, unknown>) => Promise<unknown>;
+    }
+  ).__HURDLE_MOCK_INVOKE__;
+  if (mock) {
+    return mock(fnKey, payload) as Promise<T>;
+  }
+  return forgeInvoke<T>(fnKey, payload);
+}
 
 export const hurdleApi = {
   getBootstrap(): Promise<SiteBootstrapResponse> {

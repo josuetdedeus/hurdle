@@ -5,7 +5,7 @@ modules:
       resolver:
         function: resolver
       title: Hurdle
-      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+      icon: resource:hurdle-icons;hurdle-app-icon.svg
 
   jira:issuePanel:
     - key: hurdle-issue-panel
@@ -13,7 +13,7 @@ modules:
       resolver:
         function: resolver
       title: Hurdle Approval Gate
-      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+      icon: resource:hurdle-icons;hurdle-app-icon.svg
       viewportSize: large
 
   jira:issueContext:
@@ -23,7 +23,7 @@ modules:
         function: resolver
       title: Hurdle Gate
       label: Hurdle Gate
-      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+      icon: resource:hurdle-icons;hurdle-app-icon.svg
 
   jira:workflowValidator:
     - key: hurdle-approval-gate
@@ -57,7 +57,7 @@ modules:
         function: resolver
       title: Hurdle Gate Status
       description: Displays the live acquisition approval gate, hurdle probability, and open diligence blockers inside a Confluence memo without modifying page text.
-      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+      icon: resource:hurdle-icons;hurdle-app-icon.svg
 
   confluence:contentBylineItem:
     - key: hurdle-confluence-byline
@@ -66,7 +66,7 @@ modules:
         function: resolver
       title: Hurdle Gate
       tooltip: Inspect Hurdle stress-test and approval gate for this memo
-      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+      icon: resource:hurdle-icons;hurdle-app-icon.svg
 
   trigger:
     - key: hurdle-jira-updated-trigger
@@ -277,6 +277,8 @@ modules:
 resources:
   - key: hurdle-ui
     path: static/hurdle-ui/dist
+  - key: hurdle-icons
+    path: static/hurdle-icons
 
 permissions:
   scopes:

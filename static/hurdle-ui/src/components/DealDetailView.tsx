@@ -1,5 +1,21 @@
 import React, { useState } from 'react';
+import {
+  ArrowLeft,
+  ArrowUpRight,
+  CheckCircle,
+  EditPencil,
+  HalfMoon,
+  NavArrowDown,
+  NavArrowUp,
+  Page,
+  Plus,
+  Refresh,
+  ShieldCheck,
+  SunLight,
+  Undo,
+} from 'iconoir-react';
 import { openConfluencePage, openJiraIssue } from '../api';
+import signalBg from '../brand/signal-bg.jpg';
 import {
   diligenceLabel,
   formatAssumptionValue,
@@ -20,7 +36,10 @@ import type {
   SnapshotDiffResult,
   ThesisBundle,
 } from '../types';
-import { BrandMark } from './BrandMark';
+import { AnimatedNumber } from './AnimatedNumber';
+import { BrandAsset } from './BrandAssets';
+import { CornerCrosshairs } from './CornerCrosshairs';
+import { GlassSurface } from './GlassSurface';
 import { OutcomeCurveChart } from './OutcomeCurveChart';
 
 interface DealDetailViewProps {
@@ -52,6 +71,22 @@ interface DealDetailViewProps {
 
 type DealTab = 'overview' | 'scenarios' | 'changes' | 'history';
 
+/**
+ * Renders a plain breakeven sentence while wrapping standalone numeric values in Geist Mono.
+ */
+function renderSentenceWithMonoNumbers(sentence: string): React.ReactNode {
+  const parts = sentence.split(/((?<![A-Za-z0-9])[+-]?\d+(?:\.\d+)?(?:%|x|\s*bps)?(?![A-Za-z]))/g);
+  return parts.map((part, idx) =>
+    /^[+-]?\d+(?:\.\d+)?(?:%|x|\s*bps)?$/.test(part) ? (
+      <span key={idx} className="mono" style={{ fontWeight: 600, color: 'var(--text)' }}>
+        {part}
+      </span>
+    ) : (
+      <React.Fragment key={idx}>{part}</React.Fragment>
+    ),
+  );
+}
+
 export const DealDetailView: React.FC<DealDetailViewProps> = ({
   bundle,
   activeResult,
@@ -80,12 +115,14 @@ export const DealDetailView: React.FC<DealDetailViewProps> = ({
 }) => {
   const [tab, setTab] = useState<DealTab>('overview');
   const [showMath, setShowMath] = useState(false);
+  const [showAllDrivers, setShowAllDrivers] = useState(false);
   const [scenarioNote, setScenarioNote] = useState('');
   const [postComment, setPostComment] = useState(true);
 
   const { meta, graph, latest, auditTrail } = bundle;
   const headAudit = auditTrail[auditTrail.length - 1];
   const gClass = gateClass(activeResult.gateStatus);
+  const cleanTitle = meta.title.replace(/\s*\(Acquisition\)$/i, '');
 
   const hasActiveOverride = Boolean(
     meta.activeOverride &&
@@ -95,8 +132,15 @@ export const DealDetailView: React.FC<DealDetailViewProps> = ({
 
   const nodeByKey = new Map(graph.nodes.map((n) => [n.key, n]));
   const breakevens = activeResult.breakevens ?? [];
+  // Keep any driver with a flagged Jira check visible in the default top 4
+  const orderedBreakevens = [...breakevens].sort((a, b) => {
+    const aFlagged = nodeByKey.get(a.nodeKey)?.jiraBindings.some((j) => j.diligenceState === 'flagged') ? 1 : 0;
+    const bFlagged = nodeByKey.get(b.nodeKey)?.jiraBindings.some((j) => j.diligenceState === 'flagged') ? 1 : 0;
+    if (aFlagged !== bFlagged) return bFlagged - aFlagged;
+    return 0;
+  });
+  const visibleBreakevens = showAllDrivers ? orderedBreakevens : orderedBreakevens.slice(0, 4);
 
-  // Top 4 drivers by risk share for the Scenarios tab
   const topScenarioNodes = breakevens
     .slice(0, 4)
     .map((b) => nodeByKey.get(b.nodeKey))
@@ -112,194 +156,246 @@ export const DealDetailView: React.FC<DealDetailViewProps> = ({
   );
 
   return (
-    <div className="ads-page">
-      {/* Breadcrumb & Top Actions */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: 10,
-          marginBottom: 12,
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12.5, color: 'var(--text-subtle)' }}>
-          <BrandMark size={20} />
-          <button className="ads-btn ads-btn-link" onClick={onBackToPortfolio}>
-            Portfolio
-          </button>
-          <span>/</span>
-          <span className="mono">{meta.code}</span>
-          {meta.icIssueKey && (
-            <>
-              <span>·</span>
-              <button
-                className="ads-btn ads-btn-link mono"
-                onClick={() => openJiraIssue(meta.icIssueKey!)}
-              >
-                {meta.icIssueKey} ↗
-              </button>
-            </>
-          )}
-          {meta.confluencePageId && (
-            <>
-              <span>·</span>
-              <button
-                className="ads-btn ads-btn-link"
-                onClick={() =>
-                  openConfluencePage(meta.confluencePageId!, meta.confluenceSpaceKey)
-                }
-              >
-                Confluence memo ↗
-              </button>
-            </>
-          )}
-        </div>
+    <div className="h-page">
+      {/* Signal Green Header Band + Glisse Floating Verdict Bar */}
+      <div className="h-hero-band" style={{ backgroundImage: `url(${signalBg})` }}>
+        <CornerCrosshairs tone="light" inset={16} />
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-          <button
-            className="ads-btn ads-btn-sm"
-            onClick={onSyncJira}
-            disabled={busyAction !== null}
+        <div className="h-hero-inner">
+          {/* Top Navigation Row */}
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 16,
+              marginBottom: 16,
+              flexWrap: 'wrap',
+            }}
           >
-            {busyAction === 'syncJira' ? 'Refreshing...' : 'Refresh Jira'}
-          </button>
-          {confluenceAvailable && meta.confluencePageId && (
-            <button
-              className="ads-btn ads-btn-sm"
-              onClick={onPullConfluence}
-              disabled={busyAction !== null}
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 12,
+                color: 'rgba(243, 245, 238, 0.86)',
+                flexWrap: 'wrap',
+              }}
             >
-              {busyAction === 'pullConfluence' ? 'Reading...' : 'Re-read memo'}
-            </button>
-          )}
-          <button
-            className="ads-btn ads-btn-sm"
-            onClick={onMarkReview}
-            disabled={busyAction !== null}
-          >
-            {busyAction === 'markReview' ? 'Saving...' : 'Mark committee review'}
-          </button>
-          <button className="ads-btn ads-btn-sm ads-btn-subtle" onClick={onToggleTheme}>
-            {theme === 'light' ? 'Dark' : 'Light'}
-          </button>
-        </div>
-      </div>
+              <BrandAsset variant="mark-white" height={20} alt="Hurdle" />
+              <button
+                className="h-btn-link"
+                style={{ color: 'var(--signal-mist)' }}
+                onClick={onBackToPortfolio}
+              >
+                <ArrowLeft width={16} height={16} strokeWidth={1.5} />
+                Portfolio
+              </button>
+              <span style={{ opacity: 0.45 }}>/</span>
+              <span className="mono h-caption" style={{ color: 'var(--signal-mist)' }}>
+                {meta.code}
+              </span>
+              {meta.icIssueKey && (
+                <>
+                  <span style={{ opacity: 0.45 }}>·</span>
+                  <button
+                    className="h-btn-link mono h-caption"
+                    style={{ color: 'var(--signal-mist)' }}
+                    onClick={() => openJiraIssue(meta.icIssueKey!)}
+                  >
+                    {meta.icIssueKey}
+                    <ArrowUpRight width={16} height={16} strokeWidth={1.5} />
+                  </button>
+                </>
+              )}
+              {meta.confluencePageId && (
+                <>
+                  <span style={{ opacity: 0.45 }}>·</span>
+                  <button
+                    className="h-btn-link h-caption"
+                    style={{ color: 'var(--signal-mist)' }}
+                    onClick={() =>
+                      openConfluencePage(meta.confluencePageId!, meta.confluenceSpaceKey)
+                    }
+                  >
+                    <Page width={16} height={16} strokeWidth={1.5} />
+                    Memo
+                    <ArrowUpRight width={16} height={16} strokeWidth={1.5} />
+                  </button>
+                </>
+              )}
+            </div>
 
-      {/* Deal Header + One-Sentence Verdict */}
-      <div style={{ marginBottom: 16 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 6 }}>
-          <h1 style={{ margin: 0, fontSize: 21, fontWeight: 600 }}>{meta.title}</h1>
-          <span className={`ads-lozenge ${gClass}`}>
-            {gateLabel(activeResult.gateStatus)}
-          </span>
-          {hasActiveOverride && (
-            <span className="ads-lozenge info">Committee override active</span>
-          )}
-          {isPreviewing && <span className="ads-lozenge info">Scenario preview</span>}
-        </div>
-
-        <div style={{ fontSize: 14, color: 'var(--text)', marginBottom: 4 }}>
-          {activeResult.verdictSentence}
-        </div>
-
-        <div className="mono" style={{ fontSize: 11.5, color: 'var(--text-subtlest)' }}>
-          Updated {formatShortTimestamp(meta.updatedAt)} · Snapshot #{headAudit?.sequence ?? 1},
-          verified ({headAudit?.hash.slice(0, 10) ?? 'pending'}) · Offer price{' '}
-          {formatValuationMetric(graph.model.currentPrice, graph.model.type)}
-        </div>
-      </div>
-
-      {/* Blocked Deal Override Strip */}
-      {latest.gateStatus === 'BLOCKED' && !isPreviewing && (
-        <div className={`ads-section-msg ${hasActiveOverride ? 'info' : 'blocked'}`}>
-          <div>
-            {hasActiveOverride ? (
-              <>
-                <strong>Committee override recorded for Snapshot #{meta.activeOverride!.snapshotSequence}:</strong>{' '}
-                &ldquo;{meta.activeOverride!.reason}&rdquo;. Approval transition is permitted
-                for this snapshot only; any input or diligence change automatically revokes it.
-              </>
-            ) : (
-              <>
-                <strong>Approval is blocked in Jira.</strong> Moving{' '}
-                <span className="mono">{meta.icIssueKey ?? 'the deal ticket'}</span> to Approved
-                or Done will stop until the open issues clear or the committee logs a written
-                override.
-              </>
-            )}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <button
+                className="h-btn h-btn-sm h-btn-hero-ghost"
+                onClick={onSyncJira}
+                disabled={busyAction !== null}
+              >
+                <Refresh width={16} height={16} strokeWidth={1.5} />
+                {busyAction === 'syncJira' ? 'Refreshing...' : 'Refresh Jira'}
+              </button>
+              {confluenceAvailable && meta.confluencePageId && (
+                <button
+                  className="h-btn h-btn-sm h-btn-hero-ghost"
+                  onClick={onPullConfluence}
+                  disabled={busyAction !== null}
+                >
+                  {busyAction === 'pullConfluence' ? 'Reading...' : 'Re-read memo'}
+                </button>
+              )}
+              <button
+                className="h-btn h-btn-sm h-btn-hero-ghost"
+                onClick={onMarkReview}
+                disabled={busyAction !== null}
+              >
+                {busyAction === 'markReview' ? 'Saving...' : 'Mark review'}
+              </button>
+              <button
+                className="h-btn h-btn-sm h-btn-hero-ghost"
+                onClick={onToggleTheme}
+                aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
+                style={{ width: 32, padding: 0 }}
+              >
+                {theme === 'light' ? (
+                  <HalfMoon width={16} height={16} strokeWidth={1.5} />
+                ) : (
+                  <SunLight width={16} height={16} strokeWidth={1.5} />
+                )}
+              </button>
+            </div>
           </div>
-          {hasActiveOverride ? (
-            <button
-              className="ads-btn ads-btn-sm"
-              onClick={onClearOverride}
-              disabled={busyAction !== null}
+
+          {/* Floating Liquid Glass Verdict Bar */}
+          <GlassSurface variant="clear">
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 24,
+                flexWrap: 'wrap',
+              }}
             >
-              Revoke override
-            </button>
-          ) : (
-            <button
-              className="ads-btn ads-btn-sm"
-              onClick={onOpenOverride}
-              disabled={busyAction !== null}
-            >
-              Record override
-            </button>
-          )}
+              <div style={{ flex: 1, minWidth: 260 }}>
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 12,
+                    flexWrap: 'wrap',
+                    marginBottom: 8,
+                  }}
+                >
+                  <h1 className="h-h1" style={{ margin: 0, color: 'var(--signal-mist)' }}>
+                    {cleanTitle}
+                  </h1>
+                  <span className={`h-pill ${gClass}`}>
+                    <span className="h-pill-dot" />
+                    {gateLabel(activeResult.gateStatus)}
+                  </span>
+                  {hasActiveOverride && (
+                    <span className="h-pill neutral" style={{ background: 'rgba(243,245,238,0.16)', color: 'var(--signal-mist)', borderColor: 'rgba(243,245,238,0.26)' }}>
+                      Override active
+                    </span>
+                  )}
+                  {isPreviewing && (
+                    <span className="h-pill neutral" style={{ background: 'rgba(198,242,78,0.18)', color: 'var(--signal-lime)', borderColor: 'rgba(198,242,78,0.34)' }}>
+                      Shock preview
+                    </span>
+                  )}
+                </div>
+
+                <div className="h-body" style={{ color: 'rgba(243, 245, 238, 0.92)' }}>
+                  {activeResult.verdictSentence}
+                </div>
+              </div>
+
+              {latest.gateStatus === 'BLOCKED' && !isPreviewing && (
+                <div style={{ flexShrink: 0 }}>
+                  {hasActiveOverride ? (
+                    <button
+                      className="h-btn h-btn-sm h-btn-hero-ghost"
+                      onClick={onClearOverride}
+                      disabled={busyAction !== null}
+                    >
+                      Revoke override
+                    </button>
+                  ) : (
+                    <button
+                      className="h-btn h-btn-sm h-btn-hero-ghost"
+                      onClick={onOpenOverride}
+                      disabled={busyAction !== null}
+                    >
+                      Record override
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          </GlassSurface>
+        </div>
+      </div>
+
+      {/* Override Note (calm hairline card, zero colored left stripe) */}
+      {hasActiveOverride && meta.activeOverride && !isPreviewing && (
+        <div className="h-notice">
+          <span>
+            Override recorded: &ldquo;{meta.activeOverride.reason}&rdquo;. Approval is allowed until
+            an input or diligence check changes.
+          </span>
         </div>
       )}
 
-      {/* 4 Native ADS Tabs */}
-      <div className="ads-tabs">
+      {/* Navigation Tabs */}
+      <div className="h-tabs">
         <button
-          className={`ads-tab ${tab === 'overview' ? 'active' : ''}`}
+          className={`h-tab ${tab === 'overview' ? 'active' : ''}`}
           onClick={() => setTab('overview')}
         >
           Overview
         </button>
         <button
-          className={`ads-tab ${tab === 'scenarios' ? 'active' : ''}`}
+          className={`h-tab ${tab === 'scenarios' ? 'active' : ''}`}
           onClick={() => setTab('scenarios')}
         >
-          Scenarios {activeShockList.length > 0 ? `(${activeShockList.length})` : ''}
+          Scenarios{activeShockList.length > 0 ? ` (${activeShockList.length})` : ''}
         </button>
         <button
-          className={`ads-tab ${tab === 'changes' ? 'active' : ''}`}
+          className={`h-tab ${tab === 'changes' ? 'active' : ''}`}
           onClick={() => setTab('changes')}
         >
           Changes since last review
         </button>
         <button
-          className={`ads-tab ${tab === 'history' ? 'active' : ''}`}
+          className={`h-tab ${tab === 'history' ? 'active' : ''}`}
           onClick={() => setTab('history')}
         >
-          History ({auditTrail.length})
+          History
         </button>
       </div>
 
-      {/* TAB 1: OVERVIEW */}
+      {/* TAB: OVERVIEW */}
       {tab === 'overview' && (
         <div>
-          {/* 3 Clean Metrics */}
-          <div className="ads-metric-grid">
-            <div className="ads-metric">
-              <div className="ads-metric-label">
-                Chance of clearing +{meta.thresholds.targetUpsidePct}% hurdle
+          {/* 3 Key Figures (large Geist Mono, plain labels underneath) */}
+          <div className="h-metric-grid">
+            <div className="h-metric-card">
+              <div className="h-metric-value mono">
+                <AnimatedNumber
+                  value={activeResult.pHurdleMet}
+                  format={(v) => formatPct(v, 0)}
+                />
               </div>
-              <div className="ads-metric-value num">
-                {formatPct(activeResult.pHurdleMet, 0)}
-              </div>
-              <div className="ads-metric-sub">
-                Committee minimum: {formatPct(meta.thresholds.minHurdleProbability, 0)} · Target:{' '}
-                {formatPct(meta.thresholds.driftHurdleProbability, 0)}
+              <div className="h-metric-label">Chance of clearing</div>
+              <div className="h-metric-sub mono">
+                Minimum {formatPct(meta.thresholds.minHurdleProbability, 0)} for +{meta.thresholds.targetUpsidePct}% return
               </div>
             </div>
 
-            <div className="ads-metric">
-              <div className="ads-metric-label">Average of worst 5% of outcomes</div>
+            <div className="h-metric-card">
               <div
-                className="ads-metric-value num"
+                className="h-metric-value mono"
                 style={{
                   color:
                     activeResult.cvar5UpsidePct < -meta.thresholds.maxCvar5LossPct
@@ -307,23 +403,28 @@ export const DealDetailView: React.FC<DealDetailViewProps> = ({
                       : 'var(--text)',
                 }}
               >
-                {formatSignedPct(activeResult.cvar5UpsidePct, 1)}
+                <AnimatedNumber
+                  value={activeResult.cvar5UpsidePct}
+                  format={(v) => formatSignedPct(v, 1)}
+                />
               </div>
-              <div className="ads-metric-sub">
-                Committee floor: -{meta.thresholds.maxCvar5LossPct.toFixed(0)}%
+              <div className="h-metric-label">Worst 5% average</div>
+              <div className="h-metric-sub mono">
+                Limit -{meta.thresholds.maxCvar5LossPct.toFixed(0)}%
               </div>
             </div>
 
-            <div className="ads-metric">
-              <div className="ads-metric-label">
-                Median intrinsic value vs {formatValuationMetric(graph.model.currentPrice, graph.model.type)} offer
+            <div className="h-metric-card">
+              <div className="h-metric-value mono">
+                <AnimatedNumber
+                  value={activeResult.p50Price}
+                  format={(v) => formatValuationMetric(v, graph.model.type)}
+                />
               </div>
-              <div className="ads-metric-value num">
-                {formatValuationMetric(activeResult.p50Price, graph.model.type)}
-              </div>
-              <div className="ads-metric-sub">
-                {formatSignedPct(activeResult.p50UpsidePct, 1)} above offer ·{' '}
-                {activeResult.openBlockerCount} open critical blocker(s)
+              <div className="h-metric-label">Median value</div>
+              <div className="h-metric-sub mono">
+                {formatSignedPct(activeResult.p50UpsidePct, 1)} vs{' '}
+                {formatValuationMetric(graph.model.currentPrice, graph.model.type)} offer
               </div>
             </div>
           </div>
@@ -336,179 +437,213 @@ export const DealDetailView: React.FC<DealDetailViewProps> = ({
             modelType={graph.model.type}
           />
 
-          {/* Unified "What Has to Be True" Table (replaces separate Tornado + Breakeven lists) */}
-          <div className="ads-card" style={{ marginBottom: 16 }}>
-            <div className="ads-card-header">
-              <div>
-                <strong style={{ fontSize: 14 }}>What has to be true</strong>
-                <div style={{ fontSize: 12, color: 'var(--text-subtle)' }}>
-                  Exact single-driver failure threshold and share of deal risk, ranked highest to
-                  lowest. Flagged diligence tickets widen that driver&apos;s uncertainty range 2x.
-                </div>
-              </div>
+          {/* "What has to be true" */}
+          <div className="h-card" style={{ marginBottom: 24 }}>
+            <div className="h-card-header">
+              <div className="h-h3">What has to be true</div>
+              {breakevens.length > 4 && (
+                <button
+                  className="h-btn h-btn-sm h-btn-subtle"
+                  onClick={() => setShowAllDrivers((v) => !v)}
+                >
+                  {showAllDrivers ? 'Show top 4' : `Show all ${breakevens.length}`}
+                </button>
+              )}
             </div>
 
-            <table className="ads-table">
-              <thead>
-                <tr>
-                  <th>Driver</th>
-                  <th>Today</th>
-                  <th>Gate fails at</th>
-                  <th>Headroom</th>
-                  <th>Risk share</th>
-                  <th>Jira diligence</th>
-                  <th style={{ textAlign: 'right' }}>Edit</th>
-                </tr>
-              </thead>
-              <tbody>
-                {breakevens.map((row) => {
-                  const node = nodeByKey.get(row.nodeKey);
-                  const absHeadroom =
-                    row.headroomPct !== null ? Math.abs(row.headroomPct) : null;
-                  const barPct =
-                    row.failureMode === 'resilient'
-                      ? 100
-                      : row.failureMode === 'needs_recovery'
-                        ? 12
-                        : Math.max(10, Math.min(100, (absHeadroom ?? 20) * 4));
-                  const barColor =
-                    row.failureMode === 'needs_recovery'
-                      ? 'var(--chart-danger)'
-                      : absHeadroom !== null && absHeadroom < 8
-                        ? 'var(--warning-border)'
-                        : 'var(--chart-success)';
+            <div style={{ overflowX: 'auto' }}>
+              <table className="h-table">
+                <thead>
+                  <tr>
+                    <th>Condition</th>
+                    <th>Today</th>
+                    <th>Fails at</th>
+                    <th>Headroom</th>
+                    <th>Jira check</th>
+                    <th style={{ textAlign: 'right' }}></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {visibleBreakevens.map((row) => {
+                    const node = nodeByKey.get(row.nodeKey);
+                    const absHeadroom =
+                      row.headroomPct !== null ? Math.abs(row.headroomPct) : null;
+                    const barPct =
+                      row.failureMode === 'resilient'
+                        ? 100
+                        : row.failureMode === 'needs_recovery'
+                          ? 12
+                          : Math.max(12, Math.min(100, (absHeadroom ?? 20) * 4));
+                    const barColor =
+                      row.failureMode === 'needs_recovery'
+                        ? 'var(--chart-danger)'
+                        : absHeadroom !== null && absHeadroom < 8
+                          ? 'var(--warning-fg)'
+                          : 'var(--chart-cleared)';
 
-                  return (
-                    <tr key={row.nodeKey}>
-                      <td>
-                        <div style={{ fontWeight: 600 }} title={node?.tooltip}>
-                          {row.label}
-                        </div>
-                        <div style={{ fontSize: 12, color: 'var(--text-subtle)' }}>
-                          {row.plainSentence}
-                        </div>
-                      </td>
-                      <td className="mono" style={{ fontWeight: 600 }}>
-                        {formatAssumptionValue(row.currentValue, row.unit)}
-                      </td>
-                      <td className="mono">
-                        {row.breakevenValue !== null
-                          ? `${row.direction === 'above' ? '>' : '<'} ${formatAssumptionValue(row.breakevenValue, row.unit)}`
-                          : row.failureMode === 'resilient'
-                            ? 'Resilient'
-                            : 'Needs relief'}
-                      </td>
-                      <td className="mono" style={{ whiteSpace: 'nowrap' }}>
-                        <span className="headroom-track">
-                          <span
-                            className="headroom-fill"
-                            style={{ width: `${barPct}%`, background: barColor }}
-                          />
-                        </span>
-                        <span style={{ fontSize: 12, color: 'var(--text-subtle)' }}>
-                          {row.failureMode === 'resilient'
-                            ? 'Wide'
-                            : row.failureMode === 'needs_recovery'
-                              ? 'Breached'
-                              : absHeadroom !== null
-                                ? `${absHeadroom.toFixed(1)}%`
-                                : '--'}
-                        </span>
-                      </td>
-                      <td className="mono" style={{ fontWeight: 600 }}>
-                        {row.varianceSharePct.toFixed(0)}%
-                      </td>
-                      <td>
-                        {node && node.jiraBindings.length > 0 ? (
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                            {node.jiraBindings.map((b) => (
+                    return (
+                      <tr key={row.nodeKey}>
+                        <td style={{ maxWidth: 420 }}>
+                          <div style={{ fontWeight: 500, color: 'var(--text)' }}>
+                            {renderSentenceWithMonoNumbers(row.plainSentence)}
+                          </div>
+                          <div className="h-caption" style={{ color: 'var(--text-subtlest)', marginTop: 2 }}>
+                            {row.label} · <span className="mono">{row.varianceSharePct.toFixed(0)}%</span> of risk
+                          </div>
+                        </td>
+                        <td className="mono" style={{ fontWeight: 500, whiteSpace: 'nowrap' }}>
+                          {formatAssumptionValue(row.currentValue, row.unit)}
+                        </td>
+                        <td className="mono" style={{ fontWeight: 600, whiteSpace: 'nowrap' }}>
+                          {row.breakevenValue !== null
+                            ? `${row.direction === 'above' ? '>' : '<'} ${formatAssumptionValue(row.breakevenValue, row.unit)}`
+                            : row.failureMode === 'resilient'
+                              ? 'Wide'
+                              : 'Breached'}
+                        </td>
+                        <td className="mono" style={{ whiteSpace: 'nowrap' }}>
+                          <span className="h-headroom-track">
+                            <span
+                              className="h-headroom-fill"
+                              style={{ width: `${barPct}%`, background: barColor }}
+                            />
+                          </span>
+                          <span className="h-caption" style={{ color: 'var(--text-subtle)' }}>
+                            {row.failureMode === 'resilient'
+                              ? 'Wide'
+                              : row.failureMode === 'needs_recovery'
+                                ? 'Breached'
+                                : absHeadroom !== null
+                                  ? `${absHeadroom.toFixed(1)}%`
+                                  : '--'}
+                          </span>
+                        </td>
+                        <td>
+                          {node && node.jiraBindings.length > 0 ? (
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                              {node.jiraBindings.map((b) => (
+                                <button
+                                  key={b.issueKey}
+                                  className={`h-jira-chip mono ${b.diligenceState}`}
+                                  onClick={() => openJiraIssue(b.issueKey)}
+                                  title={`${b.summary} (${b.statusName})`}
+                                >
+                                  {b.issueKey} · {diligenceLabel(b.diligenceState)}
+                                </button>
+                              ))}
+                            </div>
+                          ) : (
+                            <span className="h-caption" style={{ color: 'var(--text-subtlest)' }}>
+                              None
+                            </span>
+                          )}
+                        </td>
+                        <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                          {node && (
+                            <div style={{ display: 'inline-flex', gap: 4 }}>
                               <button
-                                key={b.issueKey}
-                                className={`jira-key-btn mono ${b.diligenceState}`}
-                                onClick={() => openJiraIssue(b.issueKey)}
-                                title={`${b.summary} (${b.statusName})`}
+                                className="h-btn h-btn-sm h-btn-subtle"
+                                onClick={() => onEditNode(node)}
+                                aria-label={`Edit ${node.label}`}
                               >
-                                {b.issueKey} · {diligenceLabel(b.diligenceState)}
+                                <EditPencil width={16} height={16} strokeWidth={1.5} />
                               </button>
-                            ))}
-                          </div>
-                        ) : (
-                          <span style={{ fontSize: 12, color: 'var(--text-subtlest)' }}>None</span>
-                        )}
-                      </td>
-                      <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
-                        {node && (
-                          <div style={{ display: 'inline-flex', gap: 4 }}>
-                            <button
-                              className="ads-btn ads-btn-sm ads-btn-subtle"
-                              onClick={() => onEditNode(node)}
-                            >
-                              Edit
-                            </button>
-                            <button
-                              className="ads-btn ads-btn-sm ads-btn-subtle"
-                              onClick={() => onAddDiligence(node)}
-                            >
-                              + Check
-                            </button>
-                          </div>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                              <button
+                                className="h-btn h-btn-sm h-btn-subtle"
+                                onClick={() => onAddDiligence(node)}
+                                aria-label={`Add Jira check for ${node.label}`}
+                              >
+                                <Plus width={16} height={16} strokeWidth={1.5} />
+                              </button>
+                            </div>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </div>
 
           {/* Single Progressive Disclosure: "Show the math" */}
-          <div className="ads-card-subtle">
-            <div className="ads-card-header" style={{ padding: '10px 16px' }}>
-              <span style={{ fontSize: 13, fontWeight: 600 }}>
-                Method notes &amp; quantitative verification
+          <div className="h-card-subtle">
+            <div
+              className="h-card-header"
+              style={{
+                padding: '12px 24px',
+                borderBottom: showMath ? '1px solid var(--border)' : 'none',
+              }}
+            >
+              <span className="h-body" style={{ fontWeight: 500 }}>
+                Methodology and verification
               </span>
               <button
-                className="ads-btn ads-btn-sm"
+                className="h-btn h-btn-sm"
                 onClick={() => setShowMath((v) => !v)}
               >
                 {showMath ? 'Hide the math' : 'Show the math'}
+                {showMath ? (
+                  <NavArrowUp width={16} height={16} strokeWidth={1.5} />
+                ) : (
+                  <NavArrowDown width={16} height={16} strokeWidth={1.5} />
+                )}
               </button>
             </div>
 
             {showMath && (
-              <div className="ads-card-body" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-                <div style={{ fontSize: 13, color: 'var(--text)' }}>
-                  <strong>Fat tails &amp; cross-correlations:</strong> Runs{' '}
-                  {activeResult.trials.toLocaleString()} Multivariate Student-t scenarios (df=
-                  {activeResult.degreesOfFreedom}, Mulberry32 seed{' '}
-                  <span className="mono">{activeResult.seed}</span>, Cholesky decomposition{' '}
-                  {activeResult.matrixRepaired ? 'with PSD shrinkage repair' : 'exact PSD'}).
+              <div
+                className="h-card-body"
+                style={{ display: 'flex', flexDirection: 'column', gap: 16 }}
+              >
+                <div className="h-body" style={{ color: 'var(--text)' }}>
+                  Runs{' '}
+                  <span className="mono">{activeResult.trials.toLocaleString()}</span> correlated
+                  Multivariate Student-t scenarios (df=
+                  <span className="mono">{activeResult.degreesOfFreedom}</span>, Mulberry32 seed{' '}
+                  <span className="mono">{activeResult.seed}</span>, Cholesky factor{' '}
+                  {activeResult.matrixRepaired ? 'with PSD repair' : 'exact PSD'}).
                   {fatTailGapPp !== null && (
                     <>
                       {' '}
-                      Compared with a naive independent normal bell curve (
+                      Compared against an independent normal curve (
                       <span className="mono">
                         {formatSignedPct(activeResult.naiveNormalCvar5UpsidePct!, 1)}
                       </span>
                       ), correlated fat tails widen worst-5% downside by{' '}
-                      <strong className="mono">{fatTailGapPp.toFixed(1)} points</strong>.
+                      <span className="mono" style={{ fontWeight: 600 }}>
+                        {fatTailGapPp.toFixed(1)} points
+                      </span>
+                      .
                     </>
                   )}{' '}
-                  Breakeven thresholds evaluate one driver at a time using Common Random Numbers
-                  while holding other inputs at today&apos;s values.
+                  Single-driver breakevens solve with Common Random Numbers bisection while holding
+                  other inputs fixed.
                 </div>
 
-                {/* Correlations written as plain analyst sentences */}
                 <div>
-                  <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-subtle)', marginBottom: 6 }}>
-                    Modeled driver relationships
+                  <div
+                    className="h-caption"
+                    style={{ fontWeight: 600, color: 'var(--text-subtle)', marginBottom: 8 }}
+                  >
+                    Driver correlations
                   </div>
-                  <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12.5, color: 'var(--text-subtle)', display: 'flex', flexDirection: 'column', gap: 3 }}>
+                  <ul
+                    className="h-body"
+                    style={{
+                      margin: 0,
+                      paddingLeft: 20,
+                      color: 'var(--text-subtle)',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 4,
+                    }}
+                  >
                     {graph.correlations.map((c, idx) => (
                       <li key={idx}>
                         {c.rationale}{' '}
-                        <span className="mono">
-                          ({c.fromKey} / {c.toKey}: correlation {c.rho >= 0 ? '+' : ''}
+                        <span className="mono h-caption">
+                          ({c.fromKey} / {c.toKey}: {c.rho >= 0 ? '+' : ''}
                           {c.rho.toFixed(2)})
                         </span>
                       </li>
@@ -516,12 +651,14 @@ export const DealDetailView: React.FC<DealDetailViewProps> = ({
                   </ul>
                 </div>
 
-                {/* Compact Correlation Matrix */}
                 <div style={{ overflowX: 'auto' }}>
-                  <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-subtle)', marginBottom: 6 }}>
-                    Correlation matrix R
+                  <div
+                    className="h-caption"
+                    style={{ fontWeight: 600, color: 'var(--text-subtle)', marginBottom: 8 }}
+                  >
+                    Correlation matrix
                   </div>
-                  <table className="ads-matrix mono">
+                  <table className="h-matrix mono">
                     <thead>
                       <tr>
                         <th />
@@ -543,15 +680,36 @@ export const DealDetailView: React.FC<DealDetailViewProps> = ({
                   </table>
                 </div>
 
-                {/* MCP & Rovo Contract Note */}
-                <div style={{ fontSize: 12, color: 'var(--text-subtle)' }}>
-                  <strong>Rovo &amp; Atlassian MCP Server:</strong>{' '}
-                  <span className="mono">Hurdle Risk Engine</span> exposes 8 tools (
-                  <span className="mono">
-                    list_theses, get_thesis_state, check_ic_gate, run_macro_shock,
-                    create_diligence_task, path_to_clear, biggest_risk, draft_ic_summary
+                <div
+                  className="h-caption"
+                  style={{
+                    color: 'var(--text-subtle)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    flexWrap: 'wrap',
+                    gap: 8,
+                    paddingTop: 8,
+                    borderTop: '1px solid var(--border)',
+                  }}
+                >
+                  <span>
+                    Audit hash{' '}
+                    <span className="mono">{headAudit?.hash.slice(0, 16) ?? 'pending'}</span> ·
+                    Rovo and MCP actions read these exact numbers.
                   </span>
-                  ) backed by these exact engine numbers.
+                  <button
+                    className="h-btn h-btn-sm"
+                    onClick={onVerifyAudit}
+                    disabled={busyAction !== null}
+                  >
+                    <ShieldCheck width={16} height={16} strokeWidth={1.5} />
+                    {auditCheck
+                      ? auditCheck.valid
+                        ? 'Chain verified'
+                        : 'Verification failed'
+                      : 'Verify hash chain'}
+                  </button>
                 </div>
               </div>
             )}
@@ -559,24 +717,60 @@ export const DealDetailView: React.FC<DealDetailViewProps> = ({
         </div>
       )}
 
-      {/* TAB 2: SCENARIOS */}
+      {/* TAB: SCENARIOS */}
       {tab === 'scenarios' && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(280px, 340px) minmax(0, 1fr)', gap: 16, alignItems: 'start' }}>
-          <div className="ads-card">
-            <div className="ads-card-header">
-              <strong style={{ fontSize: 13.5 }}>Stress scenarios</strong>
-              {activeShockList.length > 0 && (
-                <button className="ads-btn ads-btn-sm ads-btn-subtle" onClick={onResetSliders}>
-                  Reset
-                </button>
-              )}
+        <div className="h-scenario-grid">
+          {/* Scenario Control Rail with Signal Green + Glisse header */}
+          <div className="h-card" style={{ overflow: 'hidden' }}>
+            <div
+              style={{
+                position: 'relative',
+                padding: 16,
+                backgroundImage: `url(${signalBg})`,
+                backgroundSize: 'cover',
+                backgroundPosition: 'center',
+                borderBottom: '1px solid var(--border)',
+              }}
+            >
+              <GlassSurface
+                variant="clear"
+                style={{
+                  padding: '12px 16px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 8,
+                }}
+              >
+                <span className="h-body" style={{ fontWeight: 600, color: 'var(--signal-mist)' }}>
+                  Stress scenarios
+                </span>
+                {activeShockList.length > 0 && (
+                  <button
+                    className="h-btn h-btn-sm h-btn-hero-ghost"
+                    onClick={onResetSliders}
+                    style={{ height: 28, padding: '0 8px' }}
+                  >
+                    <Undo width={16} height={16} strokeWidth={1.5} />
+                    Reset
+                  </button>
+                )}
+              </GlassSurface>
             </div>
-            <div className="ads-card-body">
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, marginBottom: 14 }}>
+
+            <div className="h-card-body" style={{ padding: 20 }}>
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: '1fr 1fr',
+                  gap: 8,
+                  marginBottom: 20,
+                }}
+              >
                 {presets.map((p) => (
                   <button
                     key={p.id}
-                    className="ads-btn ads-btn-sm"
+                    className="h-btn h-btn-sm"
                     onClick={() => onApplyPreset(p)}
                     title={p.description}
                   >
@@ -590,16 +784,31 @@ export const DealDetailView: React.FC<DealDetailViewProps> = ({
                 const cur = shocks[node.key]?.delta ?? 0;
                 const moved = Math.abs(cur) > 1e-9;
                 return (
-                  <div key={node.key} style={{ marginBottom: 12 }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5, marginBottom: 3 }}>
-                      <span style={{ fontWeight: 500 }}>{node.label}</span>
-                      <span className="mono" style={{ fontWeight: 600, color: moved ? 'var(--brand-text)' : 'var(--text-subtlest)' }}>
+                  <div key={node.key} style={{ marginBottom: 16 }}>
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        gap: 8,
+                        marginBottom: 4,
+                      }}
+                    >
+                      <span className="h-caption" style={{ fontWeight: 500 }}>
+                        {node.label}
+                      </span>
+                      <span
+                        className="mono h-caption"
+                        style={{
+                          fontWeight: 600,
+                          color: moved ? 'var(--brand-fg)' : 'var(--text-subtlest)',
+                        }}
+                      >
                         {moved ? cfg.formatDelta(cur) : 'Base'}
                       </span>
                     </div>
                     <input
                       type="range"
-                      className="ads-range"
+                      className="h-range"
                       min={cfg.minDelta}
                       max={cfg.maxDelta}
                       step={cfg.step}
@@ -609,7 +818,10 @@ export const DealDetailView: React.FC<DealDetailViewProps> = ({
                         if (Math.abs(v) < 1e-9) {
                           onChangeShock(null, node.key);
                         } else {
-                          onChangeShock({ nodeKey: node.key, delta: v, mode: cfg.mode }, node.key);
+                          onChangeShock(
+                            { nodeKey: node.key, delta: v, mode: cfg.mode },
+                            node.key,
+                          );
                         }
                       }}
                     />
@@ -617,28 +829,44 @@ export const DealDetailView: React.FC<DealDetailViewProps> = ({
                 );
               })}
 
-              <div style={{ borderTop: '1px solid var(--border)', paddingTop: 12, marginTop: 12 }}>
-                <div className="ads-field">
-                  <label>Scenario note (saved to audit history)</label>
+              <div
+                style={{
+                  borderTop: '1px solid var(--border)',
+                  paddingTop: 16,
+                  marginTop: 16,
+                }}
+              >
+                <div className="h-field">
+                  <label>Scenario note</label>
                   <input
-                    className="ads-input"
+                    className="h-input"
                     value={scenarioNote}
                     onChange={(e) => setScenarioNote(e.target.value)}
-                    placeholder="e.g. Q1 FX desk downside check"
+                    placeholder="Q1 FX desk downside check"
                   />
                 </div>
                 {meta.icIssueKey && (
-                  <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, marginBottom: 10, cursor: 'pointer' }}>
+                  <label
+                    className="h-caption"
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 8,
+                      marginBottom: 16,
+                      color: 'var(--text-subtle)',
+                      cursor: 'pointer',
+                    }}
+                  >
                     <input
                       type="checkbox"
                       checked={postComment}
                       onChange={(e) => setPostComment(e.target.checked)}
                     />
-                    Post gate note to {meta.icIssueKey}
+                    Post gate note to <span className="mono">{meta.icIssueKey}</span>
                   </label>
                 )}
                 <button
-                  className="ads-btn ads-btn-primary"
+                  className="h-btn h-btn-primary"
                   style={{ width: '100%' }}
                   disabled={busyAction !== null}
                   onClick={() => {
@@ -646,48 +874,59 @@ export const DealDetailView: React.FC<DealDetailViewProps> = ({
                     setScenarioNote('');
                   }}
                 >
-                  {busyAction === 'commitShock' ? 'Saving...' : 'Save scenario snapshot'}
+                  {busyAction === 'commitShock' ? 'Saving...' : 'Save scenario'}
                 </button>
               </div>
             </div>
           </div>
 
+          {/* Right: Live Comparison + Morphing Outcome Curve */}
           <div>
-            {/* Before vs After Verdict Comparison */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 14 }}>
-              <div className="ads-card-subtle" style={{ padding: 14 }}>
-                <div style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--text-subtlest)', marginBottom: 6 }}>
-                  SAVED BASELINE
+            <div className="h-metric-grid">
+              <div className="h-metric-card">
+                <div className="h-metric-value mono">
+                  <AnimatedNumber
+                    value={activeResult.pHurdleMet}
+                    format={(v) => formatPct(v, 0)}
+                  />
                 </div>
-                <div style={{ marginBottom: 6 }}>
-                  <span className={`ads-lozenge ${gateClass(latest.gateStatus)}`}>
-                    {gateLabel(latest.gateStatus)}
-                  </span>
-                </div>
-                <div className="mono" style={{ fontSize: 13 }}>
-                  Clears hurdle: <strong>{formatPct(latest.pHurdleMet, 0)}</strong>
-                </div>
-                <div className="mono" style={{ fontSize: 12.5, color: 'var(--text-subtle)' }}>
-                  Worst 5%: {formatSignedPct(latest.cvar5UpsidePct, 1)} · Median{' '}
-                  {formatValuationMetric(latest.p50Price, graph.model.type)}
+                <div className="h-metric-label">Chance of clearing</div>
+                <div className="h-metric-sub mono">
+                  Baseline {formatPct(latest.pHurdleMet, 0)}
                 </div>
               </div>
 
-              <div className="ads-card" style={{ padding: 14 }}>
-                <div style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--brand-text)', marginBottom: 6 }}>
-                  {isPreviewing ? 'LIVE SCENARIO RESULT' : 'MOVE A SLIDER TO TEST'}
+              <div className="h-metric-card">
+                <div
+                  className="h-metric-value mono"
+                  style={{
+                    color:
+                      activeResult.cvar5UpsidePct < -meta.thresholds.maxCvar5LossPct
+                        ? 'var(--danger-fg)'
+                        : 'var(--text)',
+                  }}
+                >
+                  <AnimatedNumber
+                    value={activeResult.cvar5UpsidePct}
+                    format={(v) => formatSignedPct(v, 1)}
+                  />
                 </div>
-                <div style={{ marginBottom: 6 }}>
-                  <span className={`ads-lozenge ${gClass}`}>
-                    {gateLabel(activeResult.gateStatus)}
-                  </span>
+                <div className="h-metric-label">Worst 5% average</div>
+                <div className="h-metric-sub mono">
+                  Baseline {formatSignedPct(latest.cvar5UpsidePct, 1)}
                 </div>
-                <div className="mono" style={{ fontSize: 13 }}>
-                  Clears hurdle: <strong>{formatPct(activeResult.pHurdleMet, 0)}</strong>
+              </div>
+
+              <div className="h-metric-card">
+                <div className="h-metric-value mono">
+                  <AnimatedNumber
+                    value={activeResult.p50Price}
+                    format={(v) => formatValuationMetric(v, graph.model.type)}
+                  />
                 </div>
-                <div className="mono" style={{ fontSize: 12.5, color: 'var(--text-subtle)' }}>
-                  Worst 5%: {formatSignedPct(activeResult.cvar5UpsidePct, 1)} · Median{' '}
-                  {formatValuationMetric(activeResult.p50Price, graph.model.type)}
+                <div className="h-metric-label">Median value</div>
+                <div className="h-metric-sub mono">
+                  Baseline {formatValuationMetric(latest.p50Price, graph.model.type)}
                 </div>
               </div>
             </div>
@@ -702,87 +941,83 @@ export const DealDetailView: React.FC<DealDetailViewProps> = ({
         </div>
       )}
 
-      {/* TAB 3: CHANGES SINCE LAST REVIEW */}
+      {/* TAB: CHANGES SINCE LAST REVIEW */}
       {tab === 'changes' && (
-        <div className="ads-card">
-          <div className="ads-card-header">
+        <div className="h-card">
+          <div className="h-card-header">
             <div>
-              <strong style={{ fontSize: 14 }}>Changes since last committee review</strong>
-              <div style={{ fontSize: 12, color: 'var(--text-subtle)' }}>
+              <div className="h-h3">Changes since last committee review</div>
+              <div className="h-caption" style={{ color: 'var(--text-subtle)', marginTop: 4 }}>
                 {reviewDiff
-                  ? `Comparing ${reviewDiff.fromSnapshot.reviewLabel ?? `Snapshot #${reviewDiff.fromSnapshot.sequence}`} (${formatShortTimestamp(reviewDiff.fromSnapshot.timestamp)}) against current Snapshot #${reviewDiff.toSnapshot.sequence}.`
-                  : 'No committee review anchor recorded yet.'}
+                  ? `Compared against ${reviewDiff.fromSnapshot.reviewLabel ?? formatShortTimestamp(reviewDiff.fromSnapshot.timestamp)}.`
+                  : 'No committee review baseline recorded yet.'}
               </div>
             </div>
             <button
-              className="ads-btn ads-btn-sm"
+              className="h-btn h-btn-sm"
               onClick={onMarkReview}
               disabled={busyAction !== null}
             >
-              Mark current state as committee review
+              Mark current state as review
             </button>
           </div>
 
-          <div className="ads-card-body">
+          <div className="h-card-body">
             {reviewDiff ? (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-                <div style={{ fontSize: 13.5 }}>{reviewDiff.plainSummary}</div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+                <div className="h-body">{reviewDiff.plainSummary}</div>
 
-                <div className="ads-metric-grid" style={{ marginBottom: 0 }}>
-                  <div className="ads-metric">
-                    <div className="ads-metric-label">Gate status</div>
-                    <div style={{ fontSize: 15, fontWeight: 600 }}>
+                <div className="h-metric-grid" style={{ marginBottom: 0 }}>
+                  <div className="h-metric-card">
+                    <div className="h-h2" style={{ marginBottom: 4 }}>
                       {reviewDiff.gateTransition}
                     </div>
+                    <div className="h-metric-label">Gate transition</div>
                   </div>
-                  <div className="ads-metric">
-                    <div className="ads-metric-label">Chance of clearing change</div>
+                  <div className="h-metric-card">
                     <div
-                      className="ads-metric-value num"
+                      className="h-metric-value mono"
                       style={{
-                        fontSize: 19,
+                        fontSize: 25,
                         color:
                           reviewDiff.pHurdleDeltaPp < 0
                             ? 'var(--danger-fg)'
-                            : reviewDiff.pHurdleDeltaPp > 0
-                              ? 'var(--success-fg)'
-                              : 'var(--text)',
+                            : 'var(--text)',
                       }}
                     >
                       {reviewDiff.pHurdleDeltaPp >= 0 ? '+' : ''}
                       {reviewDiff.pHurdleDeltaPp.toFixed(1)} pts
                     </div>
+                    <div className="h-metric-label">Chance of clearing delta</div>
                   </div>
-                  <div className="ads-metric">
-                    <div className="ads-metric-label">Worst-5% outcomes change</div>
+                  <div className="h-metric-card">
                     <div
-                      className="ads-metric-value num"
+                      className="h-metric-value mono"
                       style={{
-                        fontSize: 19,
+                        fontSize: 25,
                         color:
                           reviewDiff.cvar5DeltaPp < 0
                             ? 'var(--danger-fg)'
-                            : reviewDiff.cvar5DeltaPp > 0
-                              ? 'var(--success-fg)'
-                              : 'var(--text)',
+                            : 'var(--text)',
                       }}
                     >
                       {reviewDiff.cvar5DeltaPp >= 0 ? '+' : ''}
                       {reviewDiff.cvar5DeltaPp.toFixed(1)} pts
                     </div>
+                    <div className="h-metric-label">Worst 5% delta</div>
                   </div>
                 </div>
 
                 {reviewDiff.jiraChanges.length > 0 && (
                   <div>
-                    <div style={{ fontSize: 12.5, fontWeight: 600, marginBottom: 6 }}>
-                      Diligence ticket status changes
+                    <div className="h-body" style={{ fontWeight: 600, marginBottom: 8 }}>
+                      Diligence ticket changes
                     </div>
-                    <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13 }}>
+                    <ul className="h-body" style={{ margin: 0, paddingLeft: 20 }}>
                       {reviewDiff.jiraChanges.map((j) => (
                         <li key={j.issueKey}>
                           <span className="mono">{j.issueKey}</span>:{' '}
-                          {j.before ? diligenceLabel(j.before) : 'New'} →{' '}
+                          {j.before ? diligenceLabel(j.before) : 'New'} to{' '}
                           <strong>{j.after ? diligenceLabel(j.after) : 'Removed'}</strong>
                         </li>
                       ))}
@@ -791,16 +1026,16 @@ export const DealDetailView: React.FC<DealDetailViewProps> = ({
                 )}
 
                 {reviewDiff.driverChanges.length > 0 && (
-                  <div>
-                    <div style={{ fontSize: 12.5, fontWeight: 600, marginBottom: 6 }}>
-                      Model input changes
+                  <div style={{ overflowX: 'auto' }}>
+                    <div className="h-body" style={{ fontWeight: 600, marginBottom: 8 }}>
+                      Driver changes
                     </div>
-                    <table className="ads-table">
+                    <table className="h-table">
                       <thead>
                         <tr>
                           <th>Driver</th>
-                          <th>At last review</th>
-                          <th>Today</th>
+                          <th>Previous</th>
+                          <th>Current</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -819,84 +1054,59 @@ export const DealDetailView: React.FC<DealDetailViewProps> = ({
                 )}
               </div>
             ) : (
-              <div style={{ color: 'var(--text-subtle)' }}>
-                Click &ldquo;Mark current state as committee review&rdquo; to set a comparison anchor.
+              <div className="h-body" style={{ color: 'var(--text-subtle)' }}>
+                Record a committee review baseline to track input and diligence changes between
+                meetings.
               </div>
             )}
           </div>
         </div>
       )}
 
-      {/* TAB 4: HISTORY */}
+      {/* TAB: HISTORY */}
       {tab === 'history' && (
-        <div className="ads-card">
-          <div className="ads-card-header">
-            <div>
-              <strong style={{ fontSize: 14 }}>Verified snapshot history</strong>
-              <div style={{ fontSize: 12, color: 'var(--text-subtle)' }}>
-                Every review and gate change receives a SHA-256 fingerprint so anyone can confirm
-                historical numbers were never altered afterwards.
-              </div>
-            </div>
+        <div className="h-card">
+          <div className="h-card-header">
+            <div className="h-h3">Audit history</div>
             <button
-              className="ads-btn ads-btn-sm"
+              className="h-btn h-btn-sm"
               onClick={onVerifyAudit}
               disabled={busyAction !== null}
             >
-              {busyAction === 'verifyAudit' ? 'Checking...' : 'Verify fingerprint chain'}
+              <CheckCircle width={16} height={16} strokeWidth={1.5} />
+              {auditCheck
+                ? auditCheck.valid
+                  ? 'All snapshots verified'
+                  : 'Verification failed'
+                : 'Verify integrity'}
             </button>
           </div>
-
-          {auditCheck && (
-            <div style={{ padding: '10px 16px 0' }}>
-              <div className={`ads-section-msg ${auditCheck.valid ? 'cleared' : 'blocked'}`} style={{ marginBottom: 0 }}>
-                <span className="mono">
-                  {auditCheck.valid
-                    ? `Verified: all ${auditCheck.checkedCount} snapshots match their SHA-256 chain (head ${auditCheck.headHash?.slice(0, 14) ?? 'none'}).`
-                    : `Integrity error at Snapshot #${auditCheck.brokenAtSequence}: ${auditCheck.reason}`}
-                </span>
-              </div>
-            </div>
-          )}
-
-          <div className="ads-card-body" style={{ padding: '12px 0 4px' }}>
-            <table className="ads-table">
+          <div style={{ overflowX: 'auto' }}>
+            <table className="h-table">
               <thead>
                 <tr>
-                  <th>Snapshot</th>
+                  <th>Time</th>
                   <th>Gate</th>
-                  <th>Summary</th>
-                  <th>Clears hurdle</th>
+                  <th>Chance</th>
                   <th>Worst 5%</th>
-                  <th>Fingerprint</th>
+                  <th>Summary</th>
                 </tr>
               </thead>
               <tbody>
                 {[...auditTrail].reverse().map((snap) => (
                   <tr key={snap.id}>
-                    <td className="mono" style={{ whiteSpace: 'nowrap' }}>
-                      #{snap.sequence}
-                      {snap.isCommitteeReview && (
-                        <div style={{ marginTop: 3 }}>
-                          <span className="ads-lozenge info">IC Review</span>
-                        </div>
-                      )}
+                    <td className="mono h-caption" style={{ whiteSpace: 'nowrap' }}>
+                      {formatShortTimestamp(snap.timestamp)}
                     </td>
                     <td>
-                      <span className={`ads-lozenge ${gateClass(snap.gateStatus)}`}>
+                      <span className={`h-pill ${gateClass(snap.gateStatus)}`}>
                         {gateLabel(snap.gateStatus)}
                       </span>
                     </td>
-                    <td>
-                      <div>{snap.summary}</div>
-                      <div style={{ fontSize: 11.5, color: 'var(--text-subtlest)' }}>
-                        {formatShortTimestamp(snap.timestamp)} · {snap.triggerSource}
-                      </div>
-                    </td>
                     <td className="mono">{formatPct(snap.pHurdleMet, 0)}</td>
                     <td className="mono">{formatSignedPct(snap.cvar5UpsidePct, 1)}</td>
-                    <td className="mono" style={{ fontSize: 11.5, color: 'var(--text-subtlest)' }} title={snap.hash}>
-                      {snap.hash.slice(0, 10)}
+                    <td className="h-body" style={{ color: 'var(--text-subtle)' }}>
+                      {snap.summary}
                     </td>
                   </tr>
                 ))}
@@ -906,12 +1116,13 @@ export const DealDetailView: React.FC<DealDetailViewProps> = ({
         </div>
       )}
 
-      <div className="ads-footer">
+      <div className="h-footer">
         <span>
-          Eligible for Runs on Atlassian · Zero external data egress · All decisions remain with
-          human committee reviewers.
+          Eligible for Runs on Atlassian. All calculations stay inside Jira and Confluence.
         </span>
-        <span className="mono">Hurdle v3.0</span>
+        <span className="mono">
+          Updated {formatShortTimestamp(meta.updatedAt)}
+        </span>
       </div>
     </div>
   );

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Xmark } from 'iconoir-react';
 import type { AssumptionNode } from '../types';
 
 interface EditNodeModalProps {
@@ -45,44 +46,87 @@ export const EditNodeModal: React.FC<EditNodeModalProps> = ({
   };
 
   return (
-    <div className="ads-modal-backdrop" onClick={onClose}>
-      <div className="ads-modal" onClick={(e) => e.stopPropagation()}>
-        <div className="ads-card-header">
-          <strong>Edit driver: {node.label}</strong>
-          <button className="ads-btn ads-btn-sm ads-btn-subtle" onClick={onClose}>
-            Close
+    <div className="h-modal-backdrop" onClick={onClose}>
+      <div className="h-modal" onClick={(e) => e.stopPropagation()}>
+        <div className="h-card-header" style={{ padding: '16px 24px' }}>
+          <span className="h-h3">Edit {node.label}</span>
+          <button
+            className="h-btn h-btn-sm h-btn-subtle"
+            onClick={onClose}
+            aria-label="Close"
+            style={{ width: 32, padding: 0 }}
+          >
+            <Xmark width={16} height={16} strokeWidth={1.5} />
           </button>
         </div>
-        <form className="ads-card-body" onSubmit={handleSubmit}>
-          <div style={{ fontSize: 12.5, color: 'var(--text-subtle)', marginBottom: 12 }}>
+        <form className="h-card-body" onSubmit={handleSubmit}>
+          <div className="h-body" style={{ color: 'var(--text-subtle)', marginBottom: 16 }}>
             {node.tooltip} {isPct ? '(Entered in %)' : ''}
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-            <div className="ads-field">
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+            <div className="h-field">
               <label>Base value {isPct ? '(%)' : ''}</label>
-              <input className="ads-input mono" type="number" step="any" value={baseStr} onChange={(e) => setBaseStr(e.target.value)} required />
+              <input
+                className="h-input mono"
+                type="number"
+                step="any"
+                value={baseStr}
+                onChange={(e) => setBaseStr(e.target.value)}
+                required
+              />
             </div>
-            <div className="ads-field">
-              <label>Annual volatility σ {isPct ? '(%)' : ''}</label>
-              <input className="ads-input mono" type="number" step="any" value={stdStr} onChange={(e) => setStdStr(e.target.value)} required />
+            <div className="h-field">
+              <label>Annual range {isPct ? '(%)' : ''}</label>
+              <input
+                className="h-input mono"
+                type="number"
+                step="any"
+                value={stdStr}
+                onChange={(e) => setStdStr(e.target.value)}
+                required
+              />
             </div>
-            <div className="ads-field">
+            <div className="h-field">
               <label>Downside {isPct ? '(%)' : ''}</label>
-              <input className="ads-input mono" type="number" step="any" value={downStr} onChange={(e) => setDownStr(e.target.value)} required />
+              <input
+                className="h-input mono"
+                type="number"
+                step="any"
+                value={downStr}
+                onChange={(e) => setDownStr(e.target.value)}
+                required
+              />
             </div>
-            <div className="ads-field">
+            <div className="h-field">
               <label>Upside {isPct ? '(%)' : ''}</label>
-              <input className="ads-input mono" type="number" step="any" value={upStr} onChange={(e) => setUpStr(e.target.value)} required />
+              <input
+                className="h-input mono"
+                type="number"
+                step="any"
+                value={upStr}
+                onChange={(e) => setUpStr(e.target.value)}
+                required
+              />
             </div>
           </div>
-          <div className="ads-field">
-            <label>Verification freshness window (days)</label>
-            <input className="ads-input mono" type="number" min={1} max={365} value={ttlStr} onChange={(e) => setTtlStr(e.target.value)} required />
+          <div className="h-field">
+            <label>Verification window (days)</label>
+            <input
+              className="h-input mono"
+              type="number"
+              min={1}
+              max={365}
+              value={ttlStr}
+              onChange={(e) => setTtlStr(e.target.value)}
+              required
+            />
           </div>
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 14 }}>
-            <button type="button" className="ads-btn" onClick={onClose}>Cancel</button>
-            <button type="submit" className="ads-btn ads-btn-primary" disabled={busy}>
-              {busy ? 'Recalculating...' : 'Save & verify'}
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 16 }}>
+            <button type="button" className="h-btn" onClick={onClose}>
+              Cancel
+            </button>
+            <button type="submit" className="h-btn h-btn-primary" disabled={busy}>
+              {busy ? 'Recalculating...' : 'Save and verify'}
             </button>
           </div>
         </form>
@@ -116,42 +160,58 @@ export const AddDiligenceModal: React.FC<AddDiligenceModalProps> = ({
   };
 
   return (
-    <div className="ads-modal-backdrop" onClick={onClose}>
-      <div className="ads-modal" onClick={(e) => e.stopPropagation()}>
-        <div className="ads-card-header">
-          <strong>Add Jira due-diligence check</strong>
-          <button className="ads-btn ads-btn-sm ads-btn-subtle" onClick={onClose}>
-            Close
+    <div className="h-modal-backdrop" onClick={onClose}>
+      <div className="h-modal" onClick={(e) => e.stopPropagation()}>
+        <div className="h-card-header" style={{ padding: '16px 24px' }}>
+          <span className="h-h3">Add Jira diligence check</span>
+          <button
+            className="h-btn h-btn-sm h-btn-subtle"
+            onClick={onClose}
+            aria-label="Close"
+            style={{ width: 32, padding: 0 }}
+          >
+            <Xmark width={16} height={16} strokeWidth={1.5} />
           </button>
         </div>
-        <form className="ads-card-body" onSubmit={handleSubmit}>
-          <div style={{ fontSize: 12.5, color: 'var(--text-subtle)', marginBottom: 12 }}>
-            Creates a live Jira issue in <strong>{projectKey}</strong> linked to{' '}
-            <strong>{node.label}</strong>. Flagging the ticket widens this driver&apos;s
-            uncertainty range 2x.
+        <form className="h-card-body" onSubmit={handleSubmit}>
+          <div className="h-body" style={{ color: 'var(--text-subtle)', marginBottom: 16 }}>
+            Creates a Jira ticket in <strong className="mono">{projectKey}</strong> linked to{' '}
+            <strong>{node.label}</strong>. Flagging the ticket widens this driver&apos;s uncertainty
+            range.
           </div>
-          <div className="ads-field">
-            <label>Jira issue summary</label>
+          <div className="h-field">
+            <label>Jira ticket summary</label>
             <input
-              className="ads-input"
+              className="h-input"
               type="text"
               value={summary}
               onChange={(e) => setSummary(e.target.value)}
               required
             />
           </div>
-          <label style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 12.5, cursor: 'pointer', marginBottom: 14 }}>
+          <label
+            className="h-body"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 8,
+              cursor: 'pointer',
+              marginBottom: 16,
+            }}
+          >
             <input
               type="checkbox"
               checked={isCritical}
               onChange={(e) => setIsCritical(e.target.checked)}
             />
-            Critical check (blocks approval transition if flagged)
+            Critical check (blocks approval when flagged)
           </label>
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-            <button type="button" className="ads-btn" onClick={onClose}>Cancel</button>
-            <button type="submit" className="ads-btn ads-btn-primary" disabled={busy}>
-              {busy ? 'Creating...' : 'Create Jira check'}
+            <button type="button" className="h-btn" onClick={onClose}>
+              Cancel
+            </button>
+            <button type="submit" className="h-btn h-btn-primary" disabled={busy}>
+              {busy ? 'Creating...' : 'Create check'}
             </button>
           </div>
         </form>
@@ -170,7 +230,6 @@ interface OverrideModalProps {
 
 export const OverrideModal: React.FC<OverrideModalProps> = ({
   dealCode,
-  snapshotSequence,
   busy,
   onClose,
   onSubmit,
@@ -184,36 +243,46 @@ export const OverrideModal: React.FC<OverrideModalProps> = ({
   };
 
   return (
-    <div className="ads-modal-backdrop" onClick={onClose}>
-      <div className="ads-modal" onClick={(e) => e.stopPropagation()}>
-        <div className="ads-card-header">
-          <strong>Record committee override ({dealCode})</strong>
-          <button className="ads-btn ads-btn-sm ads-btn-subtle" onClick={onClose}>
-            Close
+    <div className="h-modal-backdrop" onClick={onClose}>
+      <div className="h-modal" onClick={(e) => e.stopPropagation()}>
+        <div className="h-card-header" style={{ padding: '16px 24px' }}>
+          <span className="h-h3">Record override ({dealCode})</span>
+          <button
+            className="h-btn h-btn-sm h-btn-subtle"
+            onClick={onClose}
+            aria-label="Close"
+            style={{ width: 32, padding: 0 }}
+          >
+            <Xmark width={16} height={16} strokeWidth={1.5} />
           </button>
         </div>
-        <form className="ads-card-body" onSubmit={handleSubmit}>
-          <div style={{ fontSize: 12.5, color: 'var(--text-subtle)', marginBottom: 12 }}>
-            Allows approving this deal in Jira for <strong>Snapshot #{snapshotSequence}</strong>{' '}
-            only. The justification is recorded permanently in the SHA-256 history and posted to
-            the Jira ticket. Any subsequent assumption or ticket change automatically revokes this
-            override.
+        <form className="h-card-body" onSubmit={handleSubmit}>
+          <div className="h-body" style={{ color: 'var(--text-subtle)', marginBottom: 16 }}>
+            Permits approval in Jira for the current deal state only. Your written reason is logged
+            in audit history and posted to Jira. Any input or ticket change revokes this override
+            automatically.
           </div>
-          <div className="ads-field">
-            <label>Written committee justification</label>
+          <div className="h-field">
+            <label>Committee reason</label>
             <input
-              className="ads-input"
+              className="h-input"
               type="text"
-              placeholder="e.g. IC approved subject to closing escrow on insurer renewal"
+              placeholder="Approved subject to closing escrow on insurer renewal"
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               minLength={5}
               required
             />
           </div>
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 14 }}>
-            <button type="button" className="ads-btn" onClick={onClose}>Cancel</button>
-            <button type="submit" className="ads-btn ads-btn-primary" disabled={busy || reason.trim().length < 5}>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 16 }}>
+            <button type="button" className="h-btn" onClick={onClose}>
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="h-btn h-btn-primary"
+              disabled={busy || reason.trim().length < 5}
+            >
               {busy ? 'Recording...' : 'Record override'}
             </button>
           </div>
@@ -248,38 +317,45 @@ export const NewDealModal: React.FC<NewDealModalProps> = ({
   };
 
   return (
-    <div className="ads-modal-backdrop" onClick={onClose}>
-      <div className="ads-modal" onClick={(e) => e.stopPropagation()}>
-        <div className="ads-card-header">
-          <strong>New acquisition deal ({projectKey})</strong>
-          <button className="ads-btn ads-btn-sm ads-btn-subtle" onClick={onClose}>
-            Close
+    <div className="h-modal-backdrop" onClick={onClose}>
+      <div className="h-modal" onClick={(e) => e.stopPropagation()}>
+        <div className="h-card-header" style={{ padding: '16px 24px' }}>
+          <span className="h-h3">New deal ({projectKey})</span>
+          <button
+            className="h-btn h-btn-sm h-btn-subtle"
+            onClick={onClose}
+            aria-label="Close"
+            style={{ width: 32, padding: 0 }}
+          >
+            <Xmark width={16} height={16} strokeWidth={1.5} />
           </button>
         </div>
-        <form className="ads-card-body" onSubmit={handleSubmit}>
-          <div className="ads-field">
-            <label>Target company &amp; deal name</label>
+        <form className="h-card-body" onSubmit={handleSubmit}>
+          <div className="h-field">
+            <label>Target company</label>
             <input
-              className="ads-input"
-              placeholder="e.g. Pacific Diagnostics Group (Acquisition)"
+              className="h-input"
+              placeholder="Pacific Diagnostics Group"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               required
             />
           </div>
-          <div className="ads-field">
+          <div className="h-field">
             <label>Deal code</label>
             <input
-              className="ads-input mono"
-              placeholder="e.g. PDG-ACQ"
+              className="h-input mono"
+              placeholder="PDG-ACQ"
               value={code}
               onChange={(e) => setCode(e.target.value)}
               required
             />
           </div>
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 14 }}>
-            <button type="button" className="ads-btn" onClick={onClose}>Cancel</button>
-            <button type="submit" className="ads-btn ads-btn-primary" disabled={busy}>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 16 }}>
+            <button type="button" className="h-btn" onClick={onClose}>
+              Cancel
+            </button>
+            <button type="submit" className="h-btn h-btn-primary" disabled={busy}>
               {busy ? 'Creating...' : 'Create deal'}
             </button>
           </div>
