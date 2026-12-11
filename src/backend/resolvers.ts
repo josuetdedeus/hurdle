@@ -12,6 +12,7 @@ import type {
   SimulationResult,
   SiteBootstrapResponse,
   SiteCapabilities,
+  SnapshotDiffResult,
   ThesisBundle,
   ThesisSummaryItem,
   UpdateNodeInput,
@@ -22,7 +23,7 @@ import { resetDemoWorkspace, seedDemoWorkspace } from './demoSeed';
 import { discoverJiraProjects } from './jira';
 import { HurdleOrchestrator } from './orchestrator';
 
-export const APP_VERSION = '0.3.0';
+export const APP_VERSION = '3.0.0';
 
 function extractCapabilities(context: Record<string, unknown>): SiteCapabilities {
   const ext = (context.extension ?? {}) as Record<string, unknown>;
@@ -72,10 +73,11 @@ export function createHurdleResolver(
         context as Record<string, unknown>,
       );
 
-      const [projects, conf, theses] = await Promise.all([
+      const [projects, conf, theses, validatorHeartbeat] = await Promise.all([
         discoverJiraProjects(orchestrator.client).catch(() => []),
         discoverConfluenceSpaces(orchestrator.client),
         orchestrator.listThesisSummaries(),
+        orchestrator.store.getValidatorHeartbeat(),
       ]);
 
       const activeThesisId = await orchestrator.resolveThesisId({
@@ -95,6 +97,7 @@ export function createHurdleResolver(
         confluenceSpaces: conf.spaces,
         theses,
         activeThesisId,
+        validatorHeartbeat,
         macroPresets: MACRO_SHOCK_PRESETS,
       };
     },
@@ -330,6 +333,53 @@ export function createHurdleResolver(
     async ({ payload }): Promise<AuditVerificationResult> => {
       const input = (payload ?? {}) as { thesisId: string };
       return orchestrator.verifyAuditTrail(input.thesisId);
+    },
+  );
+
+  resolver.define(
+    'getChangesSinceLastReview',
+    async ({ payload }): Promise<{ ok: boolean; diff: SnapshotDiffResult | null }> => {
+      const input = (payload ?? {}) as { thesisId: string };
+      const diff = await orchestrator.getChangesSinceLastReview(input.thesisId);
+      return { ok: true, diff };
+    },
+  );
+
+  resolver.define(
+    'markCommitteeReview',
+    async ({ payload, context }): Promise<{ ok: boolean; bundle: ThesisBundle }> => {
+      const input = (payload ?? {}) as { thesisId: string; reviewLabel?: string };
+      const bundle = await orchestrator.markCommitteeReview(
+        input.thesisId,
+        input.reviewLabel,
+        extractActor(context as Record<string, unknown>),
+      );
+      return { ok: true, bundle };
+    },
+  );
+
+  resolver.define(
+    'recordCommitteeOverride',
+    async ({ payload, context }): Promise<{ ok: boolean; bundle: ThesisBundle }> => {
+      const input = (payload ?? {}) as { thesisId: string; reason: string };
+      const bundle = await orchestrator.recordCommitteeOverride(
+        input.thesisId,
+        input.reason,
+        extractActor(context as Record<string, unknown>),
+      );
+      return { ok: true, bundle };
+    },
+  );
+
+  resolver.define(
+    'clearCommitteeOverride',
+    async ({ payload, context }): Promise<{ ok: boolean; bundle: ThesisBundle }> => {
+      const input = (payload ?? {}) as { thesisId: string };
+      const bundle = await orchestrator.clearCommitteeOverride(
+        input.thesisId,
+        extractActor(context as Record<string, unknown>),
+      );
+      return { ok: true, bundle };
     },
   );
 

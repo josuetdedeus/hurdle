@@ -33,8 +33,21 @@ export interface ParsedAssumptionRow {
 
 export interface ParsedConfluenceTableResult {
   rows: ParsedAssumptionRow[];
+  unmappedRows: string[];
   warnings: string[];
 }
+
+export const SUPPORTED_MODEL_KEYS = new Set([
+  'fx_rate',
+  'wacc',
+  'rev_cagr',
+  'ebitda_margin',
+  'fcf_conversion',
+  'term_growth',
+  'customer_retention',
+  'exit_multiple',
+  'interest_rate',
+]);
 
 export function decodeHtmlEntities(input: string): string {
   return input
@@ -173,6 +186,7 @@ export function parseConfluenceAssumptionTable(
     }
 
     const rows: ParsedAssumptionRow[] = [];
+    const unmappedRows: string[] = [];
 
     for (let r = 1; r < rowMatches.length; r++) {
       const cells = extractCells(rowMatches[r]);
@@ -192,6 +206,14 @@ export function parseConfluenceAssumptionTable(
         ? toSnakeKey(rawKey)
         : alias?.key ?? toSnakeKey(label);
       if (!key) continue;
+
+      if (!SUPPORTED_MODEL_KEYS.has(key)) {
+        unmappedRows.push(label);
+        warnings.push(
+          `Row "${label}" (${key}) is not used by the acquisition model. Map it to a supported driver or remove it.`,
+        );
+        continue;
+      }
 
       const rawBase = cells[baseCol] ?? '';
       const rawDownside = downsideCol >= 0 ? cells[downsideCol] ?? '' : '';
@@ -246,15 +268,15 @@ export function parseConfluenceAssumptionTable(
       });
     }
 
-    if (rows.length > 0) {
-      return { rows, warnings };
+    if (rows.length > 0 || unmappedRows.length > 0) {
+      return { rows, unmappedRows, warnings };
     }
   }
 
   warnings.push(
     'No parseable Assumption table found. Expected headers including "Assumption" and "Base".',
   );
-  return { rows: [], warnings };
+  return { rows: [], unmappedRows: [], warnings };
 }
 
 function formatNodeValueForMemo(value: number, unit: AssumptionUnit): string {
@@ -492,6 +514,65 @@ export async function deleteConfluencePage(
       { method: 'DELETE' },
     );
     return res.ok || res.status === 404;
+  } catch {
+    return false;
+  }
+}
+
+export function buildGateFooterCommentHtml(params: {
+  dealTitle: string;
+  dealCode: string;
+  gateLabel: string;
+  prevGateLabel?: string;
+  verdictSentence: string;
+  detailLine: string;
+  snapshotSequence?: number;
+  auditHash: string;
+}): string {
+  const transition =
+    params.prevGateLabel && params.prevGateLabel !== params.gateLabel
+      ? `${params.prevGateLabel} -> ${params.gateLabel}`
+      : params.gateLabel;
+  const snapTag = params.snapshotSequence
+    ? `Snapshot #${params.snapshotSequence} · `
+    : '';
+
+  return [
+    `<p><strong>Hurdle Gate Note (${escapeXml(params.dealCode)}): ${escapeXml(transition)}</strong></p>`,
+    `<p>${escapeXml(params.verdictSentence)}</p>`,
+    `<p><em>What changed:</em> ${escapeXml(params.detailLine)}</p>`,
+    `<p><small>${escapeXml(snapTag)}Verified fingerprint: <code>${escapeXml(params.auditHash.slice(0, 12))}</code></small></p>`,
+  ].join('');
+}
+
+/**
+ * Posts a plain-English gate transition note as a Confluence footer comment
+ * without overwriting or creating unwanted versions of the analyst's memo body.
+ */
+export async function postConfluenceFooterComment(
+  pageId: string,
+  storageHtml: string,
+  client: ProductRequestClient = createDefaultProductClient(),
+): Promise<boolean> {
+  try {
+    const res = await client.requestConfluence(
+      route`/wiki/api/v2/footer-comments`,
+      {
+        method: 'POST',
+        headers: {
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          pageId,
+          body: {
+            representation: 'storage',
+            value: storageHtml,
+          },
+        }),
+      },
+    );
+    return res.ok;
   } catch {
     return false;
   }

@@ -20,34 +20,34 @@ export const DEFAULT_SIMULATION_SEED = 20261222;
 export const MACRO_SHOCK_PRESETS: MacroShockPreset[] = [
   {
     id: 'fx_myr_stress',
-    label: 'FX +6% (MYR Stress)',
-    shortLabel: 'FX +6%',
+    label: 'Ringgit weakens +6%',
+    shortLabel: 'MYR -6%',
     description:
-      'Local currency weakens 6% against USD, reducing USD-translated cash flows.',
+      'USD/MYR rises 6%, reducing USD-translated hospital and logistics cash flows.',
     shocks: [{ nodeKey: 'fx_rate', delta: 6, mode: 'relative_pct' }],
   },
   {
-    id: 'fed_wacc_100bps',
-    label: 'Fed +100 bps WACC',
-    shortLabel: 'WACC +100bps',
+    id: 'global_rates_100bps',
+    label: 'Global rates +100 bps',
+    shortLabel: 'Rates +100 bps',
     description:
-      'Higher global yields lift the weighted average cost of capital by 100 bps.',
+      'Higher regional funding and sovereign yields lift the acquisition discount rate by 100 bps.',
     shocks: [{ nodeKey: 'wacc', delta: 0.01, mode: 'absolute' }],
   },
   {
     id: 'margin_squeeze_300bps',
-    label: 'Margin Squeeze (-300 bps)',
-    shortLabel: 'Margin -300bps',
+    label: 'Margin squeeze (-300 bps)',
+    shortLabel: 'Margin -300 bps',
     description:
-      'Substrate cost inflation compresses operating EBITDA margin by 300 bps.',
+      'Clinical staffing and medical consumable inflation compresses operating EBITDA margin by 300 bps.',
     shocks: [{ nodeKey: 'ebitda_margin', delta: -0.03, mode: 'absolute' }],
   },
   {
     id: 'stagflation_combo',
-    label: 'Stagflation Combo',
-    shortLabel: 'Stagflation',
+    label: 'Macro stress combo',
+    shortLabel: 'Macro combo',
     description:
-      'Simultaneous EM FX depreciation (+6%), rate hike (+100 bps WACC), and margin compression (-250 bps).',
+      'Simultaneous ringgit depreciation (+6% USD/MYR), higher discount rate (+100 bps), and margin pressure (-250 bps).',
     shocks: [
       { nodeKey: 'fx_rate', delta: 6, mode: 'relative_pct' },
       { nodeKey: 'wacc', delta: 0.01, mode: 'absolute' },
@@ -62,20 +62,23 @@ export interface DemoThesisSeed {
 }
 
 /**
- * Flagship ASEAN semiconductor packaging deal (Apex Photonics Malaysia).
- * Calibrated so baseline clears IC gates cleanly, single shocks push into
- * DRIFT or BLOCKED, and flagging a critical Jira diligence item locks the gate.
+ * Flagship cross-border acquisition deal: Meridian Healthcare Malaysia (MHM-ACQ).
+ * USD-based strategic acquirer evaluating a Malaysian private hospital & diagnostic
+ * network whose revenues are denominated in MYR, so a weaker ringgit (higher USD/MYR)
+ * reduces USD-translated value. Default flag haircut is 0% (honest 2.0x variance policy).
  */
 export function createDemoThesis(
   projectKey: string = 'KAN',
   nowIso: string = new Date().toISOString(),
-  thesisId: string = 'thesis-apx-my-demo',
+  thesisId: string = 'deal-mhm-acq',
 ): DemoThesisSeed {
   const meta: ThesisMeta = {
     id: thesisId,
-    code: 'APX-MY',
-    title: 'Apex Photonics Malaysia (OSAT Long)',
-    sector: 'ASEAN Semiconductor Packaging & Test',
+    code: 'MHM-ACQ',
+    title: 'Meridian Healthcare Malaysia (Acquisition)',
+    sector: 'ASEAN Private Healthcare & Diagnostics',
+    dealDescription:
+      'Proposed USD strategic acquisition of a 7-hospital Klang Valley & Penang private healthcare network earning MYR patient and insurer revenue.',
     template: 'dcf_fx',
     projectKey,
     createdAt: nowIso,
@@ -95,7 +98,7 @@ export function createDemoThesis(
     updatedAt: nowIso,
     model: {
       type: 'dcf_fx',
-      currentPrice: 11.2,
+      currentPrice: 11.2, // Offer price per share ($1.23B equity offer)
       sharesOutstandingM: 110,
       netDebtM: 180,
       baseRevenueM: 420,
@@ -119,7 +122,7 @@ export function createDemoThesis(
         minValue: 3.6,
         maxValue: 5.5,
         tooltip:
-          'Malaysian Ringgit per 1 USD. Higher USD/MYR weakens local earnings translated into USD.',
+          'Malaysian Ringgit per 1 USD. Target hospitals bill in MYR, so a higher USD/MYR weakens cash flows translated into the USD acquirer reporting currency.',
         lastVerifiedAt: nowIso,
         ttlDays: 14,
         jiraBindings: [
@@ -130,7 +133,7 @@ export function createDemoThesis(
             diligenceState: 'verified',
             isCritical: true,
             varianceMultiplier: 1.0,
-            downsideHaircutPct: 30,
+            downsideHaircutPct: 0,
             updatedAt: nowIso,
           },
         ],
@@ -138,7 +141,7 @@ export function createDemoThesis(
       {
         id: 'node-wacc',
         key: 'wacc',
-        label: 'WACC (Discount Rate)',
+        label: 'Discount Rate (WACC)',
         kind: 'macro',
         unit: 'percent',
         baseValue: 0.098,
@@ -148,7 +151,7 @@ export function createDemoThesis(
         minValue: 0.06,
         maxValue: 0.18,
         tooltip:
-          'Weighted average cost of capital used to discount future free cash flows back to today.',
+          'Weighted average cost of capital reflecting Malaysia sovereign yields, acquisition debt cost, and healthcare equity risk premium.',
         lastVerifiedAt: nowIso,
         ttlDays: 30,
         jiraBindings: [],
@@ -156,7 +159,7 @@ export function createDemoThesis(
       {
         id: 'node-rev',
         key: 'rev_cagr',
-        label: '5Y Revenue CAGR',
+        label: '5Y Patient Revenue CAGR',
         kind: 'operating',
         unit: 'percent',
         baseValue: 0.145,
@@ -166,18 +169,18 @@ export function createDemoThesis(
         minValue: -0.1,
         maxValue: 0.35,
         tooltip:
-          'Compound annual revenue growth driven by AI optical transceiver packaging demand.',
+          'Compound annual MYR revenue growth driven by Klang Valley wing expansion and oncology/cardiac case mix.',
         lastVerifiedAt: nowIso,
         ttlDays: 30,
         jiraBindings: [
           {
             issueKey: `${projectKey}-3`,
-            summary: 'Validate Penang Fab Phase-2 Utilization Ramp',
+            summary: 'Validate Klang Valley Wing Bed Utilization Ramp',
             statusName: 'Done',
             diligenceState: 'verified',
             isCritical: false,
             varianceMultiplier: 1.0,
-            downsideHaircutPct: 25,
+            downsideHaircutPct: 0,
             updatedAt: nowIso,
           },
         ],
@@ -185,7 +188,7 @@ export function createDemoThesis(
       {
         id: 'node-margin',
         key: 'ebitda_margin',
-        label: 'EBITDA Margin',
+        label: 'Hospital EBITDA Margin',
         kind: 'operating',
         unit: 'percent',
         baseValue: 0.285,
@@ -195,18 +198,18 @@ export function createDemoThesis(
         minValue: 0.1,
         maxValue: 0.5,
         tooltip:
-          'Operating profitability before interest, tax, depreciation, and amortization.',
+          'Operating EBITDA margin across inpatient beds and outpatient diagnostics after specialist fee splits and medical supplies.',
         lastVerifiedAt: nowIso,
         ttlDays: 30,
         jiraBindings: [
           {
             issueKey: `${projectKey}-4`,
-            summary: 'Check Gold-Wire & Substrate Supplier Price Lock',
+            summary: 'Check Specialist Staffing & Medical Supply Cost Lock',
             statusName: 'Done',
             diligenceState: 'verified',
             isCritical: false,
             varianceMultiplier: 1.0,
-            downsideHaircutPct: 30,
+            downsideHaircutPct: 0,
             updatedAt: nowIso,
           },
         ],
@@ -214,7 +217,7 @@ export function createDemoThesis(
       {
         id: 'node-fcf',
         key: 'fcf_conversion',
-        label: 'FCF / EBITDA Conversion',
+        label: 'Cash Flow Conversion',
         kind: 'operating',
         unit: 'percent',
         baseValue: 0.62,
@@ -224,7 +227,7 @@ export function createDemoThesis(
         minValue: 0.25,
         maxValue: 0.9,
         tooltip:
-          'Share of EBITDA converted into free cash flow after maintenance capex and tax.',
+          'Share of EBITDA converted to unlevered free cash flow after maintenance imaging/equipment capex and corporate tax.',
         lastVerifiedAt: nowIso,
         ttlDays: 45,
         jiraBindings: [],
@@ -242,7 +245,7 @@ export function createDemoThesis(
         minValue: 0.005,
         maxValue: 0.05,
         tooltip:
-          'Long-run perpetual cash flow growth rate beyond the 5-year forecast window.',
+          'Long-run perpetual cash flow growth rate beyond the 5-year acquisition plan.',
         lastVerifiedAt: nowIso,
         ttlDays: 90,
         jiraBindings: [],
@@ -250,7 +253,7 @@ export function createDemoThesis(
       {
         id: 'node-cust',
         key: 'customer_retention',
-        label: 'Top-3 Customer Volume Factor',
+        label: 'Top-3 Insurer Panel Retention',
         kind: 'binary_catalyst',
         unit: 'ratio',
         baseValue: 1.0,
@@ -260,18 +263,18 @@ export function createDemoThesis(
         minValue: 0.65,
         maxValue: 1.15,
         tooltip:
-          'Volume multiplier capturing renewal risk across the top three US hyperscaler accounts.',
+          'Patient volume multiplier reflecting renewal of corporate TPA and top-3 Malaysian private insurer panels.',
         lastVerifiedAt: nowIso,
         ttlDays: 21,
         jiraBindings: [
           {
             issueKey: `${projectKey}-5`,
-            summary: 'Verify Top-3 Customer Supply Renewal Contracts',
+            summary: 'Verify Top-3 Insurer Panel Renewal Contracts',
             statusName: 'Done',
             diligenceState: 'verified',
             isCritical: true,
             varianceMultiplier: 1.0,
-            downsideHaircutPct: 45,
+            downsideHaircutPct: 0,
             updatedAt: nowIso,
           },
         ],
@@ -283,42 +286,42 @@ export function createDemoThesis(
         toKey: 'wacc',
         rho: 0.55,
         rationale:
-          'EM FX stress coincides with wider sovereign and corporate funding spreads.',
+          'When the ringgit weakens against USD, regional funding spreads and discount rates tend to rise.',
       },
       {
         fromKey: 'fx_rate',
         toKey: 'ebitda_margin',
         rho: -0.35,
         rationale:
-          'Weaker MYR lifts USD-denominated substrate and specialty chemical input costs.',
+          'A weaker ringgit raises the MYR cost of imported medical devices and consumables.',
       },
       {
         fromKey: 'rev_cagr',
         toKey: 'ebitda_margin',
         rho: 0.48,
         rationale:
-          'Higher fab line utilization spreads fixed depreciation and labor across more units.',
+          'Higher hospital bed occupancy spreads fixed clinical and facility overhead across more admissions.',
       },
       {
         fromKey: 'rev_cagr',
         toKey: 'customer_retention',
         rho: 0.52,
         rationale:
-          'Anchor hyperscaler renewals directly govern 5-year packaging volume growth.',
+          'Major corporate insurer panels directly govern inpatient referral volumes.',
       },
       {
         fromKey: 'wacc',
         toKey: 'term_growth',
         rho: -0.25,
         rationale:
-          'Persistently higher real interest rates restrain terminal economic expansion.',
+          'Persistently higher real borrowing rates restrain long-run capital expansion.',
       },
       {
         fromKey: 'ebitda_margin',
         toKey: 'fcf_conversion',
         rho: 0.35,
         rationale:
-          'Stronger operating margins improve net cash generation relative to fixed capex.',
+          'Stronger operating margins expand cash generation relative to fixed medical capex.',
       },
     ],
   };
@@ -327,8 +330,130 @@ export function createDemoThesis(
 }
 
 /**
+ * Generates a complete 3-deal Corporate Development portfolio in all 3 gate states
+ * (Clears hurdle, At risk, Blocked) on the same acquisition DCF+FX model so judges
+ * see an active portfolio immediately on first load.
+ */
+export function createPortfolioDemoDeals(
+  projectKey: string = 'KAN',
+  nowIso: string = new Date().toISOString(),
+): DemoThesisSeed[] {
+  // 1. Flagship deal: Clears hurdle (CLEARED)
+  const clearedDeal = createDemoThesis(projectKey, nowIso, 'deal-mhm-acq');
+
+  // 2. Companion deal: At risk (DRIFT — tighter offer margin + in-progress diligence)
+  const driftBase = createDemoThesis(projectKey, nowIso, 'deal-hcl-acq');
+  driftBase.meta = {
+    ...driftBase.meta,
+    id: 'deal-hcl-acq',
+    code: 'HCL-ACQ',
+    title: 'Harborline Cold Logistics MY (Acquisition)',
+    sector: 'ASEAN Cold-Chain & Port Logistics',
+    dealDescription:
+      'Proposed acquisition of a Port Klang temperature-controlled warehouse operator billing domestic MYR storage leases.',
+    isDemo: true,
+  };
+  driftBase.graph = {
+    ...driftBase.graph,
+    thesisId: 'deal-hcl-acq',
+    model: {
+      ...driftBase.graph.model,
+      currentPrice: 11.55, // Tighter offer price -> ~69% chance of clearing (+15% hurdle) & CVaR above -22% => At risk
+    },
+    nodes: driftBase.graph.nodes.map((node) => {
+      if (node.key === 'rev_cagr') {
+        return {
+          ...node,
+          label: '5Y Storage Revenue CAGR',
+          baseValue: 0.143,
+          stdDev: 0.019,
+          jiraBindings: [
+            {
+              issueKey: `${projectKey}-102`,
+              summary: 'Confirm Port Klang Phase-2 Cold Room Lease Commitments',
+              statusName: 'In Progress',
+              diligenceState: 'in_progress',
+              isCritical: false,
+              varianceMultiplier: 1.25,
+              downsideHaircutPct: 0,
+              updatedAt: nowIso,
+            },
+          ],
+        };
+      }
+      if (node.key === 'ebitda_margin') {
+        return {
+          ...node,
+          label: 'Cold-Chain EBITDA Margin',
+          jiraBindings: [],
+        };
+      }
+      if (node.key === 'fx_rate' || node.key === 'customer_retention') {
+        return { ...node, jiraBindings: [] };
+      }
+      return node;
+    }),
+  };
+
+  // 3. Companion deal: Blocked (BLOCKED — lower hurdle chance + flagged critical compliance check)
+  const blockedBase = createDemoThesis(projectKey, nowIso, 'deal-sda-acq');
+  blockedBase.meta = {
+    ...blockedBase.meta,
+    id: 'deal-sda-acq',
+    code: 'SDA-ACQ',
+    title: 'Surya Diagnostics ASEAN (Acquisition)',
+    sector: 'Regional Clinical Diagnostics',
+    dealDescription:
+      'Proposed bolt-on acquisition of a Malaysian pathology and outpatient imaging chain facing accreditation and margin pressure.',
+    isDemo: true,
+  };
+  blockedBase.graph = {
+    ...blockedBase.graph,
+    thesisId: 'deal-sda-acq',
+    model: {
+      ...blockedBase.graph.model,
+      currentPrice: 13.0, // Rich offer price -> pushes P(Hurdle) below 60%
+    },
+    nodes: blockedBase.graph.nodes.map((node) => {
+      if (node.key === 'ebitda_margin') {
+        return {
+          ...node,
+          label: 'Lab EBITDA Margin',
+          baseValue: 0.255,
+          jiraBindings: [],
+        };
+      }
+      if (node.key === 'customer_retention') {
+        return {
+          ...node,
+          label: 'MOH Accreditation & Panel Volume',
+          jiraBindings: [
+            {
+              issueKey: `${projectKey}-103`,
+              summary: 'Verify MOH Clinical Lab Accreditation Renewal',
+              statusName: 'Blocked',
+              diligenceState: 'flagged',
+              isCritical: true,
+              varianceMultiplier: 2.0,
+              downsideHaircutPct: 0,
+              updatedAt: nowIso,
+            },
+          ],
+        };
+      }
+      if (node.key === 'fx_rate' || node.key === 'rev_cagr') {
+        return { ...node, jiraBindings: [] };
+      }
+      return node;
+    }),
+  };
+
+  return [clearedDeal, driftBase, blockedBase];
+}
+
+/**
  * Generates starter thesis templates for M&A / PE (ev_ebitda_fx) and
- * Credit Risk (credit_coverage) alongside the flagship Equity DCF.
+ * Credit Risk (credit_coverage) alongside the flagship Acquisition DCF.
  */
 export function createTemplateThesis(
   template: ValuationModelType,
@@ -337,16 +462,16 @@ export function createTemplateThesis(
   thesisId?: string,
 ): DemoThesisSeed {
   if (template === 'dcf_fx') {
-    return createDemoThesis(projectKey, nowIso, thesisId ?? 'thesis-dcf-new');
+    return createDemoThesis(projectKey, nowIso, thesisId ?? 'deal-dcf-new');
   }
 
   if (template === 'ev_ebitda_fx') {
-    const id = thesisId ?? 'thesis-lbo-new';
+    const id = thesisId ?? 'deal-lbo-new';
     return {
       meta: {
         id,
         code: 'NORD-MA',
-        title: 'Nordic ColdChain Logistics (PE Buyout)',
+        title: 'Nordic ColdChain Logistics (Acquisition)',
         sector: 'Industrial Infrastructure & M&A',
         template: 'ev_ebitda_fx',
         projectKey,
@@ -456,15 +581,15 @@ export function createTemplateThesis(
             fromKey: 'ebitda_margin',
             toKey: 'exit_multiple',
             rho: 0.35,
-            rationale: 'Higher-margin assets attract stronger sponsor bids.',
+            rationale: 'Higher-margin assets attract stronger strategic bids.',
           },
         ],
       },
     };
   }
 
-  // credit_coverage template
-  const id = thesisId ?? 'thesis-credit-new';
+  // credit_coverage template (kept in engine for completeness & unit tests)
+  const id = thesisId ?? 'deal-credit-new';
   return {
     meta: {
       id,
@@ -488,7 +613,7 @@ export function createTemplateThesis(
       updatedAt: nowIso,
       model: {
         type: 'credit_coverage',
-        currentPrice: 3.0, // Covenant minimum 3.0x interest coverage
+        currentPrice: 3.0,
         sharesOutstandingM: 1,
         netDebtM: 250,
         baseRevenueM: 310,

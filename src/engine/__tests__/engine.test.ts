@@ -3,6 +3,7 @@ import {
   buildCorrelationMatrix,
   choleskyDecompose,
   createDemoThesis,
+  createPortfolioDemoDeals,
   createTemplateThesis,
   DEFAULT_DEGREES_OF_FREEDOM,
   DEFAULT_SIMULATION_SEED,
@@ -153,7 +154,7 @@ describe('Chapter 2: Hurdle Core Quant Engine', () => {
     expect(shareSum).toBeLessThan(100.5);
 
     // Higher WACC lowers target price and hurdle probability
-    const waccPreset = MACRO_SHOCK_PRESETS.find((p) => p.id === 'fed_wacc_100bps')!;
+    const waccPreset = MACRO_SHOCK_PRESETS.find((p) => p.id === 'global_rates_100bps')!;
     const waccShocked = runSimulation(
       meta,
       graph,
@@ -242,7 +243,8 @@ describe('Chapter 2: Hurdle Core Quant Engine', () => {
     const custDriver = flaggedRun.drivers.find((d) => d.key === 'customer_retention')!;
     expect(custDriver.varianceMultiplier).toBe(2.0);
     expect(custDriver.effectiveStdDev).toBeCloseTo(custNode.stdDev * 2.0, 6);
-    expect(custDriver.shockedValue).toBeLessThan(custNode.baseValue);
+    // Default flag haircut is 0% (honest variance widening policy, no arbitrary triple-counting)
+    expect(custDriver.shockedValue).toBeCloseTo(custNode.baseValue, 6);
     expect(flaggedRun.cvar5UpsidePct).toBeLessThan(baseline.cvar5UpsidePct);
     expect(flaggedRun.gateStatus).toBe('BLOCKED');
     expect(flaggedRun.openBlockerCount).toBe(1);
@@ -303,7 +305,49 @@ describe('Chapter 2: Hurdle Core Quant Engine', () => {
     }
   });
 
-  it('completes 5,000 correlated Student-t trials well under 100ms', () => {
+  it('computes CRN breakevens, fat-tail gap vs naive normal, and 3-state acquisition portfolio', () => {
+    const portfolio = createPortfolioDemoDeals('KAN', FIXED_NOW_ISO);
+    expect(portfolio).toHaveLength(3);
+
+    const results = portfolio.map((deal) =>
+      runSimulation(
+        deal.meta,
+        deal.graph,
+        {
+          trials: DEFAULT_SIMULATION_TRIALS,
+          degreesOfFreedom: DEFAULT_DEGREES_OF_FREEDOM,
+          seed: DEFAULT_SIMULATION_SEED,
+          triggerSource: 'demo_seed',
+        },
+        FIXED_NOW_MS,
+      ),
+    );
+
+    expect(results[0].gateStatus).toBe('CLEARED');
+    expect(results[1].gateStatus).toBe('DRIFT');
+    expect(results[2].gateStatus).toBe('BLOCKED');
+
+    // Flagship MHM-ACQ: verify FX breakeven sits above 4.42 and Student-t tail is worse than naive normal
+    const flagship = results[0];
+    expect(flagship.verdictSentence).toContain('scenarios beat the +15%');
+    expect(flagship.naiveNormalCvar5UpsidePct).toBeDefined();
+    expect(flagship.cvar5UpsidePct).toBeLessThan(
+      flagship.naiveNormalCvar5UpsidePct!,
+    );
+
+    const fxBreak = flagship.breakevens?.find((b) => b.nodeKey === 'fx_rate');
+    expect(fxBreak).toBeDefined();
+    expect(fxBreak!.direction).toBe('above');
+    expect(fxBreak!.breakevenValue!).toBeGreaterThan(4.42);
+    expect(fxBreak!.plainSentence).toContain('rises above');
+
+    // Blocked deal SDA-ACQ: breakeven flips into recovery mode ("Needs ... to clear")
+    const blockedBreak = results[2].breakevens?.find((b) => b.nodeKey === 'ebitda_margin');
+    expect(blockedBreak).toBeDefined();
+    expect(blockedBreak!.failureMode).toBe('needs_recovery');
+  });
+
+  it('completes 5,000 correlated Student-t trials plus breakevens under 250ms', () => {
     const { meta, graph } = createDemoThesis('KAN', FIXED_NOW_ISO);
     const params = {
       trials: 5000,
@@ -316,6 +360,6 @@ describe('Chapter 2: Hurdle Core Quant Engine', () => {
     runSimulation(meta, graph, params, FIXED_NOW_MS);
 
     const bench = runSimulation(meta, graph, params, FIXED_NOW_MS);
-    expect(bench.durationMs).toBeLessThan(100);
+    expect(bench.durationMs).toBeLessThan(250);
   });
 });

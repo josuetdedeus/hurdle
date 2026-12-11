@@ -6,7 +6,9 @@ import type {
   ThesisMeta,
   TornadoSensitivity,
 } from '../shared/types';
+import { computeBreakevens } from './breakeven';
 import { clampNodeValue, resolveDrivers } from './drivers';
+import { buildPlainVerdictSentence, computeNaiveNormalCvar5 } from './explain';
 import { evaluateGate } from './gate';
 import {
   buildCorrelationMatrix,
@@ -257,6 +259,33 @@ export function runSimulation(
     drivers: resolvedDrivers,
   });
 
+  const naiveNormalCvar5UpsidePct = computeNaiveNormalCvar5(
+    graph,
+    resolvedDrivers,
+    seed,
+    Math.min(trials, 2000),
+  );
+
+  const breakevens = computeBreakevens({
+    meta,
+    graph,
+    resolvedDrivers,
+    tornado,
+    nodeSamples,
+    currentPHurdle: pHurdleMet,
+    currentCvar5: cvar5UpsidePct,
+  });
+
+  const verdictSentence = buildPlainVerdictSentence({
+    meta,
+    gateStatus: gate.gateStatus,
+    pHurdleMet,
+    cvar5UpsidePct,
+    gateProofs: gate.gateProofs,
+    openBlockerCount: gate.openBlockerCount,
+    staleNodeCount: gate.staleNodeCount,
+  });
+
   const durationMs = round2(performance.now() - startTime);
 
   return {
@@ -280,10 +309,13 @@ export function runSimulation(
     p90UpsidePct,
     pHurdleMet,
     cvar5UpsidePct,
+    naiveNormalCvar5UpsidePct,
     gateStatus: gate.gateStatus,
+    verdictSentence,
     gateProofs: gate.gateProofs,
     histogram,
     tornado,
+    breakevens,
     drivers: resolvedDrivers.map((d) => d.snapshot),
     openBlockerCount: gate.openBlockerCount,
     staleNodeCount: gate.staleNodeCount,

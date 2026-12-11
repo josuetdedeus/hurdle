@@ -21,6 +21,7 @@ import {
   resetDemoWorkspace,
   seedDemoWorkspace,
   STORAGE_KEYS,
+  validateDealApprovalTransition,
   verifyAuditChain,
   type ProductRequestClient,
 } from '../index';
@@ -56,10 +57,12 @@ interface MockSiteState {
   projects: Array<{ id: string; key: string; name: string }>;
   issues: Map<string, Record<string, unknown>>;
   comments: Array<{ issueKey: string; body: unknown }>;
+  properties: Map<string, unknown>;
   pages: Map<
     string,
     { id: string; title: string; spaceId: string; version: number; value: string }
   >;
+  footerComments: Array<{ pageId: string; value: string }>;
   confluenceEnabled: boolean;
   createmetaBroken?: boolean;
   nextIssueSeq: number;
@@ -76,7 +79,9 @@ function createMockSiteClient(opts: {
     projects: [{ id: '10001', key: projectKey, name: 'Institutional Finance' }],
     issues: new Map(),
     comments: [],
+    properties: new Map(),
     pages: new Map(),
+    footerComments: [],
     confluenceEnabled: opts.confluenceEnabled ?? true,
     createmetaBroken: opts.createmetaBroken ?? false,
     nextIssueSeq: 1,
@@ -166,6 +171,16 @@ function createMockSiteClient(opts: {
         }
       }
 
+      const propMatch = path.match(
+        /^\/rest\/api\/3\/issue\/([^/]+)\/properties\/([^/]+)$/,
+      );
+      if (propMatch && method === 'PUT') {
+        const issueKey = decodeURIComponent(propMatch[1]);
+        const propKey = decodeURIComponent(propMatch[2]);
+        state.properties.set(`${issueKey}:${propKey}`, JSON.parse(String(init?.body ?? '{}')));
+        return mockResponse({}, 200);
+      }
+
       const commentMatch = path.match(
         /^\/rest\/api\/3\/issue\/([^/]+)\/comment$/,
       );
@@ -211,6 +226,15 @@ function createMockSiteClient(opts: {
             { id: 'sp-1', key: 'IC', name: 'Investment Committee', type: 'global' },
           ],
         });
+      }
+
+      if (path === '/wiki/api/v2/footer-comments' && method === 'POST') {
+        const parsed = JSON.parse(String(init?.body ?? '{}')) as {
+          pageId: string;
+          body: { value: string };
+        };
+        state.footerComments.push({ pageId: parsed.pageId, value: parsed.body.value });
+        return mockResponse({ id: `fc-${state.footerComments.length}` }, 201);
       }
 
       if (path === '/wiki/api/v2/pages' && method === 'POST') {
@@ -480,11 +504,14 @@ describe('Chapter 3: Atlassian Backbone Verification Suite', () => {
           <tr><td><p><strong>USD/MYR Exchange Rate</strong></p></td><td>4.75&nbsp;</td><td>5.10</td><td>4.35</td><td>FIN-12</td></tr>
           <tr><td><p>Discount Rate (WACC)</p></td><td>10.5%</td><td>12.0%</td><td>9.0%</td><td></td></tr>
           <tr><td><p>EBITDA Margin</p></td><td>26.0%</td><td>21.0%</td><td>30.0%</td><td>FIN-14, FIN-15</td></tr>
+          <tr><td><p>Tariff Impact</p></td><td>3.0%</td><td>6.0%</td><td>0.0%</td><td></td></tr>
         </tbody>
       </table>
     `;
     const freeParsed = parseConfluenceAssumptionTable(freeformXhtml);
     expect(freeParsed.rows).toHaveLength(3);
+    expect(freeParsed.unmappedRows).toEqual(['Tariff Impact']);
+    expect(freeParsed.warnings.some((w) => w.includes('Tariff Impact'))).toBe(true);
     expect(freeParsed.rows[0].key).toBe('fx_rate');
     expect(freeParsed.rows[0].baseValue).toBeCloseTo(4.75, 4);
     expect(freeParsed.rows[0].stdDev).toBeGreaterThan(0.15);
@@ -506,17 +533,41 @@ describe('Chapter 3: Atlassian Backbone Verification Suite', () => {
       nowMs: () => FIXED_NOW,
     });
 
-    // 1. Dynamic 1-click Demo Seed (zero hardcoded project key)
+    // 1. Dynamic 1-click 3-deal Portfolio Demo Seed (Clears hurdle, At risk, Blocked)
     const seeded = await seedDemoWorkspace(
       {},
       'judge-user',
       { store, client, nowMs: () => FIXED_NOW },
     );
     expect(seeded.ok).toBe(true);
-    expect(seeded.createdIssueKeys).toHaveLength(5); // 1 IC + 4 diligence
+    expect(seeded.createdIssueKeys).toHaveLength(9); // MHM (1+4) + HCL (1+1) + SDA (1+1)
     expect(seeded.icIssueKey).toBe('FIN-1');
     expect(seeded.confluencePageId).toBeDefined();
     expect(seeded.bundle.latest.gateStatus).toBe('CLEARED');
+
+    // Verify all 3 portfolio states and indexed Jira entity properties for JQL
+    const portfolio = await orchestrator.listThesisSummaries();
+    expect(portfolio).toHaveLength(3);
+    expect(portfolio.map((p) => p.gateStatus).sort()).toEqual([
+      'BLOCKED',
+      'CLEARED',
+      'DRIFT',
+    ]);
+    expect(state.properties.get('FIN-1:hurdle-gate')).toMatchObject({
+      gate: 'Clears hurdle',
+    });
+
+    // Workflow validator allows CLEARED deal, allows non-deal ticket, and blocks BLOCKED deal
+    const allowCleared = await validateDealApprovalTransition(
+      { issue: { key: 'FIN-1' } },
+      orchestrator,
+    );
+    expect(allowCleared.result).toBe(true);
+    const allowOther = await validateDealApprovalTransition(
+      { issue: { key: 'UNRELATED-99' } },
+      orchestrator,
+    );
+    expect(allowOther.result).toBe(true);
 
     // Confirm audit trail starts valid at sequence #1
     const audit1 = await orchestrator.verifyAuditTrail(seeded.bundle.meta.id);
@@ -530,7 +581,8 @@ describe('Chapter 3: Atlassian Backbone Verification Suite', () => {
     expect(preview.pHurdleMet).toBeLessThan(seeded.bundle.latest.pHurdleMet);
     expect((await store.getAuditTrail(seeded.bundle.meta.id)).length).toBe(1);
 
-    // 3. Judge flags critical Customer Retention ticket (FIN-5) with native Jira Flag
+    // 3. Judge flags critical Insurer Panel ticket (FIN-5) with native Jira Flag
+    const pageVersionBefore = state.pages.get(seeded.confluencePageId!)!.version;
     const custIssue = state.issues.get('FIN-5')!;
     (custIssue.fields as Record<string, unknown>).customfield_10021 = [
       { value: 'Impediment' },
@@ -546,23 +598,55 @@ describe('Chapter 3: Atlassian Backbone Verification Suite', () => {
     expect(triggerOutcome.prevGateStatus).toBe('CLEARED');
     expect(triggerOutcome.nextGateStatus).toBe('BLOCKED');
     expect(triggerOutcome.commentPosted).toBe(true);
-    expect(triggerOutcome.confluenceSynced).toBe(true);
+    expect(triggerOutcome.confluenceCommentPosted).toBe(true);
+    // Confluence memo body was NOT overwritten; gate note posted as footer comment instead
+    expect(state.pages.get(seeded.confluencePageId!)!.version).toBe(pageVersionBefore);
+    expect(state.footerComments).toHaveLength(1);
 
-    // Verify executive ADF comment posted on IC ticket FIN-1
-    expect(state.comments.length).toBe(1);
+    // Workflow validator now physically blocks moving FIN-1 to Approved/Done
+    const blockedTransition = await validateDealApprovalTransition(
+      { issue: { key: 'FIN-1' } },
+      orchestrator,
+    );
+    expect(blockedTransition.result).toBe(false);
+    expect(blockedTransition.errorMessage).toContain('Hurdle blocked this approval');
+
+    // Committee override allows exact snapshot, then auto-invalidates on next change
+    await orchestrator.recordCommitteeOverride(
+      seeded.bundle.meta.id,
+      'IC voted to proceed pending final insurer addendum',
+      'md-chair',
+    );
+    const overrideAllowed = await validateDealApprovalTransition(
+      { issue: { key: 'FIN-1' } },
+      orchestrator,
+    );
+    expect(overrideAllowed.result).toBe(true);
+    const hb = await store.getValidatorHeartbeat();
+    expect(hb?.lastResult).toBe('override_allowed');
+
+    // Review diff shows exact changes since baseline review snapshot #1
+    const diff = await orchestrator.getChangesSinceLastReview(seeded.bundle.meta.id);
+    expect(diff).not.toBeNull();
+    expect(diff!.jiraChanges.some((j) => j.issueKey === 'FIN-5' && j.after === 'flagged')).toBe(
+      true,
+    );
+
+    // Verify executive ADF comment posted on IC ticket FIN-1 (trigger + override)
+    expect(state.comments.length).toBe(2);
     expect(state.comments[0].issueKey).toBe('FIN-1');
 
-    // Verify SHA-256 chain now has 2 verified linked snapshots
+    // Verify SHA-256 chain now has 3 verified linked snapshots
     const audit2 = await orchestrator.verifyAuditTrail(seeded.bundle.meta.id);
     expect(audit2.valid).toBe(true);
-    expect(audit2.checkedCount).toBe(2);
+    expect(audit2.checkedCount).toBe(3);
 
     // 4. Loop prevention: duplicate unchanged event, IC ticket self-update, and unrelated issue
     const dupOutcome = await orchestrator.handleJiraIssueUpdatedEvent({
       issue: { key: 'FIN-5' },
     });
     expect(dupOutcome.changed).toBe(false);
-    expect(state.comments.length).toBe(1); // No duplicate spam
+    expect(state.comments.length).toBe(2);
 
     const selfOutcome = await orchestrator.handleJiraIssueUpdatedEvent({
       issue: { key: 'FIN-1' },
@@ -589,16 +673,16 @@ describe('Chapter 3: Atlassian Backbone Verification Suite', () => {
     expect(updatedFx?.baseValue).toBeCloseTo(4.88, 3);
     expect(
       (await orchestrator.verifyAuditTrail(seeded.bundle.meta.id)).checkedCount,
-    ).toBe(3);
+    ).toBe(4);
 
-    // 6. Clean Reset Demo deletes KVS partitions + all seeded Jira issues + Confluence page
+    // 6. Clean Reset Demo deletes KVS partitions + all 9 seeded Jira issues + Confluence page
     const reset = await resetDemoWorkspace(
       { deleteAtlassianArtifacts: true },
       { store, client },
     );
     expect(reset.ok).toBe(true);
-    expect(reset.removedThesisIds).toContain(seeded.bundle.meta.id);
-    expect(reset.deletedIssueKeys).toHaveLength(5);
+    expect(reset.removedThesisIds).toHaveLength(3);
+    expect(reset.deletedIssueKeys).toHaveLength(9);
     expect(reset.deletedPageIds).toHaveLength(1);
     expect(state.issues.size).toBe(0);
     expect(state.pages.size).toBe(0);

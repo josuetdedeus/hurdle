@@ -85,11 +85,43 @@ export interface GateRuleProof {
   linkedIssueKeys?: string[];
 }
 
+export interface CommitteeOverride {
+  snapshotSequence: number;
+  snapshotHash: string;
+  reason: string;
+  actor: string;
+  recordedAt: string;
+}
+
+export interface ValidatorHeartbeat {
+  lastCheckedAt: string;
+  lastIssueKey: string;
+  lastResult: 'allowed' | 'blocked' | 'override_allowed' | 'passthrough';
+  lastMessage: string;
+  totalChecks: number;
+}
+
+export interface BreakevenDriver {
+  nodeKey: string;
+  label: string;
+  unit: AssumptionUnit;
+  currentValue: number;
+  breakevenValue: number | null;
+  direction: 'above' | 'below' | 'none';
+  headroomPct: number | null;
+  failureMode: 'hurdle_prob' | 'cvar5' | 'needs_recovery' | 'resilient';
+  plainSentence: string;
+  varianceSharePct: number;
+  rankCorrelation: number;
+  deltaPerUnitText: string;
+}
+
 export interface ThesisMeta {
   id: string;
   code: string;
   title: string;
   sector: string;
+  dealDescription?: string;
   template: ValuationModelType;
   projectKey: string;
   icIssueKey?: string;
@@ -99,6 +131,8 @@ export interface ThesisMeta {
   updatedAt: string;
   thresholds: GateThresholds;
   isDemo?: boolean;
+  activeOverride?: CommitteeOverride;
+  lastReviewSequence?: number;
 }
 
 export interface ThesisGraph {
@@ -177,10 +211,13 @@ export interface SimulationResult {
   p90UpsidePct: number;
   pHurdleMet: number;
   cvar5UpsidePct: number;
+  naiveNormalCvar5UpsidePct?: number;
   gateStatus: GateStatus;
+  verdictSentence?: string;
   gateProofs: GateRuleProof[];
   histogram: HistogramBin[];
   tornado: TornadoSensitivity[];
+  breakevens?: BreakevenDriver[];
   drivers: DriverSnapshot[];
   openBlockerCount: number;
   staleNodeCount: number;
@@ -203,6 +240,33 @@ export interface AuditSnapshot {
   cvar5UpsidePct: number;
   baseUpsidePct: number;
   appliedShocks: ShockDelta[];
+  isCommitteeReview?: boolean;
+  reviewLabel?: string;
+  driverValues?: Record<string, number>;
+  jiraStates?: Record<string, JiraDiligenceState>;
+  openBlockerKeys?: string[];
+}
+
+export interface SnapshotDiffResult {
+  fromSnapshot: AuditSnapshot;
+  toSnapshot: AuditSnapshot;
+  pHurdleDeltaPp: number;
+  cvar5DeltaPp: number;
+  baseUpsideDeltaPct: number;
+  gateTransition: string;
+  driverChanges: Array<{
+    key: string;
+    label: string;
+    unit: AssumptionUnit;
+    before: number;
+    after: number;
+  }>;
+  jiraChanges: Array<{
+    issueKey: string;
+    before?: JiraDiligenceState;
+    after?: JiraDiligenceState;
+  }>;
+  plainSummary: string;
 }
 
 export interface SiteCapabilities {
@@ -255,6 +319,8 @@ export interface ThesisSummaryItem {
   confluencePageId?: string;
   confluenceSpaceKey?: string;
   gateStatus: GateStatus;
+  verdictSentence?: string;
+  primaryBlocker?: string;
   pHurdleMet: number;
   cvar5UpsidePct: number;
   baseUpsidePct: number;
@@ -262,6 +328,7 @@ export interface ThesisSummaryItem {
   staleNodeCount: number;
   updatedAt: string;
   isDemo?: boolean;
+  hasActiveOverride?: boolean;
 }
 
 export interface AuditVerificationResult {
@@ -280,6 +347,7 @@ export interface SiteBootstrapResponse {
   confluenceSpaces: ConfluenceSpaceInfo[];
   theses: ThesisSummaryItem[];
   activeThesisId: string | null;
+  validatorHeartbeat?: ValidatorHeartbeat | null;
 }
 
 export interface UpdateNodeInput {

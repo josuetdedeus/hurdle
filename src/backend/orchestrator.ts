@@ -3,17 +3,20 @@ import {
   DEFAULT_DEGREES_OF_FREEDOM,
   DEFAULT_SIMULATION_SEED,
   DEFAULT_SIMULATION_TRIALS,
+  diffAuditSnapshots,
   DILIGENCE_MULTIPLIERS,
   runSimulation,
 } from '../engine/index';
 import type {
   AuditVerificationResult,
+  CommitteeOverride,
   ConfluenceSyncResult,
   CreateDiligenceTaskInput,
   GateStatus,
   JiraBinding,
   ShockDelta,
   SimulationResult,
+  SnapshotDiffResult,
   ThesisBundle,
   ThesisGraph,
   ThesisMeta,
@@ -25,8 +28,10 @@ import type {
 import { createAuditSnapshot, verifyAuditChain } from './audit';
 import {
   buildConfluenceMemoXhtml,
+  buildGateFooterCommentHtml,
   getConfluencePage,
   parseConfluenceAssumptionTable,
+  postConfluenceFooterComment,
   updateConfluencePage,
 } from './confluence';
 import {
@@ -39,6 +44,7 @@ import {
   getJiraIssue,
   mergeClassifiedIntoBinding,
   postJiraComment,
+  setJiraIssueGateProperty,
   type JiraIssueResponse,
   type ProductRequestClient,
 } from './jira';
@@ -71,7 +77,8 @@ export interface JiraTriggerHandleResult {
   prevGateStatus?: GateStatus;
   nextGateStatus?: GateStatus;
   commentPosted?: boolean;
-  confluenceSynced?: boolean;
+  confluenceCommentPosted?: boolean;
+  reviewTagged?: boolean;
   reason?: string;
 }
 
@@ -83,7 +90,31 @@ export interface ShockCommitOptions {
   degreesOfFreedom?: number;
   seed?: number;
   postJiraComment?: boolean;
-  syncConfluence?: boolean;
+  postConfluenceComment?: boolean;
+}
+
+function gateLabelWords(status: GateStatus): 'Clears hurdle' | 'At risk' | 'Blocked' {
+  if (status === 'CLEARED') return 'Clears hurdle';
+  if (status === 'DRIFT') return 'At risk';
+  return 'Blocked';
+}
+
+function extractPrimaryBlocker(result: SimulationResult): string {
+  if (result.gateStatus === 'CLEARED') {
+    return 'None';
+  }
+  const failRule = result.gateProofs.find((p) => p.status === 'fail');
+  if (failRule) {
+    if (failRule.id === 'rule_critical_jira' && failRule.linkedIssueKeys?.length) {
+      return `Flagged check: ${failRule.linkedIssueKeys.join(', ')}`;
+    }
+    return `${failRule.label}: ${failRule.actualText}`;
+  }
+  const warnRule = result.gateProofs.find((p) => p.status === 'warn');
+  if (warnRule) {
+    return `${warnRule.label}: ${warnRule.actualText}`;
+  }
+  return result.verdictSentence ?? 'Review required';
 }
 
 export class HurdleOrchestrator {
@@ -101,17 +132,24 @@ export class HurdleOrchestrator {
     const ids = await this.store.listThesisIds();
     const pairs = await Promise.all(
       ids.map(async (id) => {
-        const [meta, latest] = await Promise.all([
+        const [meta, latest, trail] = await Promise.all([
           this.store.getMeta(id),
           this.store.getLatestResult(id),
+          this.store.getAuditTrail(id),
         ]);
-        return { meta, latest };
+        return { meta, latest, trail };
       }),
     );
 
     const summaries: ThesisSummaryItem[] = [];
-    for (const { meta, latest } of pairs) {
+    for (const { meta, latest, trail } of pairs) {
       if (!meta || !latest) continue;
+      const head = trail[trail.length - 1];
+      const hasActiveOverride = Boolean(
+        meta.activeOverride &&
+          head &&
+          meta.activeOverride.snapshotHash === head.hash,
+      );
       summaries.push({
         id: meta.id,
         code: meta.code,
@@ -123,6 +161,8 @@ export class HurdleOrchestrator {
         confluencePageId: meta.confluencePageId,
         confluenceSpaceKey: meta.confluenceSpaceKey,
         gateStatus: latest.gateStatus,
+        verdictSentence: latest.verdictSentence,
+        primaryBlocker: extractPrimaryBlocker(latest),
         pHurdleMet: latest.pHurdleMet,
         cvar5UpsidePct: latest.cvar5UpsidePct,
         baseUpsidePct: latest.baseUpsidePct,
@@ -130,10 +170,16 @@ export class HurdleOrchestrator {
         staleNodeCount: latest.staleNodeCount,
         updatedAt: meta.updatedAt,
         isDemo: meta.isDemo,
+        hasActiveOverride,
       });
     }
 
-    summaries.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    // Order flagship MHM-ACQ first, then by updatedAt desc
+    summaries.sort((a, b) => {
+      if (a.code === 'MHM-ACQ') return -1;
+      if (b.code === 'MHM-ACQ') return 1;
+      return b.updatedAt.localeCompare(a.updatedAt);
+    });
     return summaries;
   }
 
@@ -189,6 +235,180 @@ export class HurdleOrchestrator {
     return verifyAuditChain(log.snapshots, log.anchorPrevHash);
   }
 
+  async getChangesSinceLastReview(
+    thesisId: string,
+  ): Promise<SnapshotDiffResult | null> {
+    const [graph, trail] = await Promise.all([
+      this.store.getGraph(thesisId),
+      this.store.getAuditTrail(thesisId),
+    ]);
+    if (!graph || trail.length === 0) return null;
+
+    const latest = trail[trail.length - 1];
+    // Anchor on the latest committee review snapshot prior to head (or latest review if it is head, else snapshot #1)
+    let anchor = trail[0];
+    for (let i = trail.length - 2; i >= 0; i--) {
+      if (trail[i].isCommitteeReview) {
+        anchor = trail[i];
+        break;
+      }
+    }
+    return diffAuditSnapshots(anchor, latest, graph);
+  }
+
+  async markCommitteeReview(
+    thesisId: string,
+    reviewLabel?: string,
+    actor: string = 'committee',
+  ): Promise<ThesisBundle> {
+    const [meta, graph, latest, previousTrail] = await Promise.all([
+      this.store.getMeta(thesisId),
+      this.store.getGraph(thesisId),
+      this.store.getLatestResult(thesisId),
+      this.store.getAuditTrail(thesisId),
+    ]);
+    if (!meta || !graph || !latest) {
+      throw new Error(`Deal "${thesisId}" not found.`);
+    }
+
+    const now = this.nowMs();
+    const nowIso = new Date(now).toISOString();
+    const previousSnapshot = previousTrail[previousTrail.length - 1];
+    const reviewCount =
+      previousTrail.filter((s) => s.isCommitteeReview).length + 1;
+    const label = reviewLabel?.trim() || `Committee Review #${reviewCount}`;
+
+    const snap = createAuditSnapshot({
+      thesisId,
+      result: latest,
+      graph,
+      previousSnapshot,
+      triggerSource: 'manual',
+      actor,
+      summary: `Marked ${label} baseline (${gateLabelWords(latest.gateStatus)}, ${(latest.pHurdleMet * 100).toFixed(0)}% chance of clearing)`,
+      timestamp: nowIso,
+      isCommitteeReview: true,
+      reviewLabel: label,
+    });
+
+    const nextMeta: ThesisMeta = {
+      ...meta,
+      lastReviewSequence: snap.sequence,
+      updatedAt: nowIso,
+    };
+
+    return this.store.saveBundle(nextMeta, graph, latest, snap);
+  }
+
+  async recordCommitteeOverride(
+    thesisId: string,
+    reason: string,
+    actor: string = 'committee',
+  ): Promise<ThesisBundle> {
+    const trimmed = reason.trim();
+    if (trimmed.length < 5) {
+      throw new Error(
+        'A written justification (at least 5 characters) is required to record a committee override.',
+      );
+    }
+
+    const [meta, graph, latest, previousTrail] = await Promise.all([
+      this.store.getMeta(thesisId),
+      this.store.getGraph(thesisId),
+      this.store.getLatestResult(thesisId),
+      this.store.getAuditTrail(thesisId),
+    ]);
+    if (!meta || !graph || !latest) {
+      throw new Error(`Deal "${thesisId}" not found.`);
+    }
+
+    const now = this.nowMs();
+    const nowIso = new Date(now).toISOString();
+    const previousSnapshot = previousTrail[previousTrail.length - 1];
+
+    const overrideSnap = createAuditSnapshot({
+      thesisId,
+      result: latest,
+      graph,
+      previousSnapshot,
+      triggerSource: 'manual',
+      actor,
+      summary: `Committee override recorded: "${trimmed}"`,
+      timestamp: nowIso,
+    });
+
+    const activeOverride: CommitteeOverride = {
+      snapshotSequence: overrideSnap.sequence,
+      snapshotHash: overrideSnap.hash,
+      reason: trimmed,
+      actor,
+      recordedAt: nowIso,
+    };
+
+    const nextMeta: ThesisMeta = {
+      ...meta,
+      activeOverride,
+      updatedAt: nowIso,
+    };
+
+    const bundle = await this.store.saveBundle(
+      nextMeta,
+      graph,
+      latest,
+      overrideSnap,
+    );
+
+    if (nextMeta.icIssueKey) {
+      await this.tryPostGateComment({
+        meta: nextMeta,
+        result: latest,
+        prevGateStatus: latest.gateStatus,
+        triggerLabel: 'Committee Override Recorded',
+        detailLine: `Override valid for snapshot #${overrideSnap.sequence} only: "${trimmed}". Any assumption or Jira change automatically revokes this override.`,
+        auditHash: overrideSnap.hash,
+        snapshotSequence: overrideSnap.sequence,
+      });
+    }
+
+    return bundle;
+  }
+
+  async clearCommitteeOverride(
+    thesisId: string,
+    actor: string = 'committee',
+  ): Promise<ThesisBundle> {
+    const [meta, graph, latest, previousTrail] = await Promise.all([
+      this.store.getMeta(thesisId),
+      this.store.getGraph(thesisId),
+      this.store.getLatestResult(thesisId),
+      this.store.getAuditTrail(thesisId),
+    ]);
+    if (!meta || !graph || !latest) {
+      throw new Error(`Deal "${thesisId}" not found.`);
+    }
+
+    const nowIso = new Date(this.nowMs()).toISOString();
+    const previousSnapshot = previousTrail[previousTrail.length - 1];
+    const snap = createAuditSnapshot({
+      thesisId,
+      result: latest,
+      graph,
+      previousSnapshot,
+      triggerSource: 'manual',
+      actor,
+      summary: 'Committee override cleared; standard approval gate re-enforced',
+      timestamp: nowIso,
+    });
+
+    const nextMeta: ThesisMeta = {
+      ...meta,
+      activeOverride: undefined,
+      updatedAt: nowIso,
+    };
+
+    return this.store.saveBundle(nextMeta, graph, latest, snap);
+  }
+
   async previewShock(
     thesisId: string,
     shocks: ShockDelta[],
@@ -204,7 +424,7 @@ export class HurdleOrchestrator {
       this.store.getGraph(thesisId),
     ]);
     if (!meta || !graph) {
-      throw new Error(`Thesis "${thesisId}" not found.`);
+      throw new Error(`Deal "${thesisId}" not found.`);
     }
 
     return runSimulation(
@@ -233,7 +453,7 @@ export class HurdleOrchestrator {
       this.store.getAuditTrail(thesisId),
     ]);
     if (!meta || !graph) {
-      throw new Error(`Thesis "${thesisId}" not found.`);
+      throw new Error(`Deal "${thesisId}" not found.`);
     }
 
     const now = this.nowMs();
@@ -257,7 +477,12 @@ export class HurdleOrchestrator {
       now,
     );
 
-    const updatedMeta: ThesisMeta = { ...meta, updatedAt: nowIso };
+    // Committing a new scenario revokes any prior snapshot override
+    const updatedMeta: ThesisMeta = {
+      ...meta,
+      activeOverride: undefined,
+      updatedAt: nowIso,
+    };
     const previousSnapshot = previousTrail[previousTrail.length - 1];
     const shockDesc =
       shocks.length > 0
@@ -271,11 +496,12 @@ export class HurdleOrchestrator {
 
     const summary = options.note
       ? `${options.note} (${shockDesc})`
-      : `Committed scenario: ${shockDesc}`;
+      : `Saved scenario: ${shockDesc}`;
 
     const auditSnapshot = createAuditSnapshot({
       thesisId,
       result,
+      graph,
       previousSnapshot,
       triggerSource,
       actor,
@@ -289,6 +515,8 @@ export class HurdleOrchestrator {
       result,
       auditSnapshot,
     );
+
+    await this.syncJiraEntityProperty(updatedMeta, result);
 
     const gateChanged =
       previousSnapshot !== undefined &&
@@ -306,11 +534,23 @@ export class HurdleOrchestrator {
         triggerLabel: `Scenario Stress-Test (${triggerSource})`,
         detailLine: summary,
         auditHash: auditSnapshot.hash,
+        snapshotSequence: auditSnapshot.sequence,
       });
     }
 
-    if (updatedMeta.confluencePageId && options.syncConfluence !== false && gateChanged) {
-      await this.tryPushConfluenceMemo(bundle, auditSnapshot.hash);
+    if (
+      updatedMeta.confluencePageId &&
+      options.postConfluenceComment !== false &&
+      gateChanged
+    ) {
+      await this.tryPostConfluenceFooterNote({
+        meta: updatedMeta,
+        result,
+        prevGateStatus: previousSnapshot?.gateStatus,
+        detailLine: summary,
+        snapshotSequence: auditSnapshot.sequence,
+        auditHash: auditSnapshot.hash,
+      });
     }
 
     return bundle;
@@ -327,13 +567,13 @@ export class HurdleOrchestrator {
       this.store.getAuditTrail(thesisId),
     ]);
     if (!meta || !graph) {
-      throw new Error(`Thesis "${thesisId}" not found.`);
+      throw new Error(`Deal "${thesisId}" not found.`);
     }
 
     const nodeIdx = graph.nodes.findIndex((n) => n.key === input.nodeKey);
     if (nodeIdx === -1) {
       throw new Error(
-        `Assumption node "${input.nodeKey}" not found in thesis "${thesisId}".`,
+        `Assumption node "${input.nodeKey}" not found in deal "${thesisId}".`,
       );
     }
 
@@ -374,7 +614,11 @@ export class HurdleOrchestrator {
       nodes: nextNodes,
       updatedAt: nowIso,
     };
-    const nextMeta: ThesisMeta = { ...meta, updatedAt: nowIso };
+    const nextMeta: ThesisMeta = {
+      ...meta,
+      activeOverride: undefined,
+      updatedAt: nowIso,
+    };
 
     const result = runSimulation(
       nextMeta,
@@ -393,11 +637,12 @@ export class HurdleOrchestrator {
     const previousSnapshot = previousTrail[previousTrail.length - 1];
     const summary = input.markVerified
       ? `Verified and updated "${updatedNode.label}" (${updatedNode.key})`
-      : `Updated assumption "${updatedNode.label}" (${updatedNode.key}) to ${updatedNode.baseValue}`;
+      : `Updated "${updatedNode.label}" (${updatedNode.key}) to ${updatedNode.baseValue}`;
 
     const auditSnapshot = createAuditSnapshot({
       thesisId,
       result,
+      graph: nextGraph,
       previousSnapshot,
       triggerSource: 'manual',
       actor,
@@ -412,6 +657,8 @@ export class HurdleOrchestrator {
       auditSnapshot,
     );
 
+    await this.syncJiraEntityProperty(nextMeta, result);
+
     const gateChanged =
       previousSnapshot !== undefined &&
       previousSnapshot.gateStatus !== result.gateStatus;
@@ -421,14 +668,22 @@ export class HurdleOrchestrator {
         meta: nextMeta,
         result,
         prevGateStatus: previousSnapshot?.gateStatus,
-        triggerLabel: 'Manual Assumption Update',
+        triggerLabel: 'Assumption Updated',
         detailLine: summary,
         auditHash: auditSnapshot.hash,
+        snapshotSequence: auditSnapshot.sequence,
       });
     }
 
-    if (nextMeta.confluencePageId) {
-      await this.tryPushConfluenceMemo(bundle, auditSnapshot.hash);
+    if (nextMeta.confluencePageId && gateChanged) {
+      await this.tryPostConfluenceFooterNote({
+        meta: nextMeta,
+        result,
+        prevGateStatus: previousSnapshot?.gateStatus,
+        detailLine: summary,
+        snapshotSequence: auditSnapshot.sequence,
+        auditHash: auditSnapshot.hash,
+      });
     }
 
     return bundle;
@@ -441,7 +696,7 @@ export class HurdleOrchestrator {
   ): Promise<{ issueKey: string; bundle: ThesisBundle }> {
     const resolvedId = await this.resolveThesisId({ thesisId: input.thesisId });
     if (!resolvedId) {
-      throw new Error('No active thesis found. Seed or create a thesis first.');
+      throw new Error('No active deal found. Seed or create a deal first.');
     }
 
     const [meta, graph, previousTrail] = await Promise.all([
@@ -450,19 +705,19 @@ export class HurdleOrchestrator {
       this.store.getAuditTrail(resolvedId),
     ]);
     if (!meta || !graph) {
-      throw new Error(`Thesis "${resolvedId}" not found.`);
+      throw new Error(`Deal "${resolvedId}" not found.`);
     }
 
     const nodeIdx = graph.nodes.findIndex((n) => n.key === input.nodeKey);
     if (nodeIdx === -1) {
       throw new Error(
-        `Assumption node "${input.nodeKey}" not found in thesis "${meta.code}".`,
+        `Driver "${input.nodeKey}" not found in deal "${meta.code}".`,
       );
     }
 
     const targetNode = graph.nodes[nodeIdx];
     const isCritical = Boolean(input.isCritical);
-    const downsideHaircutPct = input.downsideHaircutPct ?? (isCritical ? 35 : 20);
+    const downsideHaircutPct = input.downsideHaircutPct ?? 0;
     const issueTypeId = await discoverCreateIssueTypeId(
       meta.projectKey,
       this.client,
@@ -514,7 +769,11 @@ export class HurdleOrchestrator {
       nodes: nextNodes,
       updatedAt: nowIso,
     };
-    const nextMeta: ThesisMeta = { ...meta, updatedAt: nowIso };
+    const nextMeta: ThesisMeta = {
+      ...meta,
+      activeOverride: undefined,
+      updatedAt: nowIso,
+    };
     const latestPrev = await this.store.getLatestResult(resolvedId);
 
     const result = runSimulation(
@@ -532,10 +791,11 @@ export class HurdleOrchestrator {
     );
 
     const previousSnapshot = previousTrail[previousTrail.length - 1];
-    const summary = `Bound new Jira diligence task ${created.key} ("${input.summary}") to ${targetNode.key}`;
+    const summary = `Bound new Jira diligence check ${created.key} ("${input.summary}") to ${targetNode.label}`;
     const auditSnapshot = createAuditSnapshot({
       thesisId: resolvedId,
       result,
+      graph: nextGraph,
       previousSnapshot,
       triggerSource,
       actor,
@@ -550,6 +810,8 @@ export class HurdleOrchestrator {
       auditSnapshot,
     );
 
+    await this.syncJiraEntityProperty(nextMeta, result);
+
     if (
       nextMeta.icIssueKey &&
       previousSnapshot &&
@@ -559,9 +821,10 @@ export class HurdleOrchestrator {
         meta: nextMeta,
         result,
         prevGateStatus: previousSnapshot.gateStatus,
-        triggerLabel: `New Diligence Binding (${created.key})`,
+        triggerLabel: `New Diligence Check (${created.key})`,
         detailLine: summary,
         auditHash: auditSnapshot.hash,
+        snapshotSequence: auditSnapshot.sequence,
       });
     }
 
@@ -580,7 +843,7 @@ export class HurdleOrchestrator {
       this.store.getAuditTrail(thesisId),
     ]);
     if (!meta || !graph || !latestPrev) {
-      throw new Error(`Thesis "${thesisId}" not found.`);
+      throw new Error(`Deal "${thesisId}" not found.`);
     }
 
     const now = this.nowMs();
@@ -633,7 +896,11 @@ export class HurdleOrchestrator {
       nodes: nextNodes,
       updatedAt: nowIso,
     };
-    const nextMeta: ThesisMeta = { ...meta, updatedAt: nowIso };
+    const nextMeta: ThesisMeta = {
+      ...meta,
+      ...(updatedKeys.length > 0 ? { activeOverride: undefined } : {}),
+      updatedAt: nowIso,
+    };
     const result = runSimulation(
       nextMeta,
       nextGraph,
@@ -653,11 +920,12 @@ export class HurdleOrchestrator {
     const summary =
       dedupedKeys.length > 0
         ? `Synced live Jira diligence state for ${dedupedKeys.join(', ')}`
-        : 'Recomputed thesis against live Jira diligence state';
+        : 'Recomputed deal against live Jira diligence state';
 
     const auditSnapshot = createAuditSnapshot({
       thesisId,
       result,
+      graph: nextGraph,
       previousSnapshot,
       triggerSource: 'jira_event',
       actor,
@@ -672,23 +940,33 @@ export class HurdleOrchestrator {
       auditSnapshot,
     );
 
-    if (
-      nextMeta.icIssueKey &&
-      previousSnapshot &&
-      previousSnapshot.gateStatus !== result.gateStatus
-    ) {
+    await this.syncJiraEntityProperty(nextMeta, result);
+
+    const gateChanged =
+      previousSnapshot !== undefined &&
+      previousSnapshot.gateStatus !== result.gateStatus;
+
+    if (nextMeta.icIssueKey && gateChanged) {
       await this.tryPostGateComment({
         meta: nextMeta,
         result,
-        prevGateStatus: previousSnapshot.gateStatus,
+        prevGateStatus: previousSnapshot?.gateStatus,
         triggerLabel: 'Live Jira Diligence Sync',
         detailLine: summary,
         auditHash: auditSnapshot.hash,
+        snapshotSequence: auditSnapshot.sequence,
       });
     }
 
-    if (nextMeta.confluencePageId) {
-      await this.tryPushConfluenceMemo(bundle, auditSnapshot.hash);
+    if (nextMeta.confluencePageId && gateChanged) {
+      await this.tryPostConfluenceFooterNote({
+        meta: nextMeta,
+        result,
+        prevGateStatus: previousSnapshot?.gateStatus,
+        detailLine: summary,
+        snapshotSequence: auditSnapshot.sequence,
+        auditHash: auditSnapshot.hash,
+      });
     }
 
     return { changed: true, updatedKeys: dedupedKeys, bundle };
@@ -705,13 +983,13 @@ export class HurdleOrchestrator {
       this.store.getAuditTrail(thesisId),
     ]);
     if (!meta || !graph) {
-      throw new Error(`Thesis "${thesisId}" not found.`);
+      throw new Error(`Deal "${thesisId}" not found.`);
     }
 
     const pageId = overridePageId ?? meta.confluencePageId;
     if (!pageId) {
       throw new Error(
-        `Thesis "${meta.code}" is not linked to a Confluence memo page yet.`,
+        `Deal "${meta.code}" is not linked to a Confluence memo page yet.`,
       );
     }
 
@@ -720,7 +998,7 @@ export class HurdleOrchestrator {
     if (parsed.rows.length === 0) {
       throw new Error(
         parsed.warnings[0] ??
-          `No structured Assumption table found on Confluence page "${page.title}".`,
+          `No structured assumption table found on Confluence page "${page.title}".`,
       );
     }
 
@@ -749,7 +1027,7 @@ export class HurdleOrchestrator {
           downsideValue: row.downsideValue,
           upsideValue: row.upsideValue,
           stdDev: row.stdDev,
-          tooltip: `Synced from Confluence page "${page.title}".`,
+          tooltip: `Synced from Confluence memo "${page.title}".`,
           lastVerifiedAt: nowIso,
           ttlDays: row.ttlDays ?? 30,
           jiraBindings: [],
@@ -771,7 +1049,6 @@ export class HurdleOrchestrator {
         updatedNodeKeys.push(row.key);
       }
 
-      // Bind any newly listed Jira issue keys from the Confluence table
       const targetNode = nextNodes[existingIdx];
       const existingKeys = new Set(
         targetNode.jiraBindings.map((b) => b.issueKey.toUpperCase()),
@@ -789,9 +1066,11 @@ export class HurdleOrchestrator {
             summary: classified.summary,
             statusName: classified.statusName,
             diligenceState: classified.diligenceState,
-            isCritical: targetNode.kind === 'macro' || targetNode.kind === 'binary_catalyst',
+            isCritical:
+              targetNode.kind === 'macro' ||
+              targetNode.kind === 'binary_catalyst',
             varianceMultiplier: classified.varianceMultiplier,
-            downsideHaircutPct: 25,
+            downsideHaircutPct: 0,
             updatedAt: classified.updatedAt,
           });
           existingKeys.add(issueKey);
@@ -806,6 +1085,7 @@ export class HurdleOrchestrator {
     const nextMeta: ThesisMeta = {
       ...meta,
       confluencePageId: page.id,
+      activeOverride: undefined,
       updatedAt: nowIso,
     };
     const nextGraph: ThesisGraph = {
@@ -829,10 +1109,11 @@ export class HurdleOrchestrator {
     );
 
     const previousSnapshot = previousTrail[previousTrail.length - 1];
-    const summary = `Synced ${updatedNodeKeys.length} updated and ${addedNodeKeys.length} new assumptions from Confluence memo "${page.title}"`;
+    const summary = `Re-read ${updatedNodeKeys.length} driver(s) from Confluence memo "${page.title}"`;
     const auditSnapshot = createAuditSnapshot({
       thesisId,
       result,
+      graph: nextGraph,
       previousSnapshot,
       triggerSource: 'confluence_sync',
       actor,
@@ -847,17 +1128,31 @@ export class HurdleOrchestrator {
       auditSnapshot,
     );
 
-    if (
-      nextMeta.icIssueKey &&
-      previousSnapshot &&
-      previousSnapshot.gateStatus !== result.gateStatus
-    ) {
+    await this.syncJiraEntityProperty(nextMeta, result);
+
+    const gateChanged =
+      previousSnapshot !== undefined &&
+      previousSnapshot.gateStatus !== result.gateStatus;
+
+    if (nextMeta.icIssueKey && gateChanged) {
       await this.tryPostGateComment({
         meta: nextMeta,
         result,
-        prevGateStatus: previousSnapshot.gateStatus,
-        triggerLabel: `Confluence Memo Sync ("${page.title}")`,
+        prevGateStatus: previousSnapshot?.gateStatus,
+        triggerLabel: `Confluence Memo Re-Read ("${page.title}")`,
         detailLine: summary,
+        auditHash: auditSnapshot.hash,
+        snapshotSequence: auditSnapshot.sequence,
+      });
+    }
+
+    if (nextMeta.confluencePageId && gateChanged) {
+      await this.tryPostConfluenceFooterNote({
+        meta: nextMeta,
+        result,
+        prevGateStatus: previousSnapshot?.gateStatus,
+        detailLine: summary,
+        snapshotSequence: auditSnapshot.sequence,
         auditHash: auditSnapshot.hash,
       });
     }
@@ -879,11 +1174,11 @@ export class HurdleOrchestrator {
   ): Promise<{ ok: boolean; pageId: string; versionNumber: number }> {
     const bundle = await this.store.getBundle(thesisId);
     if (!bundle) {
-      throw new Error(`Thesis "${thesisId}" not found.`);
+      throw new Error(`Deal "${thesisId}" not found.`);
     }
     if (!bundle.meta.confluencePageId) {
       throw new Error(
-        `Thesis "${bundle.meta.code}" has no linked Confluence page.`,
+        `Deal "${bundle.meta.code}" has no linked Confluence page.`,
       );
     }
 
@@ -894,7 +1189,7 @@ export class HurdleOrchestrator {
       {
         pageId: bundle.meta.confluencePageId,
         storageValue: xhtml,
-        versionMessage: `Hurdle Gate: ${bundle.latest.gateStatus} (P=${(bundle.latest.pHurdleMet * 100).toFixed(1)}%, CVaR=${bundle.latest.cvar5UpsidePct.toFixed(1)}%)`,
+        versionMessage: `Hurdle Gate: ${gateLabelWords(bundle.latest.gateStatus)} (${(bundle.latest.pHurdleMet * 100).toFixed(0)}% chance of clearing)`,
       },
       this.client,
     );
@@ -916,7 +1211,7 @@ export class HurdleOrchestrator {
   ): Promise<ThesisBundle> {
     const now = this.nowMs();
     const nowIso = new Date(now).toISOString();
-    const uniqueId = `thesis-${input.template.replace(/_/g, '-')}-${now.toString(36)}`;
+    const uniqueId = `deal-${input.template.replace(/_/g, '-')}-${now.toString(36)}`;
     const seed = createTemplateThesis(
       input.template,
       input.projectKey,
@@ -948,20 +1243,29 @@ export class HurdleOrchestrator {
     const genesis = createAuditSnapshot({
       thesisId: meta.id,
       result,
+      graph: seed.graph,
       triggerSource: 'manual',
       actor,
-      summary: `Created ${meta.code} thesis from ${meta.template} template`,
+      summary: `Created ${meta.code} deal from ${meta.template} model`,
       timestamp: nowIso,
+      isCommitteeReview: true,
+      reviewLabel: 'Initial Baseline',
     });
 
-    return this.store.saveBundle(meta, seed.graph, result, genesis);
+    const metaWithReview: ThesisMeta = {
+      ...meta,
+      lastReviewSequence: genesis.sequence,
+    };
+
+    return this.store.saveBundle(metaWithReview, seed.graph, result, genesis);
   }
 
   /**
    * Event handler for Forge `avi:jira:updated:issue`.
-   * Resolves the bound thesis in O(1), recalculates live node variance and
-   * Cholesky Monte Carlo tail risk, appends a SHA-256 audit snapshot, posts
-   * an attribution comment to the IC ticket, and updates the Confluence memo.
+   * - On deal IC tickets: if moved into a "Review" status, auto-tags a Committee Review snapshot anchor.
+   * - On bound diligence tickets: recomputes 5,000-trial Cholesky simulation + CRN breakevens,
+   *   updates Jira entity property for JQL, appends SHA-256 snapshot, posts plain-English
+   *   gate note to Jira IC ticket and Confluence footer comment (never rewriting the memo body).
    */
   async handleJiraIssueUpdatedEvent(
     event: JiraUpdatedEventPayload,
@@ -999,8 +1303,32 @@ export class HurdleOrchestrator {
       };
     }
 
-    // Ignore updates on the IC gate ticket itself to avoid comment feedback loops
+    // Handle IC ticket updates: auto-tag a Committee Review snapshot if moved into Review status,
+    // otherwise ignore to avoid comment feedback loops.
     if (meta.icIssueKey && meta.icIssueKey.toUpperCase() === issueKey) {
+      const statusChange = event.changelog?.items?.find(
+        (item) => (item.field ?? '').toLowerCase() === 'status',
+      );
+      const newStatus = (statusChange?.toString ?? '').toLowerCase();
+      if (
+        newStatus.includes('review') ||
+        newStatus.includes('committee') ||
+        newStatus.includes('in progress')
+      ) {
+        await this.markCommitteeReview(
+          thesisId,
+          `Committee Review (${statusChange?.toString ?? 'Status update'})`,
+          event.atlassianId ?? 'jira-trigger',
+        );
+        return {
+          handled: true,
+          changed: true,
+          thesisId,
+          issueKey,
+          reviewTagged: true,
+          reason: 'auto_tagged_committee_review',
+        };
+      }
       return {
         handled: false,
         changed: false,
@@ -1013,8 +1341,6 @@ export class HurdleOrchestrator {
     const now = this.nowMs();
     const nowIso = new Date(now).toISOString();
 
-    // Fetch live Jira issue for full customfield Flagged + labels + statusCategory;
-    // fall back to event payload if REST call fails.
     let liveIssue: JiraIssueResponse;
     try {
       liveIssue = await getJiraIssue(issueKey, this.client);
@@ -1063,7 +1389,11 @@ export class HurdleOrchestrator {
       nodes: nextNodes,
       updatedAt: nowIso,
     };
-    const nextMeta: ThesisMeta = { ...meta, updatedAt: nowIso };
+    const nextMeta: ThesisMeta = {
+      ...meta,
+      activeOverride: undefined, // Any live diligence shift invalidates a stale committee override
+      updatedAt: nowIso,
+    };
 
     const result = runSimulation(
       nextMeta,
@@ -1081,15 +1411,16 @@ export class HurdleOrchestrator {
 
     const previousSnapshot = previousTrail[previousTrail.length - 1];
     const prevGateStatus = previousSnapshot?.gateStatus ?? latestPrev.gateStatus;
-    const nodeText = affectedNodeLabels.join(', ') || 'linked assumption';
+    const nodeText = affectedNodeLabels.join(', ') || 'linked driver';
     const reasonSuffix = classified.flaggedReason
       ? ` (${classified.flaggedReason})`
       : '';
-    const detailLine = `${issueKey} moved to "${classified.statusName}" [${classified.diligenceState}, ${classified.varianceMultiplier.toFixed(2)}x variance] on ${nodeText}${reasonSuffix}. CVaR 5%: ${latestPrev.cvar5UpsidePct.toFixed(1)}% -> ${result.cvar5UpsidePct.toFixed(1)}%.`;
+    const detailLine = `${issueKey} moved to "${classified.statusName}" (${classified.varianceMultiplier.toFixed(2)}x uncertainty range on ${nodeText}${reasonSuffix}). Worst-5% average shifted from ${latestPrev.cvar5UpsidePct.toFixed(1)}% to ${result.cvar5UpsidePct.toFixed(1)}%.`;
 
     const auditSnapshot = createAuditSnapshot({
       thesisId,
       result,
+      graph: nextGraph,
       previousSnapshot,
       triggerSource: 'jira_event',
       actor: event.atlassianId ?? 'jira-trigger',
@@ -1097,12 +1428,8 @@ export class HurdleOrchestrator {
       timestamp: nowIso,
     });
 
-    const bundle = await this.store.saveBundle(
-      nextMeta,
-      nextGraph,
-      result,
-      auditSnapshot,
-    );
+    await this.store.saveBundle(nextMeta, nextGraph, result, auditSnapshot);
+    await this.syncJiraEntityProperty(nextMeta, result);
 
     const gateChanged = prevGateStatus !== result.gateStatus;
     const shouldComment =
@@ -1117,18 +1444,23 @@ export class HurdleOrchestrator {
         meta: nextMeta,
         result,
         prevGateStatus,
-        triggerLabel: `Jira Issue Updated (${issueKey})`,
+        triggerLabel: `Diligence Ticket Updated (${issueKey})`,
         detailLine,
         auditHash: auditSnapshot.hash,
+        snapshotSequence: auditSnapshot.sequence,
       });
     }
 
-    let confluenceSynced = false;
-    if (nextMeta.confluencePageId) {
-      confluenceSynced = await this.tryPushConfluenceMemo(
-        bundle,
-        auditSnapshot.hash,
-      );
+    let confluenceCommentPosted = false;
+    if (nextMeta.confluencePageId && gateChanged) {
+      confluenceCommentPosted = await this.tryPostConfluenceFooterNote({
+        meta: nextMeta,
+        result,
+        prevGateStatus,
+        detailLine,
+        snapshotSequence: auditSnapshot.sequence,
+        auditHash: auditSnapshot.hash,
+      });
     }
 
     return {
@@ -1139,8 +1471,27 @@ export class HurdleOrchestrator {
       prevGateStatus,
       nextGateStatus: result.gateStatus,
       commentPosted,
-      confluenceSynced,
+      confluenceCommentPosted,
     };
+  }
+
+  async syncJiraEntityProperty(
+    meta: ThesisMeta,
+    result: SimulationResult,
+  ): Promise<boolean> {
+    if (!meta.icIssueKey) return false;
+    return setJiraIssueGateProperty(
+      meta.icIssueKey,
+      {
+        gate: gateLabelWords(result.gateStatus),
+        rawStatus: result.gateStatus,
+        chanceOfClearing: Math.round(result.pHurdleMet * 1000) / 10,
+        cvar5: result.cvar5UpsidePct,
+        openBlockers: result.openBlockerCount,
+        updatedAt: result.computedAt,
+      },
+      this.client,
+    );
   }
 
   private async tryPostGateComment(params: {
@@ -1150,6 +1501,7 @@ export class HurdleOrchestrator {
     triggerLabel: string;
     detailLine: string;
     auditHash: string;
+    snapshotSequence?: number;
   }): Promise<boolean> {
     if (!params.meta.icIssueKey) return false;
     try {
@@ -1160,24 +1512,33 @@ export class HurdleOrchestrator {
     }
   }
 
-  private async tryPushConfluenceMemo(
-    bundle: ThesisBundle,
-    auditHash: string,
-  ): Promise<boolean> {
-    if (!bundle.meta.confluencePageId) return false;
-    try {
-      const xhtml = buildConfluenceMemoXhtml(bundle, auditHash);
-      await updateConfluencePage(
-        {
-          pageId: bundle.meta.confluencePageId,
-          storageValue: xhtml,
-          versionMessage: `Hurdle auto-sync: ${bundle.latest.gateStatus} (${auditHash.slice(0, 8)})`,
-        },
-        this.client,
-      );
-      return true;
-    } catch {
-      return false;
-    }
+  private async tryPostConfluenceFooterNote(params: {
+    meta: ThesisMeta;
+    result: SimulationResult;
+    prevGateStatus?: GateStatus;
+    detailLine: string;
+    snapshotSequence?: number;
+    auditHash: string;
+  }): Promise<boolean> {
+    if (!params.meta.confluencePageId) return false;
+    const html = buildGateFooterCommentHtml({
+      dealTitle: params.meta.title,
+      dealCode: params.meta.code,
+      gateLabel: gateLabelWords(params.result.gateStatus),
+      prevGateLabel: params.prevGateStatus
+        ? gateLabelWords(params.prevGateStatus)
+        : undefined,
+      verdictSentence:
+        params.result.verdictSentence ??
+        `${(params.result.pHurdleMet * 100).toFixed(0)}% chance of clearing hurdle.`,
+      detailLine: params.detailLine,
+      snapshotSequence: params.snapshotSequence,
+      auditHash: params.auditHash,
+    });
+    return postConfluenceFooterComment(
+      params.meta.confluencePageId,
+      html,
+      this.client,
+    );
   }
 }

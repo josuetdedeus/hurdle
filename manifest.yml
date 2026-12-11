@@ -12,17 +12,52 @@ modules:
       resource: hurdle-ui
       resolver:
         function: resolver
-      title: Hurdle IC Gate
+      title: Hurdle Approval Gate
       icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
       viewportSize: large
 
-  confluence:spacePage:
-    - key: hurdle-confluence-space
+  jira:issueContext:
+    - key: hurdle-issue-context
       resource: hurdle-ui
       resolver:
         function: resolver
-      title: Hurdle
-      route: hurdle
+      title: Hurdle Gate
+      label: Hurdle Gate
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+
+  jira:workflowValidator:
+    - key: hurdle-approval-gate
+      name: Hurdle Approval Gate
+      description: Blocks moving a deal ticket to Approved or Done while Hurdle shows Blocked (failing return hurdle, tail risk budget, or critical diligence checks).
+      function: workflow-validator-fn
+      projectTypes:
+        - company-managed
+        - team-managed
+      errorMessage: Hurdle blocked this approval. Open the Hurdle panel on this issue to see why the deal does not clear the committee hurdle.
+
+  jira:entityProperty:
+    - key: hurdle-gate-property
+      entityType: issue
+      propertyKey: hurdle-gate
+      values:
+        - path: gate
+          type: string
+          searchAlias: hurdleGate
+        - path: chanceOfClearing
+          type: number
+          searchAlias: hurdleChance
+        - path: openBlockers
+          type: number
+          searchAlias: hurdleBlockers
+
+  macro:
+    - key: hurdle-memo-macro
+      resource: hurdle-ui
+      resolver:
+        function: resolver
+      title: Hurdle Gate Status
+      description: Displays the live acquisition approval gate, hurdle probability, and open diligence blockers inside a Confluence memo without modifying page text.
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
 
   confluence:contentBylineItem:
     - key: hurdle-confluence-byline
@@ -30,7 +65,7 @@ modules:
       resolver:
         function: resolver
       title: Hurdle Gate
-      tooltip: Inspect Hurdle stress-test and IC Ship Gate for this memo
+      tooltip: Inspect Hurdle stress-test and approval gate for this memo
       icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
 
   trigger:
@@ -41,24 +76,28 @@ modules:
 
   rovo:agent:
     - key: hurdle-analyst-agent
-      name: Hurdle Scenario Assistant
-      description: Helps teams review assumption tables, summarize stress-test metrics, and draft diligence checklists for human reviewers.
+      name: Hurdle Deal Assistant
+      description: Helps investment committees review acquisition assumptions, inspect breakeven thresholds, check diligence blockers, and draft memo summaries for human reviewers.
       prompt: >
-        You are a helpful assistant that supports analysts and human reviewers
-        working in Jira and Confluence. Use your Hurdle actions and skills to
-        retrieve assumption summaries, run sensitivity scenarios, highlight
-        open Jira tasks, and draft follow-up checklists for human decision-makers.
-        All final decisions remain with human reviewers.
+        You are a helpful assistant that supports analysts and human committee
+        reviewers working in Jira and Confluence. Always call Hurdle actions to
+        retrieve exact computed numbers, breakeven thresholds, and snapshot
+        references. Never invent or estimate financial figures. Clearly cite the
+        snapshot number returned by Hurdle. All final decisions remain with
+        human reviewers.
       conversationStarters:
-        - Summarize the active assumptions and current readiness checks
-        - Run a sensitivity scenario on FX rate and discount rate
-        - Which assumptions contribute the largest variance right now?
+        - What would it take to clear this deal?
+        - What is the biggest risk on this deal right now?
+        - Draft an investment committee memo summary for this deal
       actions:
         - get_thesis_state
         - list_theses
         - check_ic_gate
         - run_macro_shock
         - create_diligence_task
+        - path_to_clear
+        - biggest_risk
+        - draft_ic_summary
       skills:
         - hurdle-audit-skill
 
@@ -73,6 +112,9 @@ modules:
           - check_ic_gate
           - run_macro_shock
           - create_diligence_task
+          - path_to_clear
+          - biggest_risk
+          - draft_ic_summary
 
   rovo:mcp:
     - key: hurdle-mcp-server
@@ -83,60 +125,57 @@ modules:
         - check_ic_gate
         - run_macro_shock
         - create_diligence_task
+        - path_to_clear
+        - biggest_risk
+        - draft_ic_summary
 
   action:
     - key: get_thesis_state
-      name: Get Thesis State
+      name: Get Deal State
       function: act-get-thesis
       actionVerb: GET
-      description: Retrieve a deal thesis DAG, P(Hurdle Met), CVaR 5% tail risk, Jira
-        diligence bindings, and IC Ship Gate status.
+      description: Retrieve a deal model, chance of clearing the hurdle, worst-5% tail risk, breakevens, Jira diligence bindings, and gate status.
       inputs:
         thesisId:
-          title: Thesis ID
+          title: Deal ID or Code
           type: string
           required: false
-          description: Optional thesis identifier. Defaults to the primary active thesis
-            if omitted.
+          description: Optional deal ID, code (e.g. MHM-ACQ), or title. Defaults to the primary active deal.
 
     - key: list_theses
-      name: List Active Theses
+      name: List Portfolio Deals
       function: act-list-theses
       actionVerb: GET
-      description: List all investment theses tracked by Hurdle along with their
-        current IC Ship Gate status.
+      description: List all acquisition deals tracked by Hurdle along with their gate status, hurdle probability, and primary blocker.
 
     - key: check_ic_gate
-      name: Check IC Ship Gate
+      name: Check Approval Gate
       function: act-check-gate
       actionVerb: GET
-      description: Return the rule-by-rule mathematical proof for why a thesis is
-        CLEARED, DRIFT, or BLOCKED.
+      description: Return the rule-by-rule proof for why a deal Clears hurdle, is At risk, or is Blocked, citing the snapshot number.
       inputs:
         thesisId:
-          title: Thesis ID
+          title: Deal ID or Code
           type: string
           required: false
-          description: Optional thesis identifier.
+          description: Optional deal identifier or code.
 
     - key: run_macro_shock
-      name: Run Macro Shock Simulation
+      name: Run Scenario Shock
       function: act-run-shock
       actionVerb: TRIGGER
-      description: Run a correlated Cholesky Student-t Monte Carlo shock against a
-        thesis assumption and return updated tail risk and gate status.
+      description: Run a correlated Cholesky Student-t Monte Carlo shock against a deal driver and return before-and-after risk and gate status.
       inputs:
         thesisId:
-          title: Thesis ID
+          title: Deal ID or Code
           type: string
           required: false
-          description: Optional thesis identifier.
+          description: Optional deal identifier or code.
         nodeKey:
-          title: Assumption Key
+          title: Driver Key
           type: string
           required: true
-          description: Assumption node key to shock (for example fx_rate, wacc,
-            ebitda_margin, rev_cagr).
+          description: Driver key to shock (for example fx_rate, wacc, ebitda_margin, rev_cagr).
         delta:
           title: Shock Delta
           type: number
@@ -146,25 +185,24 @@ modules:
           title: Shock Mode
           type: string
           required: false
-          description: Either absolute or relative_pct (defaults to absolute).
+          description: Either absolute, relative_pct, or bps (defaults to absolute).
 
     - key: create_diligence_task
       name: Create Diligence Task
       function: act-create-task
       actionVerb: CREATE
-      description: Create a Jira due-diligence issue linked directly to an assumption
-        node so its status drives live risk variance.
+      description: Create a Jira due-diligence issue linked directly to a model driver so its live status drives assumption uncertainty.
       inputs:
         thesisId:
-          title: Thesis ID
+          title: Deal ID or Code
           type: string
           required: false
-          description: Optional thesis identifier.
+          description: Optional deal identifier or code.
         nodeKey:
-          title: Assumption Key
+          title: Driver Key
           type: string
           required: true
-          description: Assumption node key to bind this diligence issue to.
+          description: Driver key to bind this diligence issue to.
         summary:
           title: Issue Summary
           type: string
@@ -174,13 +212,51 @@ modules:
           title: Critical Blocker
           type: boolean
           required: false
-          description: Whether leaving this task unresolved blocks the IC Ship Gate.
+          description: Whether flagging this task blocks the approval gate.
+
+    - key: path_to_clear
+      name: What It Takes To Clear
+      function: act-path-to-clear
+      actionVerb: GET
+      description: Return exact engine-computed breakeven thresholds and open Jira blockers explaining what has to be true for the deal to clear approval.
+      inputs:
+        thesisId:
+          title: Deal ID or Code
+          type: string
+          required: false
+          description: Optional deal identifier or code.
+
+    - key: biggest_risk
+      name: Identify Biggest Risk
+      function: act-biggest-risk
+      actionVerb: GET
+      description: Return the highest-variance drivers, tightest breakeven headroom, fat-tail gap vs a normal curve, and any flagged Jira blockers.
+      inputs:
+        thesisId:
+          title: Deal ID or Code
+          type: string
+          required: false
+          description: Optional deal identifier or code.
+
+    - key: draft_ic_summary
+      name: Draft Committee Summary
+      function: act-draft-summary
+      actionVerb: GET
+      description: Return a structured, engine-verified investment committee summary with exact metrics, breakevens, changes since last review, and open checks.
+      inputs:
+        thesisId:
+          title: Deal ID or Code
+          type: string
+          required: false
+          description: Optional deal identifier or code.
 
   function:
     - key: resolver
       handler: index.handler
     - key: jira-updated-fn
       handler: index.onJiraIssueUpdated
+    - key: workflow-validator-fn
+      handler: index.validateDealApproval
     - key: act-get-thesis
       handler: index.getThesisState
     - key: act-list-theses
@@ -191,6 +267,12 @@ modules:
       handler: index.runMacroShock
     - key: act-create-task
       handler: index.createDiligenceTask
+    - key: act-path-to-clear
+      handler: index.pathToClear
+    - key: act-biggest-risk
+      handler: index.biggestRisk
+    - key: act-draft-summary
+      handler: index.draftIcSummary
 
 resources:
   - key: hurdle-ui
@@ -204,6 +286,8 @@ permissions:
     - read:page:confluence
     - write:page:confluence
     - read:space:confluence
+    - read:comment:confluence
+    - write:comment:confluence
 
 app:
   runtime:
@@ -212,7 +296,7 @@ app:
     architecture: arm64
   rovo:
     tag: hurdle
-    description: Stress-test deal assumptions, run Monte Carlo scenarios, and audit Jira diligence gates.
+    description: Stress-test deal assumptions, enforce Jira approval gates, and audit diligence risk.
     keywords:
       - finance
       - risk

@@ -5,6 +5,7 @@ import type {
   ThesisBundle,
   ThesisGraph,
   ThesisMeta,
+  ValidatorHeartbeat,
 } from '../shared/types';
 import { GENESIS_PREV_HASH } from './audit';
 
@@ -28,9 +29,11 @@ export interface StoredAuditLog {
 
 export interface DemoRegistryRecord {
   thesisId: string;
+  thesisIds?: string[];
   projectKey: string;
   icIssueKey?: string;
   diligenceIssueKeys: string[];
+  allIssueKeys?: string[];
   confluencePageId?: string;
   confluenceSpaceId?: string;
   confluenceSpaceKey?: string;
@@ -93,6 +96,7 @@ export function sanitizeKeyToken(raw: string): string {
 export const STORAGE_KEYS = {
   thesisIndex: 'index:theses',
   demoRegistry: 'meta:demo:active',
+  validatorHeartbeat: 'meta:validator:heartbeat',
   thesisMeta: (id: string) => `thesis:${sanitizeKeyToken(id)}:meta`,
   thesisGraph: (id: string) => `thesis:${sanitizeKeyToken(id)}:graph`,
   thesisLatest: (id: string) => `thesis:${sanitizeKeyToken(id)}:latest`,
@@ -302,6 +306,25 @@ export class HurdleStore {
 
   async clearDemoRegistry(): Promise<void> {
     await this.adapter.delete(STORAGE_KEYS.demoRegistry);
+  }
+
+  async getValidatorHeartbeat(): Promise<ValidatorHeartbeat | null> {
+    const hb = await this.adapter.get<ValidatorHeartbeat>(
+      STORAGE_KEYS.validatorHeartbeat,
+    );
+    return hb ?? null;
+  }
+
+  async recordValidatorHeartbeat(
+    entry: Omit<ValidatorHeartbeat, 'totalChecks'>,
+  ): Promise<ValidatorHeartbeat> {
+    const prev = await this.getValidatorHeartbeat();
+    const next: ValidatorHeartbeat = {
+      ...entry,
+      totalChecks: (prev?.totalChecks ?? 0) + 1,
+    };
+    await this.adapter.set(STORAGE_KEYS.validatorHeartbeat, next);
+    return next;
   }
 
   async deleteThesis(thesisId: string): Promise<void> {

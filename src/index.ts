@@ -1,13 +1,18 @@
 import {
   createHurdleResolver,
   HurdleOrchestrator,
+  validateDealApprovalTransition,
   type JiraUpdatedEventPayload,
+  type WorkflowValidatorEvent,
 } from './backend/index';
 import {
+  biggestRisk,
   checkIcGate,
   createDiligenceTask,
+  draftIcSummary,
   getThesisState,
   listTheses,
+  pathToClear,
   runMacroShock,
 } from './rovo/index';
 
@@ -20,10 +25,14 @@ export async function onJiraIssueUpdated(event: JiraUpdatedEventPayload) {
   const outcome = await orchestrator.handleJiraIssueUpdatedEvent(event);
   if (outcome.handled && outcome.changed) {
     console.log(
-      `[Hurdle] Jira trigger recomputed ${outcome.thesisId} on ${outcome.issueKey}: ${outcome.prevGateStatus} -> ${outcome.nextGateStatus}`,
+      `[Hurdle] Jira trigger updated ${outcome.thesisId} on ${outcome.issueKey}: ${outcome.prevGateStatus ?? 'review'} -> ${outcome.nextGateStatus ?? 'tagged'}`,
     );
   }
   return outcome;
+}
+
+export async function validateDealApproval(event: WorkflowValidatorEvent) {
+  return validateDealApprovalTransition(event, orchestrator);
 }
 
 export {
@@ -32,4 +41,7 @@ export {
   checkIcGate,
   runMacroShock,
   createDiligenceTask,
+  pathToClear,
+  biggestRisk,
+  draftIcSummary,
 };

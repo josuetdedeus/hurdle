@@ -232,6 +232,18 @@ export interface RovoActionHandlers {
     payload?: Record<string, unknown>,
     context?: RovoActionContext,
   ): Promise<Record<string, unknown>>;
+  pathToClear(
+    payload?: Record<string, unknown>,
+    context?: RovoActionContext,
+  ): Promise<Record<string, unknown>>;
+  biggestRisk(
+    payload?: Record<string, unknown>,
+    context?: RovoActionContext,
+  ): Promise<Record<string, unknown>>;
+  draftIcSummary(
+    payload?: Record<string, unknown>,
+    context?: RovoActionContext,
+  ): Promise<Record<string, unknown>>;
 }
 
 /**
@@ -606,6 +618,162 @@ export function createRovoActionHandlers(
         },
         auditHashPrefix: headAudit?.hash.slice(0, 16) ?? null,
         message: `Created Jira diligence task ${created.issueKey} bound to ${targetNode.label} (${targetNode.key}).`,
+      };
+    },
+
+    async pathToClear(payload = {}, context) {
+      const bundle = await resolveThesisFlexible(
+        orchestrator,
+        payload.thesisId,
+        payload,
+        context,
+      );
+      if (!bundle) return noActiveThesisResponse();
+
+      const head = bundle.auditTrail[bundle.auditTrail.length - 1];
+      const latest = bundle.latest;
+      const openBlockers = bundle.graph.nodes.flatMap((n) =>
+        n.jiraBindings
+          .filter((b) => b.diligenceState === 'flagged' || b.diligenceState === 'overdue')
+          .map((b) => ({
+            issueKey: b.issueKey,
+            summary: b.summary,
+            nodeLabel: n.label,
+            state: b.diligenceState,
+            isCritical: b.isCritical,
+            varianceMultiplier: b.varianceMultiplier,
+          })),
+      );
+
+      const breakevens = (latest.breakevens ?? []).map((b) => ({
+        driver: b.label,
+        key: b.nodeKey,
+        today: b.currentValue,
+        threshold: b.breakevenValue,
+        direction: b.direction,
+        headroomPct: b.headroomPct,
+        varianceSharePct: b.varianceSharePct,
+        statement: b.plainSentence,
+      }));
+
+      return {
+        ok: true,
+        snapshotNumber: head?.sequence ?? 1,
+        snapshotHashPrefix: head?.hash.slice(0, 12) ?? null,
+        dealCode: bundle.meta.code,
+        dealTitle: bundle.meta.title,
+        gateStatus: latest.gateStatus,
+        verdict: latest.verdictSentence,
+        chanceOfClearingPct: round2(latest.pHurdleMet * 100),
+        requiredChancePct: round2(bundle.meta.thresholds.minHurdleProbability * 100),
+        worst5PctAverage: latest.cvar5UpsidePct,
+        openDiligenceIssues: openBlockers,
+        whatHasToBeTrue: breakevens,
+        citationNote: `All thresholds computed deterministically from snapshot #${head?.sequence ?? 1} (${latest.trials.toLocaleString()} Student-t trials, seed ${latest.seed}).`,
+      };
+    },
+
+    async biggestRisk(payload = {}, context) {
+      const bundle = await resolveThesisFlexible(
+        orchestrator,
+        payload.thesisId,
+        payload,
+        context,
+      );
+      if (!bundle) return noActiveThesisResponse();
+
+      const head = bundle.auditTrail[bundle.auditTrail.length - 1];
+      const latest = bundle.latest;
+      const topDrivers = (latest.breakevens ?? []).slice(0, 3);
+      const fatTailGapPp =
+        latest.naiveNormalCvar5UpsidePct !== undefined
+          ? round2(latest.naiveNormalCvar5UpsidePct - latest.cvar5UpsidePct)
+          : null;
+
+      const flaggedTickets = bundle.graph.nodes.flatMap((n) =>
+        n.jiraBindings
+          .filter((b) => b.diligenceState === 'flagged')
+          .map((b) => ({
+            issueKey: b.issueKey,
+            summary: b.summary,
+            driver: n.label,
+            isCritical: b.isCritical,
+            effect: `Widens ${n.label} uncertainty range 2.0x${b.isCritical ? ' and blocks approval' : ''}`,
+          })),
+      );
+
+      return {
+        ok: true,
+        snapshotNumber: head?.sequence ?? 1,
+        snapshotHashPrefix: head?.hash.slice(0, 12) ?? null,
+        dealCode: bundle.meta.code,
+        dealTitle: bundle.meta.title,
+        gateStatus: latest.gateStatus,
+        verdict: latest.verdictSentence,
+        topRiskDrivers: topDrivers.map((d) => ({
+          driver: d.label,
+          riskSharePct: d.varianceSharePct,
+          breakevenStatement: d.plainSentence,
+          unitSensitivity: d.deltaPerUnitText,
+        })),
+        tailRiskComparison: {
+          correlatedStudentTCvar5Pct: latest.cvar5UpsidePct,
+          naiveIndependentNormalCvar5Pct: latest.naiveNormalCvar5UpsidePct ?? null,
+          additionalTailDownsidePp: fatTailGapPp,
+          explanation:
+            fatTailGapPp !== null
+              ? `Correlated Student-t tails (df=${latest.degreesOfFreedom}) widen worst-5% downside by ${fatTailGapPp.toFixed(1)} points compared with an independent normal bell curve.`
+              : null,
+        },
+        flaggedDiligenceTickets: flaggedTickets,
+        citationNote: `Computed from snapshot #${head?.sequence ?? 1}. Final risk sign-off stays with human reviewers.`,
+      };
+    },
+
+    async draftIcSummary(payload = {}, context) {
+      const bundle = await resolveThesisFlexible(
+        orchestrator,
+        payload.thesisId,
+        payload,
+        context,
+      );
+      if (!bundle) return noActiveThesisResponse();
+
+      const head = bundle.auditTrail[bundle.auditTrail.length - 1];
+      const latest = bundle.latest;
+      const diff = await orchestrator.getChangesSinceLastReview(bundle.meta.id);
+      const topTruths = (latest.breakevens ?? [])
+        .slice(0, 3)
+        .map((b) => b.plainSentence);
+
+      const gateWord =
+        latest.gateStatus === 'CLEARED'
+          ? 'Clears hurdle'
+          : latest.gateStatus === 'DRIFT'
+            ? 'At risk'
+            : 'Blocked';
+
+      const markdownDraft = [
+        `## Investment Committee Summary: ${bundle.meta.title} (${bundle.meta.code})`,
+        `- **Approval Gate Status:** ${gateWord} (Snapshot #${head?.sequence ?? 1}, verified \`${head?.hash.slice(0, 12) ?? 'pending'}\`)`,
+        `- **Verdict:** ${latest.verdictSentence}`,
+        `- **Valuation Margin (Offer $${bundle.graph.model.currentPrice.toFixed(2)}):** Median $${latest.p50Price.toFixed(2)} (${latest.p50UpsidePct >= 0 ? '+' : ''}${latest.p50UpsidePct.toFixed(1)}%), P10-P90 range $${latest.p10Price.toFixed(2)} to $${latest.p90Price.toFixed(2)}.`,
+        `- **Worst 5% of Scenarios (CVaR):** ${latest.cvar5UpsidePct >= 0 ? '+' : ''}${latest.cvar5UpsidePct.toFixed(1)}% (committee floor: -${bundle.meta.thresholds.maxCvar5LossPct.toFixed(0)}%).`,
+        `- **What Has to Be True:**`,
+        ...topTruths.map((s) => `  - ${s}`),
+        ...(diff
+          ? [`- **Since Last Committee Review:** ${diff.plainSummary}`]
+          : []),
+        `- **Decision Authority:** Draft summary for human Investment Committee sign-off.`,
+      ].join('\n');
+
+      return {
+        ok: true,
+        snapshotNumber: head?.sequence ?? 1,
+        snapshotHashPrefix: head?.hash.slice(0, 12) ?? null,
+        dealCode: bundle.meta.code,
+        gateStatus: latest.gateStatus,
+        markdownSummary: markdownDraft,
       };
     },
   };

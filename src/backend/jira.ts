@@ -337,18 +337,18 @@ export function buildIcTicketDescriptionAdf(meta: ThesisMeta): AdfDocument {
     type: 'doc',
     version: 1,
     content: [
-      adfHeading(3, `Hurdle IC Ship Gate: ${meta.title} (${meta.code})`),
+      adfHeading(3, `Acquisition Approval Gate: ${meta.title} (${meta.code})`),
       adfParagraph(
         adfText(
-          'This Jira issue is the live Investment Committee approval gate managed by Hurdle. Open the Hurdle IC Gate panel below to inspect the correlated Monte Carlo distribution, run macro shocks, and review the SHA-256 audit chain.',
+          meta.dealDescription ??
+            'This Jira issue is the live Investment Committee approval gate managed by Hurdle. Open the Hurdle panel below to inspect the outcome distribution, what has to be true for the deal to pass, and open diligence checks.',
         ),
       ),
       adfBulletList([
         `Sector: ${meta.sector}`,
-        `Valuation Model: ${meta.template}`,
-        `Target Upside Hurdle: >= +${meta.thresholds.targetUpsidePct}%`,
-        `Minimum Hurdle Probability: >= ${(meta.thresholds.minHurdleProbability * 100).toFixed(0)}% (Drift < ${(meta.thresholds.driftHurdleProbability * 100).toFixed(0)}%)`,
-        `CVaR 5% Tail Loss Limit: >= -${meta.thresholds.maxCvar5LossPct}%`,
+        `Target Margin Above Offer Price: >= +${meta.thresholds.targetUpsidePct}%`,
+        `Minimum Chance of Clearing: >= ${(meta.thresholds.minHurdleProbability * 100).toFixed(0)}% (At risk below ${(meta.thresholds.driftHurdleProbability * 100).toFixed(0)}%)`,
+        `Worst-5% Tail Limit: >= -${meta.thresholds.maxCvar5LossPct}%`,
       ]),
     ],
   };
@@ -386,6 +386,12 @@ export function buildDiligenceDescriptionAdf(params: {
   };
 }
 
+function gateWords(status: GateStatus): string {
+  if (status === 'CLEARED') return 'Clears hurdle';
+  if (status === 'DRIFT') return 'At risk';
+  return 'Blocked';
+}
+
 export function buildGateTransitionAdfComment(params: {
   meta: ThesisMeta;
   result: SimulationResult;
@@ -393,39 +399,47 @@ export function buildGateTransitionAdfComment(params: {
   triggerLabel: string;
   detailLine: string;
   auditHash: string;
+  snapshotSequence?: number;
 }): AdfDocument {
   const transitionText =
     params.prevGateStatus && params.prevGateStatus !== params.result.gateStatus
-      ? `${params.prevGateStatus} -> ${params.result.gateStatus}`
-      : params.result.gateStatus;
+      ? `${gateWords(params.prevGateStatus)} -> ${gateWords(params.result.gateStatus)}`
+      : gateWords(params.result.gateStatus);
 
-  const proofBullets = params.result.gateProofs.map(
-    (p) =>
-      `[${p.status.toUpperCase()}] ${p.label}: ${p.actualText} (rule: ${p.thresholdText})`,
-  );
+  const verdictLine =
+    params.result.verdictSentence ??
+    `${(params.result.pHurdleMet * 100).toFixed(0)}% chance of clearing the +${params.meta.thresholds.targetUpsidePct}% hurdle; worst-5% average ${params.result.cvar5UpsidePct >= 0 ? '+' : ''}${params.result.cvar5UpsidePct.toFixed(1)}%.`;
+
+  const topBreakevens = (params.result.breakevens ?? [])
+    .filter((b) => b.breakevenValue !== null)
+    .slice(0, 2)
+    .map((b) => b.plainSentence);
+
+  const bullets = [
+    `Chance of clearing +${params.meta.thresholds.targetUpsidePct}% offer margin: ${(params.result.pHurdleMet * 100).toFixed(1)}% (committee minimum: ${(params.meta.thresholds.minHurdleProbability * 100).toFixed(0)}%)`,
+    `Average of worst 5% of outcomes: ${params.result.cvar5UpsidePct >= 0 ? '+' : ''}${params.result.cvar5UpsidePct.toFixed(1)}% (limit: -${params.meta.thresholds.maxCvar5LossPct.toFixed(0)}%)`,
+    `Open critical diligence blockers: ${params.result.openBlockerCount}`,
+    ...topBreakevens,
+  ];
+
+  const snapTag = params.snapshotSequence
+    ? `Snapshot #${params.snapshotSequence} · `
+    : '';
 
   return {
     type: 'doc',
     version: 1,
     content: [
-      adfHeading(3, `Hurdle IC Ship Gate Update: ${transitionText}`),
+      adfHeading(3, `Hurdle Gate Note: ${transitionText}`),
+      adfParagraph(adfText(verdictLine)),
       adfParagraph(
-        adfText('Trigger: ', [{ type: 'strong' }]),
+        adfText('What changed: ', [{ type: 'strong' }]),
         adfText(`${params.triggerLabel}. ${params.detailLine}`),
       ),
+      adfBulletList(bullets),
       adfParagraph(
-        adfText('Quantitative Verdict: ', [{ type: 'strong' }]),
-        adfText(
-          `P(Hurdle Met) = ${(params.result.pHurdleMet * 100).toFixed(1)}% | CVaR 5% = ${params.result.cvar5UpsidePct >= 0 ? '+' : ''}${params.result.cvar5UpsidePct.toFixed(1)}% | P50 Upside = ${params.result.p50UpsidePct >= 0 ? '+' : ''}${params.result.p50UpsidePct.toFixed(1)}% | Open Blockers = ${params.result.openBlockerCount}`,
-        ),
-      ),
-      adfBulletList(proofBullets),
-      adfParagraph(
-        adfText('Audit SHA-256: ', [{ type: 'strong' }]),
-        adfText(params.auditHash.slice(0, 16), [{ type: 'code' }]),
-        adfText(
-          ` (${params.result.trials.toLocaleString()} Student-t trials, df=${params.result.degreesOfFreedom}, seed=${params.result.seed})`,
-        ),
+        adfText(`${snapTag}Verified fingerprint: `, [{ type: 'strong' }]),
+        adfText(params.auditHash.slice(0, 12), [{ type: 'code' }]),
       ),
     ],
   };
@@ -556,4 +570,42 @@ export async function deleteJiraIssue(
     method: 'DELETE',
   });
   return res.ok || res.status === 404;
+}
+
+export interface JiraGateEntityProperty {
+  gate: 'Clears hurdle' | 'At risk' | 'Blocked';
+  rawStatus: GateStatus;
+  chanceOfClearing: number;
+  cvar5: number;
+  openBlockers: number;
+  updatedAt: string;
+}
+
+/**
+ * Writes the deal's live gate status to the indexed `hurdle-gate` Jira issue
+ * entity property so native JQL queries (`hurdleGate = "Blocked"`,
+ * `hurdleChance < 60`, `hurdleBlockers > 0`) work across Jira filters and boards.
+ * Display & search only; enforcement strictly reads app-owned Forge KVS.
+ */
+export async function setJiraIssueGateProperty(
+  issueKey: string,
+  payload: JiraGateEntityProperty,
+  client: ProductRequestClient = createDefaultProductClient(),
+): Promise<boolean> {
+  try {
+    const res = await client.requestJira(
+      route`/rest/api/3/issue/${issueKey}/properties/hurdle-gate`,
+      {
+        method: 'PUT',
+        headers: {
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(payload),
+      },
+    );
+    return res.ok;
+  } catch {
+    return false;
+  }
 }

@@ -1,5 +1,5 @@
 import {
-  createDemoThesis,
+  createPortfolioDemoDeals,
   DEFAULT_DEGREES_OF_FREEDOM,
   DEFAULT_SIMULATION_SEED,
   DEFAULT_SIMULATION_TRIALS,
@@ -11,8 +11,10 @@ import type {
   DemoResetResult,
   DemoSeedInput,
   DemoSeedResult,
+  GateStatus,
   JiraBinding,
   JiraDiligenceState,
+  ThesisBundle,
   ThesisGraph,
   ThesisMeta,
 } from '../shared/types';
@@ -31,6 +33,7 @@ import {
   deleteJiraIssue,
   discoverCreateIssueTypeId,
   discoverJiraProjects,
+  setJiraIssueGateProperty,
   transitionJiraIssueToDone,
   type ProductRequestClient,
 } from './jira';
@@ -42,12 +45,21 @@ export interface DemoSeedDependencies {
   nowMs?: () => number;
 }
 
+function gateLabelWords(status: GateStatus): 'Clears hurdle' | 'At risk' | 'Blocked' {
+  if (status === 'CLEARED') return 'Clears hurdle';
+  if (status === 'DRIFT') return 'At risk';
+  return 'Blocked';
+}
+
 /**
- * 1-click Institutional Demo Seed:
- * Discovers any available Jira project (and Confluence space if installed),
- * creates 1 real IC Approval ticket + 4 linked Jira diligence issues,
- * optionally publishes a parseable Confluence Investment Memo, runs the
- * 5,000-trial Cholesky baseline, and writes the genesis SHA-256 snapshot.
+ * 1-click Institutional Portfolio Demo Seed:
+ * Discovers any available Jira project (and Confluence space if installed)
+ * and seeds 3 realistic cross-border acquisition deals in all 3 gate states:
+ *   1. MHM-ACQ (Meridian Healthcare Malaysia) — Clears hurdle, 4 Done diligence tickets + Confluence IC Memo
+ *   2. HCL-ACQ (Harborline Cold Logistics MY) — At risk, 1 In-Progress diligence ticket
+ *   3. SDA-ACQ (Surya Diagnostics ASEAN) — Blocked, 1 Flagged critical diligence ticket
+ * Writes indexed Jira entity properties (`hurdleGate`, `hurdleChance`, `hurdleBlockers`)
+ * so native Jira JQL filters work immediately.
  */
 export async function seedDemoWorkspace(
   input: DemoSeedInput = {},
@@ -60,7 +72,6 @@ export async function seedDemoWorkspace(
   const nowIso = new Date(now).toISOString();
   const warnings: string[] = [];
 
-  // 1. Resolve target Jira project dynamically (zero hardcoded keys)
   let projectKey = input.projectKey?.trim().toUpperCase();
   if (!projectKey) {
     const projects = await discoverJiraProjects(client);
@@ -72,202 +83,254 @@ export async function seedDemoWorkspace(
     projectKey = projects[0].key;
   }
 
-  // Clean up any existing demo thesis entry in storage before re-seeding
+  // Clear any prior demo entries in KVS
   const existingDemo = await store.getDemoRegistry();
   if (existingDemo) {
-    await store.deleteThesis(existingDemo.thesisId);
+    const oldIds = existingDemo.thesisIds ?? [existingDemo.thesisId];
+    for (const id of oldIds) {
+      await store.deleteThesis(id);
+    }
   }
 
   const issueTypeId = await discoverCreateIssueTypeId(projectKey, client);
-  const thesisId = 'thesis-apx-my-demo';
-  const seed = createDemoThesis(projectKey, nowIso, thesisId);
+  const portfolioSeeds = createPortfolioDemoDeals(projectKey, nowIso);
 
-  // 2. Create the Investment Committee Approval Gate ticket in Jira
-  const icTicket = await createJiraIssue(
-    {
-      projectKey,
-      issueTypeId,
-      summary: `[IC Gate] ${seed.meta.title} (${seed.meta.code})`,
-      description: buildIcTicketDescriptionAdf(seed.meta),
-      labels: ['hurdle-ic-gate', 'hurdle-demo'],
-    },
-    client,
-  );
+  const createdIssueKeys: string[] = [];
+  const allDiligenceKeys: string[] = [];
+  const seededThesisIds: string[] = [];
 
-  const createdIssueKeys: string[] = [icTicket.key];
-  const diligenceIssueKeys: string[] = [];
-
-  // 3. Create 4 real Jira diligence tickets and wire their live keys to nodes
-  const updatedNodes: AssumptionNode[] = [];
-  for (const node of seed.graph.nodes) {
-    const updatedBindings: JiraBinding[] = [];
-    for (const templateBinding of node.jiraBindings) {
-      const created = await createJiraIssue(
-        {
-          projectKey,
-          issueTypeId,
-          summary: `[Diligence] ${templateBinding.summary}`,
-          description: buildDiligenceDescriptionAdf({
-            thesisTitle: seed.meta.title,
-            thesisCode: seed.meta.code,
-            nodeKey: node.key,
-            nodeLabel: node.label,
-            isCritical: templateBinding.isCritical,
-            downsideHaircutPct: templateBinding.downsideHaircutPct,
-          }),
-          labels: [
-            'hurdle-diligence',
-            'hurdle-demo',
-            `hurdle-${node.key.replace(/_/g, '-')}`,
-            ...(templateBinding.isCritical ? ['hurdle-critical'] : []),
-          ],
-        },
-        client,
-      );
-
-      createdIssueKeys.push(created.key);
-      diligenceIssueKeys.push(created.key);
-
-      // Transition diligence items to Done so baseline starts CLEARED
-      const transition = await transitionJiraIssueToDone(created.key, client);
-      const diligenceState: JiraDiligenceState = transition.transitioned
-        ? 'verified'
-        : 'in_progress';
-
-      if (!transition.transitioned) {
-        warnings.push(
-          `Could not auto-transition ${created.key} to Done in project ${projectKey}; kept as ${transition.statusName}.`,
-        );
-      }
-
-      updatedBindings.push({
-        ...templateBinding,
-        issueKey: created.key,
-        statusName: transition.statusName,
-        diligenceState,
-        varianceMultiplier: DILIGENCE_MULTIPLIERS[diligenceState],
-        updatedAt: nowIso,
-      });
-    }
-
-    updatedNodes.push({
-      ...node,
-      jiraBindings: updatedBindings,
-    });
-  }
-
-  const meta: ThesisMeta = {
-    ...seed.meta,
-    icIssueKey: icTicket.key,
-    updatedAt: nowIso,
-  };
-  const graph: ThesisGraph = {
-    ...seed.graph,
-    nodes: updatedNodes,
-    updatedAt: nowIso,
-  };
-
-  // 4. Compute baseline 5,000-trial Cholesky Student-t simulation + genesis audit hash
-  const baselineResult = runSimulation(
-    meta,
-    graph,
-    {
-      trials: DEFAULT_SIMULATION_TRIALS,
-      degreesOfFreedom: DEFAULT_DEGREES_OF_FREEDOM,
-      seed: DEFAULT_SIMULATION_SEED,
-      shocks: [],
-      triggerSource: 'demo_seed',
-      actor,
-    },
-    now,
-  );
-
-  const genesisAudit = createAuditSnapshot({
-    thesisId: meta.id,
-    result: baselineResult,
-    triggerSource: 'demo_seed',
-    actor,
-    summary: `Seeded Apex Photonics Malaysia (${meta.code}) demo with IC ticket ${icTicket.key} and ${diligenceIssueKeys.length} Jira diligence checks`,
-    timestamp: nowIso,
-  });
-
-  // 5. Optional Confluence Investment Memo (gracefully skipped on Jira-only sites)
+  let flagshipBundle: ThesisBundle | null = null;
+  let flagshipIcKey: string | undefined;
   let confluencePageId: string | undefined;
   let confluencePageTitle: string | undefined;
   let confluenceSpaceId: string | undefined;
   let confluenceSpaceKey: string | undefined;
 
-  if (input.includeConfluence !== false) {
-    const conf = await discoverConfluenceSpaces(client);
-    if (conf.available && conf.spaces.length > 0) {
-      const chosenSpace =
-        (input.spaceId
-          ? conf.spaces.find((s) => s.id === input.spaceId)
-          : undefined) ??
-        (input.spaceKey
-          ? conf.spaces.find(
-              (s) => s.key.toUpperCase() === input.spaceKey?.toUpperCase(),
-            )
-          : undefined) ??
-        conf.spaces.find((s) => s.type === 'global') ??
-        conf.spaces[0];
+  for (let dealIdx = 0; dealIdx < portfolioSeeds.length; dealIdx++) {
+    const seed = portfolioSeeds[dealIdx];
+    const isFlagship = dealIdx === 0;
 
-      if (chosenSpace) {
-        try {
-          const provisionalBundle = {
-            meta,
-            graph,
-            latest: baselineResult,
-            auditTrail: [genesisAudit],
-          };
-          const xhtml = buildConfluenceMemoXhtml(
-            provisionalBundle,
-            genesisAudit.hash,
-          );
-          const uniqueSuffix = nowIso.slice(11, 16).replace(':', '');
-          const page = await createConfluencePage(
-            {
-              spaceId: chosenSpace.id,
-              title: `${meta.title} (${meta.code}) - IC Memo [${uniqueSuffix}]`,
-              storageValue: xhtml,
-            },
-            client,
-          );
-          confluencePageId = page.id;
-          confluencePageTitle = page.title;
-          confluenceSpaceId = chosenSpace.id;
-          confluenceSpaceKey = chosenSpace.key;
-        } catch (err) {
-          warnings.push(
-            `Confluence memo creation skipped: ${err instanceof Error ? err.message : 'permission denied'}.`,
-          );
+    // 1. Create real Jira Deal Approval ticket
+    const icTicket = await createJiraIssue(
+      {
+        projectKey,
+        issueTypeId,
+        summary: `[Acquisition Gate] ${seed.meta.title} (${seed.meta.code})`,
+        description: buildIcTicketDescriptionAdf(seed.meta),
+        labels: ['hurdle-deal-gate', 'hurdle-demo'],
+      },
+      client,
+    );
+    createdIssueKeys.push(icTicket.key);
+    if (isFlagship) {
+      flagshipIcKey = icTicket.key;
+    }
+
+    // 2. Create real linked Jira diligence checks
+    const updatedNodes: AssumptionNode[] = [];
+    for (const node of seed.graph.nodes) {
+      const updatedBindings: JiraBinding[] = [];
+      for (const tpl of node.jiraBindings) {
+        const labels = [
+          'hurdle-diligence',
+          'hurdle-demo',
+          `hurdle-${node.key.replace(/_/g, '-')}`,
+          ...(tpl.isCritical ? ['hurdle-critical'] : []),
+          ...(tpl.diligenceState === 'flagged' ? ['flagged'] : []),
+        ];
+
+        const created = await createJiraIssue(
+          {
+            projectKey,
+            issueTypeId,
+            summary: `[Diligence] ${tpl.summary}`,
+            description: buildDiligenceDescriptionAdf({
+              thesisTitle: seed.meta.title,
+              thesisCode: seed.meta.code,
+              nodeKey: node.key,
+              nodeLabel: node.label,
+              isCritical: tpl.isCritical,
+              downsideHaircutPct: tpl.downsideHaircutPct,
+            }),
+            labels,
+          },
+          client,
+        );
+
+        createdIssueKeys.push(created.key);
+        allDiligenceKeys.push(created.key);
+
+        let finalState: JiraDiligenceState = tpl.diligenceState;
+        let finalStatusName = tpl.statusName;
+
+        if (tpl.diligenceState === 'verified') {
+          const transition = await transitionJiraIssueToDone(created.key, client);
+          if (transition.transitioned) {
+            finalState = 'verified';
+            finalStatusName = transition.statusName;
+          } else {
+            finalState = 'in_progress';
+            finalStatusName = transition.statusName;
+            warnings.push(
+              `Could not auto-transition ${created.key} to Done in ${projectKey}; kept as ${transition.statusName}.`,
+            );
+          }
+        } else if (tpl.diligenceState === 'flagged') {
+          finalState = 'flagged';
+          finalStatusName = 'Flagged';
+        } else {
+          finalState = 'in_progress';
+          finalStatusName = 'To Do';
         }
+
+        updatedBindings.push({
+          ...tpl,
+          issueKey: created.key,
+          statusName: finalStatusName,
+          diligenceState: finalState,
+          varianceMultiplier: DILIGENCE_MULTIPLIERS[finalState],
+          updatedAt: nowIso,
+        });
       }
-    } else {
-      warnings.push(
-        'Confluence not detected on this site; running in full Jira-only mode.',
-      );
+      updatedNodes.push({ ...node, jiraBindings: updatedBindings });
+    }
+
+    const meta: ThesisMeta = {
+      ...seed.meta,
+      icIssueKey: icTicket.key,
+      updatedAt: nowIso,
+    };
+    const graph: ThesisGraph = {
+      ...seed.graph,
+      nodes: updatedNodes,
+      updatedAt: nowIso,
+    };
+
+    const baselineResult = runSimulation(
+      meta,
+      graph,
+      {
+        trials: DEFAULT_SIMULATION_TRIALS,
+        degreesOfFreedom: DEFAULT_DEGREES_OF_FREEDOM,
+        seed: DEFAULT_SIMULATION_SEED,
+        shocks: [],
+        triggerSource: 'demo_seed',
+        actor,
+      },
+      now,
+    );
+
+    const genesisAudit = createAuditSnapshot({
+      thesisId: meta.id,
+      result: baselineResult,
+      graph,
+      triggerSource: 'demo_seed',
+      actor,
+      summary: `Seeded ${meta.code} acquisition baseline (${gateLabelWords(baselineResult.gateStatus)}, ${(baselineResult.pHurdleMet * 100).toFixed(0)}% chance of clearing)`,
+      timestamp: nowIso,
+      isCommitteeReview: true,
+      reviewLabel: 'IC Review #1 (Baseline)',
+    });
+
+    // Write indexed Jira entity property for native JQL (`hurdleGate = "Blocked"`)
+    await setJiraIssueGateProperty(
+      icTicket.key,
+      {
+        gate: gateLabelWords(baselineResult.gateStatus),
+        rawStatus: baselineResult.gateStatus,
+        chanceOfClearing: Math.round(baselineResult.pHurdleMet * 1000) / 10,
+        cvar5: baselineResult.cvar5UpsidePct,
+        openBlockers: baselineResult.openBlockerCount,
+        updatedAt: baselineResult.computedAt,
+      },
+      client,
+    );
+
+    // Optional Confluence IC Memo for the flagship deal (gracefully skipped on Jira-only sites)
+    let pageMetaPatch: Partial<ThesisMeta> = {};
+    if (isFlagship && input.includeConfluence !== false) {
+      const conf = await discoverConfluenceSpaces(client);
+      if (conf.available && conf.spaces.length > 0) {
+        const chosenSpace =
+          (input.spaceId
+            ? conf.spaces.find((s) => s.id === input.spaceId)
+            : undefined) ??
+          (input.spaceKey
+            ? conf.spaces.find(
+                (s) => s.key.toUpperCase() === input.spaceKey?.toUpperCase(),
+              )
+            : undefined) ??
+          conf.spaces.find((s) => s.type === 'global') ??
+          conf.spaces[0];
+
+        if (chosenSpace) {
+          try {
+            const provisionalBundle: ThesisBundle = {
+              meta,
+              graph,
+              latest: baselineResult,
+              auditTrail: [genesisAudit],
+            };
+            const xhtml = buildConfluenceMemoXhtml(
+              provisionalBundle,
+              genesisAudit.hash,
+            );
+            const uniqueSuffix = nowIso.slice(11, 16).replace(':', '');
+            const page = await createConfluencePage(
+              {
+                spaceId: chosenSpace.id,
+                title: `${meta.title} (${meta.code}) - IC Memo [${uniqueSuffix}]`,
+                storageValue: xhtml,
+              },
+              client,
+            );
+            confluencePageId = page.id;
+            confluencePageTitle = page.title;
+            confluenceSpaceId = chosenSpace.id;
+            confluenceSpaceKey = chosenSpace.key;
+            pageMetaPatch = {
+              confluencePageId: page.id,
+              confluenceSpaceKey: chosenSpace.key,
+            };
+          } catch (err) {
+            warnings.push(
+              `Confluence memo creation skipped: ${err instanceof Error ? err.message : 'permission denied'}.`,
+            );
+          }
+        }
+      } else {
+        warnings.push(
+          'Confluence not detected on this site; running in full Jira-only mode.',
+        );
+      }
+    }
+
+    const finalMeta: ThesisMeta = {
+      ...meta,
+      ...pageMetaPatch,
+      lastReviewSequence: genesisAudit.sequence,
+    };
+
+    const bundle = await store.saveBundle(
+      finalMeta,
+      graph,
+      baselineResult,
+      genesisAudit,
+    );
+    seededThesisIds.push(finalMeta.id);
+
+    if (isFlagship) {
+      flagshipBundle = bundle;
     }
   }
 
-  const finalMeta: ThesisMeta = {
-    ...meta,
-    ...(confluencePageId ? { confluencePageId } : {}),
-    ...(confluenceSpaceKey ? { confluenceSpaceKey } : {}),
-  };
-
-  const bundle = await store.saveBundle(
-    finalMeta,
-    graph,
-    baselineResult,
-    genesisAudit,
-  );
-
   await store.saveDemoRegistry({
-    thesisId: finalMeta.id,
+    thesisId: seededThesisIds[0],
+    thesisIds: seededThesisIds,
     projectKey,
-    icIssueKey: icTicket.key,
-    diligenceIssueKeys,
+    icIssueKey: flagshipIcKey,
+    diligenceIssueKeys: allDiligenceKeys,
+    allIssueKeys: createdIssueKeys,
     confluencePageId,
     confluenceSpaceId,
     confluenceSpaceKey,
@@ -276,9 +339,9 @@ export async function seedDemoWorkspace(
 
   return {
     ok: true,
-    bundle,
+    bundle: flagshipBundle!,
     createdIssueKeys,
-    icIssueKey: icTicket.key,
+    icIssueKey: flagshipIcKey,
     confluencePageId,
     confluencePageTitle,
     warnings,
@@ -286,7 +349,7 @@ export async function seedDemoWorkspace(
 }
 
 /**
- * Cleanly resets seeded demo state in Forge Storage and removes seeded
+ * Cleanly resets all seeded demo deals in Forge Storage and removes seeded
  * Jira issues and Confluence memo page for repeatable judging and video takes.
  */
 export async function resetDemoWorkspace(
@@ -306,8 +369,9 @@ export async function resetDemoWorkspace(
   const allIds = await store.listThesisIds();
 
   const demoIds = new Set<string>();
-  if (registry?.thesisId) {
-    demoIds.add(registry.thesisId);
+  if (registry?.thesisId) demoIds.add(registry.thesisId);
+  for (const id of registry?.thesisIds ?? []) {
+    demoIds.add(id);
   }
   for (const id of allIds) {
     const meta = await store.getMeta(id);
@@ -321,7 +385,10 @@ export async function resetDemoWorkspace(
 
   if (registry) {
     if (registry.icIssueKey) issueKeysToDelete.add(registry.icIssueKey);
-    for (const k of registry.diligenceIssueKeys) {
+    for (const k of registry.diligenceIssueKeys ?? []) {
+      issueKeysToDelete.add(k);
+    }
+    for (const k of registry.allIssueKeys ?? []) {
       issueKeysToDelete.add(k);
     }
     if (registry.confluencePageId) {

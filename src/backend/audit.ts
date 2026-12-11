@@ -3,8 +3,10 @@ import type {
   AuditSnapshot,
   AuditVerificationResult,
   GateStatus,
+  JiraDiligenceState,
   ShockDelta,
   SimulationResult,
+  ThesisGraph,
   TriggerSource,
 } from '../shared/types';
 
@@ -56,6 +58,11 @@ export interface AuditHashPayload {
   cvar5UpsidePct: number;
   baseUpsidePct: number;
   appliedShocks: ShockDelta[];
+  isCommitteeReview?: boolean;
+  reviewLabel?: string;
+  driverValues?: Record<string, number>;
+  jiraStates?: Record<string, JiraDiligenceState>;
+  openBlockerKeys?: string[];
 }
 
 export function extractAuditHashPayload(
@@ -81,6 +88,21 @@ export function extractAuditHashPayload(
       delta: s.delta,
       mode: s.mode,
     })),
+    ...(snapshot.isCommitteeReview !== undefined
+      ? { isCommitteeReview: snapshot.isCommitteeReview }
+      : {}),
+    ...(snapshot.reviewLabel !== undefined
+      ? { reviewLabel: snapshot.reviewLabel }
+      : {}),
+    ...(snapshot.driverValues !== undefined
+      ? { driverValues: snapshot.driverValues }
+      : {}),
+    ...(snapshot.jiraStates !== undefined
+      ? { jiraStates: snapshot.jiraStates }
+      : {}),
+    ...(snapshot.openBlockerKeys !== undefined
+      ? { openBlockerKeys: snapshot.openBlockerKeys }
+      : {}),
   };
 }
 
@@ -92,11 +114,14 @@ export function computeAuditHash(payload: AuditHashPayload): string {
 export interface CreateAuditSnapshotInput {
   thesisId: string;
   result: SimulationResult;
+  graph?: ThesisGraph;
   previousSnapshot?: AuditSnapshot;
   triggerSource: TriggerSource;
   actor: string;
   summary: string;
   timestamp?: string;
+  isCommitteeReview?: boolean;
+  reviewLabel?: string;
 }
 
 export function createAuditSnapshot(
@@ -110,6 +135,27 @@ export function createAuditSnapshot(
     : GENESIS_PREV_HASH;
   const timestamp = input.timestamp ?? input.result.computedAt;
   const prevGateStatus = input.previousSnapshot?.gateStatus;
+
+  const driverValues: Record<string, number> = {};
+  for (const d of input.result.drivers) {
+    driverValues[d.key] = d.shockedValue;
+  }
+
+  let jiraStates: Record<string, JiraDiligenceState> | undefined;
+  let openBlockerKeys: string[] | undefined;
+  if (input.graph) {
+    jiraStates = {};
+    const blockers = new Set<string>();
+    for (const node of input.graph.nodes) {
+      for (const b of node.jiraBindings) {
+        jiraStates[b.issueKey.toUpperCase()] = b.diligenceState;
+        if (b.diligenceState === 'flagged' && b.isCritical) {
+          blockers.add(b.issueKey.toUpperCase());
+        }
+      }
+    }
+    openBlockerKeys = Array.from(blockers).sort();
+  }
 
   const hashPayload: AuditHashPayload = {
     thesisId: input.thesisId,
@@ -125,6 +171,11 @@ export function createAuditSnapshot(
     cvar5UpsidePct: input.result.cvar5UpsidePct,
     baseUpsidePct: input.result.baseUpsidePct,
     appliedShocks: input.result.appliedShocks,
+    ...(input.isCommitteeReview ? { isCommitteeReview: true } : {}),
+    ...(input.reviewLabel ? { reviewLabel: input.reviewLabel } : {}),
+    ...(Object.keys(driverValues).length > 0 ? { driverValues } : {}),
+    ...(jiraStates && Object.keys(jiraStates).length > 0 ? { jiraStates } : {}),
+    ...(openBlockerKeys !== undefined ? { openBlockerKeys } : {}),
   };
 
   const hash = computeAuditHash(hashPayload);

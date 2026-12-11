@@ -42,3 +42,24 @@ export async function createDiligenceTask(
 ) {
   return defaultHandlers.createDiligenceTask(payload, context);
 }
+
+export async function pathToClear(
+  payload?: Record<string, unknown>,
+  context?: RovoActionContext,
+) {
+  return defaultHandlers.pathToClear(payload, context);
+}
+
+export async function biggestRisk(
+  payload?: Record<string, unknown>,
+  context?: RovoActionContext,
+) {
+  return defaultHandlers.biggestRisk(payload, context);
+}
+
+export async function draftIcSummary(
+  payload?: Record<string, unknown>,
+  context?: RovoActionContext,
+) {
+  return defaultHandlers.draftIcSummary(payload, context);
+}
