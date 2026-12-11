@@ -136,7 +136,7 @@ modules:
           type: string
           required: true
           description: Assumption node key to shock (for example fx_rate, wacc,
-            gross_margin, rev_cagr).
+            ebitda_margin, rev_cagr).
         delta:
           title: Shock Delta
           type: number
@@ -204,10 +204,6 @@ permissions:
     - read:page:confluence
     - write:page:confluence
     - read:space:confluence
-  external:
-    fetch:
-      backend:
-        - address: api.frankfurter.app
 
 app:
   runtime:
