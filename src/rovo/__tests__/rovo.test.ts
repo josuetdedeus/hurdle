@@ -1,0 +1,214 @@
+import type { APIResponse, RequestInit, Route } from '@forge/api';
+import { describe, expect, it } from 'vitest';
+import {
+  createMemoryKvs,
+  HurdleOrchestrator,
+  HurdleStore,
+  seedDemoWorkspace,
+  type ProductRequestClient,
+} from '../../backend/index';
+import { createRovoActionHandlers } from '../actions';
+
+const FIXED_NOW = Date.parse('2026-12-11T09:00:00.000Z');
+
+function mockResponse(body: unknown, status: number = 200): APIResponse {
+  const textBody = typeof body === 'string' ? body : JSON.stringify(body);
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    statusText: 'OK',
+    headers: {
+      append: () => {},
+      delete: () => {},
+      get: () => 'application/json',
+      has: () => true,
+      set: () => {},
+      forEach: () => {},
+    },
+    json: async () => JSON.parse(textBody),
+    text: async () => textBody,
+    arrayBuffer: async () => new TextEncoder().encode(textBody).buffer,
+  };
+}
+
+function routeStr(url: Route): string {
+  const rec = url as unknown as { value?: string };
+  return typeof rec?.value === 'string' ? rec.value : String(url);
+}
+
+function createLightweightMockClient(): ProductRequestClient {
+  let seq = 1;
+  return {
+    async requestJira(url: Route, init?: RequestInit): Promise<APIResponse> {
+      const path = routeStr(url);
+      const method = (init?.method ?? 'GET').toUpperCase();
+
+      if (path.startsWith('/rest/api/3/project/search')) {
+        return mockResponse({
+          values: [{ id: '1', key: 'KAN', name: 'Kanban' }],
+        });
+      }
+      if (path.includes('/issuetypes')) {
+        return mockResponse({
+          issueTypes: [{ id: '10002', name: 'Task', subtask: false }],
+        });
+      }
+      if (path === '/rest/api/3/issue' && method === 'POST') {
+        const key = `KAN-${seq++}`;
+        return mockResponse({ id: String(100 + seq), key }, 201);
+      }
+      if (path.endsWith('/transitions') && method === 'GET') {
+        return mockResponse({
+          transitions: [
+            {
+              id: '31',
+              name: 'Done',
+              to: { name: 'Done', statusCategory: { key: 'done' } },
+            },
+          ],
+        });
+      }
+      if (path.endsWith('/transitions') && method === 'POST') {
+        return mockResponse({}, 204);
+      }
+      if (path.endsWith('/comment') && method === 'POST') {
+        return mockResponse({ id: 'c1' }, 201);
+      }
+      return mockResponse({}, 404);
+    },
+    async requestConfluence(): Promise<APIResponse> {
+      throw new Error('Jira-only test site');
+    },
+  };
+}
+
+describe('Chapter 4: Shared Rovo Agent & Forge MCP Server Actions', () => {
+  it('returns clear guidance when no thesis has been seeded yet', async () => {
+    const store = new HurdleStore(createMemoryKvs());
+    const client = createLightweightMockClient();
+    const orchestrator = new HurdleOrchestrator({
+      store,
+      client,
+      nowMs: () => FIXED_NOW,
+    });
+    const actions = createRovoActionHandlers(orchestrator);
+
+    const listRes = await actions.listTheses();
+    expect(listRes.ok).toBe(true);
+    expect(listRes.count).toBe(0);
+
+    const stateRes = await actions.getThesisState({});
+    expect(stateRes.ok).toBe(false);
+    expect(stateRes.code).toBe('NO_ACTIVE_THESIS');
+  });
+
+  it('powers get_thesis_state, list_theses, check_ic_gate, run_macro_shock, and create_diligence_task end to end', async () => {
+    const store = new HurdleStore(createMemoryKvs());
+    const client = createLightweightMockClient();
+    const orchestrator = new HurdleOrchestrator({
+      store,
+      client,
+      nowMs: () => FIXED_NOW,
+    });
+    const actions = createRovoActionHandlers(orchestrator);
+
+    await seedDemoWorkspace(
+      { projectKey: 'KAN', includeConfluence: false },
+      'analyst',
+      { store, client, nowMs: () => FIXED_NOW },
+    );
+
+    // 1. list_theses
+    const listed = await actions.listTheses();
+    expect(listed.ok).toBe(true);
+    expect(listed.count).toBe(1);
+
+    // 2. get_thesis_state resolved flexibly by deal code ("APX-MY")
+    const state = await actions.getThesisState({ thesisId: 'APX-MY' });
+    expect(state.ok).toBe(true);
+    expect((state.thesis as { code: string }).code).toBe('APX-MY');
+    expect((state.verdict as { gateStatus: string }).gateStatus).toBe(
+      'CLEARED',
+    );
+    expect(
+      (state.auditIntegrity as { valid: boolean; snapshotCount: number }).valid,
+    ).toBe(true);
+    expect((state.availableShockKeys as string[]).length).toBe(7);
+
+    // 3. check_ic_gate resolved via Jira context hint (KAN-1)
+    const gate = await actions.checkIcGate(
+      {},
+      { context: { jira: { issueKey: 'KAN-1' } } },
+    );
+    expect(gate.ok).toBe(true);
+    expect(gate.gateStatus).toBe('CLEARED');
+    expect((gate.proofs as unknown[]).length).toBe(4);
+
+    // 4. run_macro_shock with flexible alias ("USD/MYR") + stringified number ("8")
+    const fxShock = await actions.runMacroShock({
+      thesisId: 'Apex Photonics',
+      nodeKey: 'USD/MYR',
+      delta: '8',
+      mode: 'relative_pct',
+    });
+    expect(fxShock.ok).toBe(true);
+    expect(fxShock.persisted).toBe(false);
+    expect((fxShock.appliedShock as { nodeKey: string }).nodeKey).toBe(
+      'fx_rate',
+    );
+    expect(
+      (fxShock.deltaImpact as { pHurdleMetPctChange: number })
+        .pHurdleMetPctChange,
+    ).toBeLessThan(0);
+
+    // Verify non-destructive preview did NOT add an audit snapshot
+    expect(
+      (await orchestrator.verifyAuditTrail('thesis-apx-my-demo')).checkedCount,
+    ).toBe(1);
+
+    // 5. run_macro_shock with mode="bps" + persist="true" (MCP automation push)
+    const waccPush = await actions.runMacroShock({
+      nodeKey: 'Discount Rate',
+      delta: 150,
+      mode: 'bps',
+      persist: 'true',
+    });
+    expect(waccPush.ok).toBe(true);
+    expect(waccPush.persisted).toBe(true);
+    expect(waccPush.auditHashPrefix).toBeTruthy();
+    expect(
+      (await orchestrator.verifyAuditTrail('thesis-apx-my-demo')).checkedCount,
+    ).toBe(2);
+
+    // 6. Invalid nodeKey returns self-correcting availableShockKeys list
+    const badNode = await actions.runMacroShock({
+      nodeKey: 'nonexistent_metric',
+      delta: 5,
+    });
+    expect(badNode.ok).toBe(false);
+    expect(badNode.code).toBe('INVALID_NODE_KEY');
+    expect((badNode.availableShockKeys as unknown[]).length).toBe(7);
+
+    // 7. create_diligence_task creates real Jira ticket, widens variance, updates audit chain
+    const taskRes = await actions.createDiligenceTask(
+      {
+        thesisId: 'APX-MY',
+        nodeKey: 'EBITDA Margin',
+        summary: 'Confirm gold-wire supplier pass-through clause',
+        isCritical: 'true',
+      },
+      { accountId: 'rovo-user-42' },
+    );
+    expect(taskRes.ok).toBe(true);
+    expect(taskRes.issueKey).toBe('KAN-6');
+    expect(taskRes.boundNodeKey).toBe('ebitda_margin');
+    expect(taskRes.isCritical).toBe(true);
+    expect(taskRes.auditHashPrefix).toBeTruthy();
+
+    const finalAudit = await orchestrator.verifyAuditTrail(
+      'thesis-apx-my-demo',
+    );
+    expect(finalAudit.valid).toBe(true);
+    expect(finalAudit.checkedCount).toBe(3);
+  });
+});
