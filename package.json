@@ -1,0 +1,25 @@
+{
+  "name": "hurdle",
+  "version": "0.1.0",
+  "description": "Automated stress-testing and approval gates in Jira and Confluence that block investment deals when market shifts or diligence issues break the math.",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "build:ui": "npm --prefix static/hurdle-ui run build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint:forge": "forge lint"
+  },
+  "dependencies": {
+    "@forge/api": "^6.1.0",
+    "@forge/events": "^2.0.5",
+    "@forge/kvs": "^1.1.0",
+    "@forge/resolver": "^2.0.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.2",
+    "vitest": "^3.0.5"
+  }
+}

@@ -1,0 +1,229 @@
+modules:
+  jira:projectPage:
+    - key: hurdle-project-page
+      resource: hurdle-ui
+      resolver:
+        function: resolver
+      title: Hurdle
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+
+  jira:issuePanel:
+    - key: hurdle-issue-panel
+      resource: hurdle-ui
+      resolver:
+        function: resolver
+      title: Hurdle IC Gate
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+      viewportSize: large
+
+  confluence:spacePage:
+    - key: hurdle-confluence-space
+      resource: hurdle-ui
+      resolver:
+        function: resolver
+      title: Hurdle
+      route: hurdle
+
+  confluence:contentBylineItem:
+    - key: hurdle-confluence-byline
+      resource: hurdle-ui
+      resolver:
+        function: resolver
+      title: Hurdle Gate
+      tooltip: Inspect Hurdle stress-test and IC Ship Gate for this memo
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+
+  trigger:
+    - key: hurdle-jira-updated-trigger
+      function: jira-updated-fn
+      events:
+        - avi:jira:updated:issue
+
+  rovo:agent:
+    - key: hurdle-analyst-agent
+      name: Hurdle Scenario Assistant
+      description: Helps teams review assumption tables, summarize stress-test metrics, and draft diligence checklists for human reviewers.
+      prompt: >
+        You are a helpful assistant that supports analysts and human reviewers
+        working in Jira and Confluence. Use your Hurdle actions and skills to
+        retrieve assumption summaries, run sensitivity scenarios, highlight
+        open Jira tasks, and draft follow-up checklists for human decision-makers.
+        All final decisions remain with human reviewers.
+      conversationStarters:
+        - Summarize the active assumptions and current readiness checks
+        - Run a sensitivity scenario on FX rate and discount rate
+        - Which assumptions contribute the largest variance right now?
+      actions:
+        - get_thesis_state
+        - list_theses
+        - check_ic_gate
+        - run_macro_shock
+        - create_diligence_task
+      skills:
+        - hurdle-audit-skill
+
+  rovo:skill:
+    - key: hurdle-audit-skill
+      source:
+        dir: skills/hurdle-red-team
+      dependencies:
+        tools:
+          - get_thesis_state
+          - list_theses
+          - check_ic_gate
+          - run_macro_shock
+          - create_diligence_task
+
+  rovo:mcp:
+    - key: hurdle-mcp-server
+      name: Hurdle Risk Engine
+      tools:
+        - get_thesis_state
+        - list_theses
+        - check_ic_gate
+        - run_macro_shock
+        - create_diligence_task
+
+  action:
+    - key: get_thesis_state
+      name: Get Thesis State
+      function: act-get-thesis
+      actionVerb: GET
+      description: Retrieve a deal thesis DAG, P(Hurdle Met), CVaR 5% tail risk, Jira
+        diligence bindings, and IC Ship Gate status.
+      inputs:
+        thesisId:
+          title: Thesis ID
+          type: string
+          required: false
+          description: Optional thesis identifier. Defaults to the primary active thesis
+            if omitted.
+
+    - key: list_theses
+      name: List Active Theses
+      function: act-list-theses
+      actionVerb: GET
+      description: List all investment theses tracked by Hurdle along with their
+        current IC Ship Gate status.
+
+    - key: check_ic_gate
+      name: Check IC Ship Gate
+      function: act-check-gate
+      actionVerb: GET
+      description: Return the rule-by-rule mathematical proof for why a thesis is
+        CLEARED, DRIFT, or BLOCKED.
+      inputs:
+        thesisId:
+          title: Thesis ID
+          type: string
+          required: false
+          description: Optional thesis identifier.
+
+    - key: run_macro_shock
+      name: Run Macro Shock Simulation
+      function: act-run-shock
+      actionVerb: TRIGGER
+      description: Run a correlated Cholesky Student-t Monte Carlo shock against a
+        thesis assumption and return updated tail risk and gate status.
+      inputs:
+        thesisId:
+          title: Thesis ID
+          type: string
+          required: false
+          description: Optional thesis identifier.
+        nodeKey:
+          title: Assumption Key
+          type: string
+          required: true
+          description: Assumption node key to shock (for example fx_rate, wacc,
+            gross_margin, rev_cagr).
+        delta:
+          title: Shock Delta
+          type: number
+          required: true
+          description: Numeric shock delta to apply.
+        mode:
+          title: Shock Mode
+          type: string
+          required: false
+          description: Either absolute or relative_pct (defaults to absolute).
+
+    - key: create_diligence_task
+      name: Create Diligence Task
+      function: act-create-task
+      actionVerb: CREATE
+      description: Create a Jira due-diligence issue linked directly to an assumption
+        node so its status drives live risk variance.
+      inputs:
+        thesisId:
+          title: Thesis ID
+          type: string
+          required: false
+          description: Optional thesis identifier.
+        nodeKey:
+          title: Assumption Key
+          type: string
+          required: true
+          description: Assumption node key to bind this diligence issue to.
+        summary:
+          title: Issue Summary
+          type: string
+          required: true
+          description: Concise due-diligence task title.
+        isCritical:
+          title: Critical Blocker
+          type: boolean
+          required: false
+          description: Whether leaving this task unresolved blocks the IC Ship Gate.
+
+  function:
+    - key: resolver
+      handler: index.handler
+    - key: jira-updated-fn
+      handler: index.onJiraIssueUpdated
+    - key: act-get-thesis
+      handler: index.getThesisState
+    - key: act-list-theses
+      handler: index.listTheses
+    - key: act-check-gate
+      handler: index.checkIcGate
+    - key: act-run-shock
+      handler: index.runMacroShock
+    - key: act-create-task
+      handler: index.createDiligenceTask
+
+resources:
+  - key: hurdle-ui
+    path: static/hurdle-ui/dist
+
+permissions:
+  scopes:
+    - storage:app
+    - read:jira-work
+    - write:jira-work
+    - read:page:confluence
+    - write:page:confluence
+    - read:space:confluence
+  external:
+    fetch:
+      backend:
+        - address: api.frankfurter.app
+
+app:
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
+  rovo:
+    tag: hurdle
+    description: Stress-test deal assumptions, run Monte Carlo scenarios, and audit Jira diligence gates.
+    keywords:
+      - finance
+      - risk
+      - diligence
+  compatibility:
+    jira:
+      required: true
+    confluence:
+      required: false
+  id: ari:cloud:ecosystem::app/86ef8c82-251e-4857-95fa-67837e29e99b
