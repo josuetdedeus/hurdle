@@ -1,9 +1,17 @@
 import type {
   AssumptionUnit,
+  BreakevenDriver,
   GateStatus,
   JiraDiligenceState,
+  SimulationResult,
+  ThesisGraph,
+  ThesisMeta,
+  ThesisSummaryItem,
   ValuationModelType,
 } from './types';
+
+export const DOWNSIDE_CASE_TOOLTIP =
+  'Average outcome across the worst 5% of scenarios.';
 
 export function formatAssumptionValue(value: number, unit: AssumptionUnit): string {
   if (!Number.isFinite(value)) return '--';
@@ -74,6 +82,125 @@ export function diligenceLabel(state: JiraDiligenceState): string {
     case 'flagged':
       return 'Flagged';
   }
+}
+
+export function shortenDriverName(label: string): string {
+  const lower = label.toLowerCase();
+  if (lower.includes('revenue cagr') || lower.includes('revenue growth')) {
+    return 'Revenue growth';
+  }
+  if (lower.includes('ebitda margin')) return 'EBITDA margin';
+  if (lower.includes('wacc') || lower.includes('discount rate')) return 'Discount rate';
+  if (lower.includes('usd/myr')) return 'USD/MYR';
+  if (lower.includes('usd/eur')) return 'USD/EUR';
+  if (lower.includes('accreditation')) return 'MOH accreditation';
+  if (lower.includes('insurer')) return 'Insurer retention';
+  if (lower.includes('cash flow') || lower.includes('fcf')) return 'Cash flow conversion';
+  if (lower.includes('terminal growth')) return 'Terminal growth';
+  if (lower.includes('exit ev/ebitda') || lower.includes('exit multiple')) {
+    return 'Exit multiple';
+  }
+  if (lower.includes('floating debt')) return 'Debt rate';
+  return label;
+}
+
+function shortenTicketLabel(summary: string): string {
+  const cleaned = summary
+    .replace(/^(Verify|Audit|Confirm|Review|Check)\s+/i, '')
+    .replace(/\s*\([^)]*\)\s*/g, ' ')
+    .trim();
+  const words = cleaned.split(/\s+/);
+  return words.slice(0, 4).join(' ') || summary;
+}
+
+/**
+ * One short plain-English verdict line for the deal header, issue panel, and Confluence macro.
+ * Avoids repeating metrics that already appear in the number cards and table below.
+ */
+export function formatShortVerdict(
+  meta: ThesisMeta,
+  result: SimulationResult,
+  graph: ThesisGraph,
+): string {
+  const pct = formatPct(result.pHurdleMet, 0);
+  const minPct = formatPct(meta.thresholds.minHurdleProbability, 0);
+  const targetPct = formatPct(meta.thresholds.driftHurdleProbability, 0);
+  const floorPct = `-${Math.abs(meta.thresholds.maxCvar5LossPct).toFixed(0)}%`;
+
+  if (result.gateStatus === 'CLEARED') {
+    return `Clears the +${meta.thresholds.targetUpsidePct}% hurdle in ${pct} of scenarios.`;
+  }
+
+  if (result.gateStatus === 'BLOCKED') {
+    if (result.pHurdleMet < meta.thresholds.minHurdleProbability) {
+      return `Blocked: ${pct} chance of clearing, the committee needs ${minPct}.`;
+    }
+    if (result.cvar5UpsidePct < -Math.abs(meta.thresholds.maxCvar5LossPct)) {
+      return `Blocked: downside case is ${formatSignedPct(result.cvar5UpsidePct, 1)}, worse than the ${floorPct} limit.`;
+    }
+    const flagged = graph.nodes
+      .flatMap((n) => n.jiraBindings)
+      .find((b) => b.diligenceState === 'flagged' && b.isCritical);
+    if (flagged) {
+      return `Blocked: ${shortenTicketLabel(flagged.summary)} is flagged.`;
+    }
+    return `Blocked: open committee checks must clear before approval.`;
+  }
+
+  // DRIFT (At risk)
+  if (result.pHurdleMet < meta.thresholds.driftHurdleProbability) {
+    return `At risk: ${pct} chance of clearing, target is ${targetPct}.`;
+  }
+  if (result.cvar5UpsidePct < -Math.abs(meta.thresholds.maxCvar5LossPct) + 3) {
+    return `At risk: downside case is ${formatSignedPct(result.cvar5UpsidePct, 1)}, near the ${floorPct} limit.`;
+  }
+  return `At risk: linked assumptions need verification.`;
+}
+
+/**
+ * Plain-English one-sentence condition for each row of the "What has to be true" table.
+ */
+export function formatBreakevenSentence(row: BreakevenDriver): string {
+  const name = shortenDriverName(row.label);
+  const today = formatAssumptionValue(row.currentValue, row.unit);
+
+  if (row.failureMode === 'needs_recovery') {
+    if (row.breakevenValue !== null) {
+      const target = formatAssumptionValue(row.breakevenValue, row.unit);
+      if (row.direction === 'above') {
+        return `${name} must reach ${target} (today ${today}).`;
+      }
+      return `${name} must fall below ${target} (today ${today}).`;
+    }
+    return `${name} can't clear the hurdle on its own.`;
+  }
+
+  if (row.failureMode !== 'resilient' && row.breakevenValue !== null) {
+    const limit = formatAssumptionValue(row.breakevenValue, row.unit);
+    if (row.direction === 'above') {
+      return `${name} must stay below ${limit} (today ${today}).`;
+    }
+    return `${name} must stay above ${limit} (today ${today}).`;
+  }
+
+  return `${name} stays within range across modeled moves (today ${today}).`;
+}
+
+/**
+ * Formats the portfolio "Primary reason" cell cleanly, never showing math notation or "None".
+ */
+export function formatPrimaryReason(deal: ThesisSummaryItem): string {
+  if (deal.gateStatus === 'CLEARED') return '';
+  const raw = (deal.primaryBlocker ?? '').trim();
+  if (!raw || raw.toLowerCase() === 'none') return '';
+  // Guard against any cached legacy math notation like "P(Upside >= +15%): 24.3%"
+  if (/^P\(/i.test(raw)) {
+    if (deal.gateStatus === 'BLOCKED') {
+      return `Chance of clearing below 60%`;
+    }
+    return `Chance of clearing below 75%`;
+  }
+  return raw;
 }
 
 export function formatShortTimestamp(iso: string): string {

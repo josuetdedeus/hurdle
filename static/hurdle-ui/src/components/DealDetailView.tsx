@@ -17,10 +17,13 @@ import {
 import { openConfluencePage, openJiraIssue } from '../api';
 import signalBg from '../brand/signal-bg.jpg';
 import {
+  DOWNSIDE_CASE_TOOLTIP,
   diligenceLabel,
   formatAssumptionValue,
+  formatBreakevenSentence,
   formatPct,
   formatShortTimestamp,
+  formatShortVerdict,
   formatSignedPct,
   formatValuationMetric,
   gateClass,
@@ -295,19 +298,21 @@ export const DealDetailView: React.FC<DealDetailViewProps> = ({
                     {gateLabel(activeResult.gateStatus)}
                   </span>
                   {hasActiveOverride && (
-                    <span className="h-pill neutral" style={{ background: 'rgba(243,245,238,0.16)', color: 'var(--signal-mist)', borderColor: 'rgba(243,245,238,0.26)' }}>
+                    <span className="h-pill neutral">
+                      <span className="h-pill-dot" />
                       Override active
                     </span>
                   )}
                   {isPreviewing && (
-                    <span className="h-pill neutral" style={{ background: 'rgba(198,242,78,0.18)', color: 'var(--signal-lime)', borderColor: 'rgba(198,242,78,0.34)' }}>
+                    <span className="h-pill neutral">
+                      <span className="h-pill-dot" />
                       Shock preview
                     </span>
                   )}
                 </div>
 
                 <div className="h-body" style={{ color: 'rgba(243, 245, 238, 0.92)' }}>
-                  {activeResult.verdictSentence}
+                  {formatShortVerdict(meta, activeResult, graph)}
                 </div>
               </div>
 
@@ -394,21 +399,17 @@ export const DealDetailView: React.FC<DealDetailViewProps> = ({
             </div>
 
             <div className="h-metric-card">
-              <div
-                className="h-metric-value mono"
-                style={{
-                  color:
-                    activeResult.cvar5UpsidePct < -meta.thresholds.maxCvar5LossPct
-                      ? 'var(--danger-fg)'
-                      : 'var(--text)',
-                }}
-              >
+              <div className="h-metric-value mono">
                 <AnimatedNumber
                   value={activeResult.cvar5UpsidePct}
                   format={(v) => formatSignedPct(v, 1)}
                 />
               </div>
-              <div className="h-metric-label">Worst 5% average</div>
+              <div className="h-metric-label">
+                <span className="h-tip" title={DOWNSIDE_CASE_TOOLTIP}>
+                  Downside case
+                </span>
+              </div>
               <div className="h-metric-sub mono">
                 Limit -{meta.thresholds.maxCvar5LossPct.toFixed(0)}%
               </div>
@@ -456,9 +457,8 @@ export const DealDetailView: React.FC<DealDetailViewProps> = ({
                 <thead>
                   <tr>
                     <th>Condition</th>
-                    <th>Today</th>
-                    <th>Fails at</th>
-                    <th>Headroom</th>
+                    <th>Threshold</th>
+                    <th>Status</th>
                     <th>Jira check</th>
                     <th style={{ textAlign: 'right' }}></th>
                   </tr>
@@ -466,56 +466,27 @@ export const DealDetailView: React.FC<DealDetailViewProps> = ({
                 <tbody>
                   {visibleBreakevens.map((row) => {
                     const node = nodeByKey.get(row.nodeKey);
-                    const absHeadroom =
-                      row.headroomPct !== null ? Math.abs(row.headroomPct) : null;
-                    const barPct =
-                      row.failureMode === 'resilient'
-                        ? 100
-                        : row.failureMode === 'needs_recovery'
-                          ? 12
-                          : Math.max(12, Math.min(100, (absHeadroom ?? 20) * 4));
-                    const barColor =
-                      row.failureMode === 'needs_recovery'
-                        ? 'var(--chart-danger)'
-                        : absHeadroom !== null && absHeadroom < 8
-                          ? 'var(--warning-fg)'
-                          : 'var(--chart-cleared)';
+                    const sentence = formatBreakevenSentence(row);
+                    const isMet = row.failureMode !== 'needs_recovery';
+                    const thresholdText =
+                      row.breakevenValue !== null
+                        ? `${row.direction === 'above' ? '>' : '<'} ${formatAssumptionValue(row.breakevenValue, row.unit)}`
+                        : '';
 
                     return (
                       <tr key={row.nodeKey}>
-                        <td style={{ maxWidth: 420 }}>
+                        <td style={{ maxWidth: 460 }}>
                           <div style={{ fontWeight: 500, color: 'var(--text)' }}>
-                            {renderSentenceWithMonoNumbers(row.plainSentence)}
-                          </div>
-                          <div className="h-caption" style={{ color: 'var(--text-subtlest)', marginTop: 2 }}>
-                            {row.label} · <span className="mono">{row.varianceSharePct.toFixed(0)}%</span> of risk
+                            {renderSentenceWithMonoNumbers(sentence)}
                           </div>
                         </td>
-                        <td className="mono" style={{ fontWeight: 500, whiteSpace: 'nowrap' }}>
-                          {formatAssumptionValue(row.currentValue, row.unit)}
+                        <td className="mono" style={{ fontWeight: 500, whiteSpace: 'nowrap', color: 'var(--text)' }}>
+                          {thresholdText}
                         </td>
-                        <td className="mono" style={{ fontWeight: 600, whiteSpace: 'nowrap' }}>
-                          {row.breakevenValue !== null
-                            ? `${row.direction === 'above' ? '>' : '<'} ${formatAssumptionValue(row.breakevenValue, row.unit)}`
-                            : row.failureMode === 'resilient'
-                              ? 'Wide'
-                              : 'Breached'}
-                        </td>
-                        <td className="mono" style={{ whiteSpace: 'nowrap' }}>
-                          <span className="h-headroom-track">
-                            <span
-                              className="h-headroom-fill"
-                              style={{ width: `${barPct}%`, background: barColor }}
-                            />
-                          </span>
-                          <span className="h-caption" style={{ color: 'var(--text-subtle)' }}>
-                            {row.failureMode === 'resilient'
-                              ? 'Wide'
-                              : row.failureMode === 'needs_recovery'
-                                ? 'Breached'
-                                : absHeadroom !== null
-                                  ? `${absHeadroom.toFixed(1)}%`
-                                  : '--'}
+                        <td style={{ whiteSpace: 'nowrap' }}>
+                          <span className={`h-pill ${isMet ? 'cleared' : 'neutral'}`}>
+                            <span className="h-pill-dot" />
+                            {isMet ? 'Met' : 'Not met'}
                           </span>
                         </td>
                         <td>
@@ -528,15 +499,12 @@ export const DealDetailView: React.FC<DealDetailViewProps> = ({
                                   onClick={() => openJiraIssue(b.issueKey)}
                                   title={`${b.summary} (${b.statusName})`}
                                 >
+                                  <span className="h-pill-dot" />
                                   {b.issueKey} · {diligenceLabel(b.diligenceState)}
                                 </button>
                               ))}
                             </div>
-                          ) : (
-                            <span className="h-caption" style={{ color: 'var(--text-subtlest)' }}>
-                              None
-                            </span>
-                          )}
+                          ) : null}
                         </td>
                         <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
                           {node && (
@@ -897,21 +865,17 @@ export const DealDetailView: React.FC<DealDetailViewProps> = ({
               </div>
 
               <div className="h-metric-card">
-                <div
-                  className="h-metric-value mono"
-                  style={{
-                    color:
-                      activeResult.cvar5UpsidePct < -meta.thresholds.maxCvar5LossPct
-                        ? 'var(--danger-fg)'
-                        : 'var(--text)',
-                  }}
-                >
+                <div className="h-metric-value mono">
                   <AnimatedNumber
                     value={activeResult.cvar5UpsidePct}
                     format={(v) => formatSignedPct(v, 1)}
                   />
                 </div>
-                <div className="h-metric-label">Worst 5% average</div>
+                <div className="h-metric-label">
+                  <span className="h-tip" title={DOWNSIDE_CASE_TOOLTIP}>
+                    Downside case
+                  </span>
+                </div>
                 <div className="h-metric-sub mono">
                   Baseline {formatSignedPct(latest.cvar5UpsidePct, 1)}
                 </div>
@@ -975,36 +939,22 @@ export const DealDetailView: React.FC<DealDetailViewProps> = ({
                     <div className="h-metric-label">Gate transition</div>
                   </div>
                   <div className="h-metric-card">
-                    <div
-                      className="h-metric-value mono"
-                      style={{
-                        fontSize: 25,
-                        color:
-                          reviewDiff.pHurdleDeltaPp < 0
-                            ? 'var(--danger-fg)'
-                            : 'var(--text)',
-                      }}
-                    >
+                    <div className="h-metric-value mono" style={{ fontSize: 25 }}>
                       {reviewDiff.pHurdleDeltaPp >= 0 ? '+' : ''}
                       {reviewDiff.pHurdleDeltaPp.toFixed(1)} pts
                     </div>
                     <div className="h-metric-label">Chance of clearing delta</div>
                   </div>
                   <div className="h-metric-card">
-                    <div
-                      className="h-metric-value mono"
-                      style={{
-                        fontSize: 25,
-                        color:
-                          reviewDiff.cvar5DeltaPp < 0
-                            ? 'var(--danger-fg)'
-                            : 'var(--text)',
-                      }}
-                    >
+                    <div className="h-metric-value mono" style={{ fontSize: 25 }}>
                       {reviewDiff.cvar5DeltaPp >= 0 ? '+' : ''}
                       {reviewDiff.cvar5DeltaPp.toFixed(1)} pts
                     </div>
-                    <div className="h-metric-label">Worst 5% delta</div>
+                    <div className="h-metric-label">
+                      <span className="h-tip" title={DOWNSIDE_CASE_TOOLTIP}>
+                        Downside case delta
+                      </span>
+                    </div>
                   </div>
                 </div>
 
@@ -1088,7 +1038,11 @@ export const DealDetailView: React.FC<DealDetailViewProps> = ({
                   <th>Time</th>
                   <th>Gate</th>
                   <th>Chance</th>
-                  <th>Worst 5%</th>
+                  <th>
+                    <span className="h-tip" title={DOWNSIDE_CASE_TOOLTIP}>
+                      Downside case
+                    </span>
+                  </th>
                   <th>Summary</th>
                 </tr>
               </thead>
@@ -1100,6 +1054,7 @@ export const DealDetailView: React.FC<DealDetailViewProps> = ({
                     </td>
                     <td>
                       <span className={`h-pill ${gateClass(snap.gateStatus)}`}>
+                        <span className="h-pill-dot" />
                         {gateLabel(snap.gateStatus)}
                       </span>
                     </td>

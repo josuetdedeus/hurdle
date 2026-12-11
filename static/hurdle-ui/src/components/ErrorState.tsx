@@ -14,7 +14,7 @@ export const ErrorState: React.FC<ErrorStateProps> = ({ message, onRetry }) => (
           width={20}
           height={20}
           strokeWidth={1.5}
-          style={{ color: 'var(--danger-fg)', flexShrink: 0, marginTop: 2 }}
+          style={{ color: 'var(--text-subtle)', flexShrink: 0, marginTop: 2 }}
         />
         <div style={{ flex: 1 }}>
           <h2 className="h-h3" style={{ margin: '0 0 8px' }}>

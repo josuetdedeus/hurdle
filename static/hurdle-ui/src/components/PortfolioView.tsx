@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ArrowUpRight,
   HalfMoon,
@@ -16,8 +16,9 @@ import {
 } from '../api';
 import signalBg from '../brand/signal-bg.jpg';
 import {
+  DOWNSIDE_CASE_TOOLTIP,
   formatPct,
-  formatShortTimestamp,
+  formatPrimaryReason,
   formatSignedPct,
   gateClass,
   gateLabel,
@@ -58,6 +59,12 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({
 }) => {
   const [showSetup, setShowSetup] = useState(!validatorHeartbeat);
   const projectKey = defaultProjectKey ?? deals[0]?.projectKey ?? projects[0]?.key ?? 'KAN';
+
+  useEffect(() => {
+    if (validatorHeartbeat) {
+      setShowSetup(false);
+    }
+  }, [validatorHeartbeat]);
 
   const clearedCount = deals.filter((d) => d.gateStatus === 'CLEARED').length;
   const driftCount = deals.filter((d) => d.gateStatus === 'DRIFT').length;
@@ -150,12 +157,15 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({
 
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                 <span className="h-pill cleared">
+                  <span className="h-pill-dot" />
                   <span className="mono">{clearedCount}</span> Clears hurdle
                 </span>
                 <span className="h-pill drift">
+                  <span className="h-pill-dot" />
                   <span className="mono">{driftCount}</span> At risk
                 </span>
                 <span className="h-pill blocked">
+                  <span className="h-pill-dot" />
                   <span className="mono">{blockedCount}</span> Blocked
                 </span>
               </div>
@@ -164,17 +174,24 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({
         </div>
       </div>
 
-      {/* Workflow Validator Gate Status */}
+      {/* Workflow Validator Gate Status (collapsed by default once attached) */}
       <div className="h-card" style={{ marginBottom: 24 }}>
-        <div className="h-card-header" style={{ padding: '12px 24px', borderBottom: showSetup ? '1px solid var(--border)' : 'none' }}>
+        <div
+          className="h-card-header"
+          style={{
+            padding: '12px 24px',
+            borderBottom: showSetup ? '1px solid var(--border)' : 'none',
+          }}
+        >
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
             <span className={`h-pill ${validatorHeartbeat ? 'cleared' : 'neutral'}`}>
+              <span className="h-pill-dot" />
               {validatorHeartbeat ? 'Gate active' : 'Gate setup'}
             </span>
             <span className="h-body" style={{ color: 'var(--text)' }}>
               {validatorHeartbeat
-                ? `Jira workflow gate checked ${validatorHeartbeat.lastIssueKey} at ${formatShortTimestamp(validatorHeartbeat.lastCheckedAt)} (${validatorHeartbeat.lastResult.replace('_', ' ')}).`
-                : 'Add Hurdle Approval Gate to your Jira transition into Approved or Done to block failing deals.'}
+                ? `Approval gate is on for ${projectKey}.`
+                : `Add Hurdle Approval Gate to your ${projectKey} transition into Approved or Done to block failing deals.`}
             </span>
           </div>
           <button
@@ -212,7 +229,7 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({
               </li>
               <li>
                 Save the workflow. Non-deal issues pass untouched while blocked deals stop with the
-                exact reason.
+                reason.
               </li>
             </ul>
             <button
@@ -235,78 +252,82 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({
               <th>Deal</th>
               <th>Gate</th>
               <th>Chance of clearing</th>
-              <th>Worst 5% average</th>
+              <th>
+                <span className="h-tip" title={DOWNSIDE_CASE_TOOLTIP}>
+                  Downside case
+                </span>
+              </th>
               <th>Primary reason</th>
               <th>Jira ticket</th>
               <th style={{ textAlign: 'right' }}></th>
             </tr>
           </thead>
           <tbody>
-            {deals.map((deal) => (
-              <tr
-                key={deal.id}
-                onClick={() => onSelectDeal(deal.id)}
-                style={{ cursor: 'pointer' }}
-              >
-                <td>
-                  <div style={{ fontWeight: 600, color: 'var(--text)' }}>
-                    {deal.title.replace(/\s*\(Acquisition\)$/i, '')}
-                  </div>
-                  <div className="mono h-caption" style={{ color: 'var(--text-subtlest)' }}>
-                    {deal.code} · {deal.sector}
-                  </div>
-                </td>
-                <td>
-                  <span className={`h-pill ${gateClass(deal.gateStatus)}`}>
-                    <span className="h-pill-dot" />
-                    {gateLabel(deal.gateStatus)}
-                  </span>
-                  {deal.hasActiveOverride && (
-                    <div style={{ marginTop: 4 }}>
-                      <span className="h-pill neutral">Override active</span>
-                    </div>
-                  )}
-                </td>
-                <td className="mono" style={{ fontWeight: 600, fontSize: 16 }}>
-                  {formatPct(deal.pHurdleMet, 0)}
-                </td>
-                <td
-                  className="mono"
-                  style={{
-                    color: deal.cvar5UpsidePct < -22 ? 'var(--danger-fg)' : 'var(--text)',
-                    fontWeight: 500,
-                  }}
+            {deals.map((deal) => {
+              const reason = formatPrimaryReason(deal);
+              return (
+                <tr
+                  key={deal.id}
+                  onClick={() => onSelectDeal(deal.id)}
+                  style={{ cursor: 'pointer' }}
                 >
-                  {formatSignedPct(deal.cvar5UpsidePct, 1)}
-                </td>
-                <td className="h-body" style={{ color: 'var(--text-subtle)', maxWidth: 280 }}>
-                  {deal.primaryBlocker ?? 'Clears return hurdle and diligence checks'}
-                </td>
-                <td onClick={(e) => e.stopPropagation()}>
-                  {deal.icIssueKey ? (
-                    <button
-                      className="h-jira-chip mono"
-                      onClick={() => openJiraIssue(deal.icIssueKey!)}
-                    >
-                      {deal.icIssueKey}
-                      <ArrowUpRight width={16} height={16} strokeWidth={1.5} />
-                    </button>
-                  ) : (
-                    <span className="h-caption" style={{ color: 'var(--text-subtlest)' }}>
-                      Unlinked
+                  <td>
+                    <div style={{ fontWeight: 600, color: 'var(--text)' }}>
+                      {deal.title.replace(/\s*\(Acquisition\)$/i, '')}
+                    </div>
+                    <div className="mono h-caption" style={{ color: 'var(--text-subtlest)' }}>
+                      {deal.code} · {deal.sector}
+                    </div>
+                  </td>
+                  <td>
+                    <span className={`h-pill ${gateClass(deal.gateStatus)}`}>
+                      <span className="h-pill-dot" />
+                      {gateLabel(deal.gateStatus)}
                     </span>
-                  )}
-                </td>
-                <td style={{ textAlign: 'right' }} onClick={(e) => e.stopPropagation()}>
-                  <button
-                    className="h-btn h-btn-sm"
-                    onClick={() => onSelectDeal(deal.id)}
-                  >
-                    Open
-                  </button>
-                </td>
-              </tr>
-            ))}
+                    {deal.hasActiveOverride && (
+                      <div style={{ marginTop: 4 }}>
+                        <span className="h-pill neutral">
+                          <span className="h-pill-dot" />
+                          Override active
+                        </span>
+                      </div>
+                    )}
+                  </td>
+                  <td className="mono" style={{ fontWeight: 600, fontSize: 16 }}>
+                    {formatPct(deal.pHurdleMet, 0)}
+                  </td>
+                  <td className="mono" style={{ color: 'var(--text)', fontWeight: 500 }}>
+                    {formatSignedPct(deal.cvar5UpsidePct, 1)}
+                  </td>
+                  <td className="h-body" style={{ color: 'var(--text-subtle)', maxWidth: 280 }}>
+                    {reason}
+                  </td>
+                  <td onClick={(e) => e.stopPropagation()}>
+                    {deal.icIssueKey ? (
+                      <button
+                        className="h-jira-chip mono"
+                        onClick={() => openJiraIssue(deal.icIssueKey!)}
+                      >
+                        {deal.icIssueKey}
+                        <ArrowUpRight width={16} height={16} strokeWidth={1.5} />
+                      </button>
+                    ) : (
+                      <span className="h-caption" style={{ color: 'var(--text-subtlest)' }}>
+                        Unlinked
+                      </span>
+                    )}
+                  </td>
+                  <td style={{ textAlign: 'right' }} onClick={(e) => e.stopPropagation()}>
+                    <button
+                      className="h-btn h-btn-sm"
+                      onClick={() => onSelectDeal(deal.id)}
+                    >
+                      Open
+                    </button>
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>

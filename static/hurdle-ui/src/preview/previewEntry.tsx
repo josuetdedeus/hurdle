@@ -165,12 +165,20 @@ function toSummary(bundle: ThesisBundle): ThesisSummaryItem {
     n.jiraBindings.filter((b) => b.diligenceState !== 'verified'),
   );
   const flagged = openTickets.find((t) => t.diligenceState === 'flagged');
-  let primaryBlocker: string | undefined;
-  if (flagged) {
-    primaryBlocker = `${flagged.issueKey} flagged: ${flagged.summary}`;
-  } else if (bundle.latest.gateStatus === 'DRIFT') {
-    const firstRisk = bundle.latest.breakevens?.[0];
-    primaryBlocker = firstRisk?.plainSentence ?? 'Below target hurdle probability';
+  let primaryBlocker = '';
+  if (bundle.latest.gateStatus !== 'CLEARED') {
+    if (flagged) {
+      const cleaned = flagged.summary
+        .replace(/^(Verify|Audit|Confirm|Review|Check)\s+/i, '')
+        .split(/\s+/)
+        .slice(0, 4)
+        .join(' ');
+      primaryBlocker = `${cleaned} flagged`;
+    } else if (bundle.latest.gateStatus === 'DRIFT') {
+      primaryBlocker = `Chance of clearing below ${Math.round(bundle.meta.thresholds.driftHurdleProbability * 100)}%`;
+    } else {
+      primaryBlocker = `Chance of clearing below ${Math.round(bundle.meta.thresholds.minHurdleProbability * 100)}%`;
+    }
   }
   const head = bundle.auditTrail[bundle.auditTrail.length - 1];
   return {

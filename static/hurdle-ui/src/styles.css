@@ -60,28 +60,21 @@ html[data-color-mode='light'] {
   --brand-fg: #1F4D1A;
   --brand-soft: #E8EFE2;
 
-  /* Cleared uses Lime fill + Deep text (12.7:1 contrast) */
-  --cleared-bg: #C6F24E;
-  --cleared-fg: #0F2410;
-  --cleared-border: rgba(31, 77, 26, 0.22);
+  --neutral-bg: var(--ds-background-neutral, rgba(9, 30, 66, 0.06));
+  --neutral-hover: var(--ds-background-neutral-hovered, rgba(9, 30, 66, 0.1));
 
-  /* At risk uses ADS Warning tokens ONLY */
-  --warning-bg: var(--ds-background-warning, #FFF7D6);
-  --warning-fg: var(--ds-text-warning, #8F4200);
-  --warning-border: var(--ds-border-warning, rgba(165, 72, 0, 0.28));
-
-  /* Blocked & CVaR tail use ADS Danger tokens ONLY */
-  --danger-bg: var(--ds-background-danger, #FFECEB);
-  --danger-fg: var(--ds-text-danger, #AE2E24);
-  --danger-border: var(--ds-border-danger, rgba(174, 46, 36, 0.28));
-
-  --neutral-bg: rgba(15, 36, 16, 0.05);
-  --neutral-hover: rgba(15, 36, 16, 0.09);
+  /* Neutral status pill surface + colored 6px status dots ONLY */
+  --pill-bg: var(--ds-background-neutral, #F1F2F4);
+  --pill-border: rgba(15, 36, 16, 0.1);
+  --dot-cleared: #1F4D1A;
+  --dot-warning: var(--ds-icon-warning, #CF9F02);
+  --dot-danger: var(--ds-icon-danger, #E2483D);
+  --dot-neutral: var(--ds-icon-subtle, #626F86);
 
   --chart-neutral: #9AA398;
+  --chart-tail: rgba(15, 36, 16, 0.11);
   --chart-curve: #26301F;
   --chart-cleared: #5E9E2E;
-  --chart-danger: #E2483D;
   --chart-offer: #5E6B5C;
 
   --skel-a: rgba(15, 36, 16, 0.06);
@@ -107,28 +100,21 @@ html[data-color-mode='dark'] {
   --brand-fg: #C6F24E;
   --brand-soft: rgba(198, 242, 78, 0.12);
 
-  /* Cleared pill on dark: Lime fill + Deep text (12.7:1) */
-  --cleared-bg: #C6F24E;
-  --cleared-fg: #0F2410;
-  --cleared-border: rgba(198, 242, 78, 0.35);
+  --neutral-bg: var(--ds-background-neutral, rgba(161, 189, 217, 0.1));
+  --neutral-hover: var(--ds-background-neutral-hovered, rgba(161, 189, 217, 0.16));
 
-  /* At risk uses ADS Warning dark tokens ONLY */
-  --warning-bg: var(--ds-background-warning, #332B14);
-  --warning-fg: var(--ds-text-warning, #F5CD47);
-  --warning-border: var(--ds-border-warning, rgba(245, 205, 71, 0.32));
-
-  /* Blocked & CVaR tail use ADS Danger dark tokens ONLY */
-  --danger-bg: var(--ds-background-danger, #3D1F1D);
-  --danger-fg: var(--ds-text-danger, #FD9891);
-  --danger-border: var(--ds-border-danger, rgba(253, 152, 145, 0.32));
-
-  --neutral-bg: rgba(243, 245, 238, 0.07);
-  --neutral-hover: rgba(243, 245, 238, 0.13);
+  /* Neutral status pill surface + colored 6px status dots ONLY */
+  --pill-bg: var(--ds-background-neutral, #282E28);
+  --pill-border: rgba(243, 245, 238, 0.14);
+  --dot-cleared: #5E9E2E;
+  --dot-warning: var(--ds-icon-warning, #F5CD47);
+  --dot-danger: var(--ds-icon-danger, #F87168);
+  --dot-neutral: var(--ds-icon-subtle, #9FADBC);
 
   --chart-neutral: #6D7A69;
+  --chart-tail: rgba(243, 245, 238, 0.14);
   --chart-curve: #D7DED2;
   --chart-cleared: #5E9E2E;
-  --chart-danger: #F87168;
   --chart-offer: #A5B1A0;
 
   --shadow-soft: 0 8px 24px rgba(0, 0, 0, 0.32);
@@ -405,63 +391,54 @@ html[data-color-mode='dark'] .h-btn-primary:hover:not(:disabled) {
   font-size: var(--fs-12);
 }
 
-/* Gate Pills (strictly full rounding 9999px) */
+/* Neutral Status Pills: ADS neutral subtle surface, default text, 6px colored dot ONLY */
 .h-pill {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   padding: 4px 12px;
   border-radius: var(--r-pill);
   font-size: var(--fs-12);
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.25;
   white-space: nowrap;
-  border: 1px solid transparent;
-}
-
-.h-pill.cleared {
-  background: var(--cleared-bg);
-  color: var(--cleared-fg);
-  border-color: var(--cleared-border);
-}
-
-.h-pill.drift {
-  background: var(--warning-bg);
-  color: var(--warning-fg);
-  border-color: var(--warning-border);
-}
-
-.h-pill.blocked {
-  background: var(--danger-bg);
-  color: var(--danger-fg);
-  border-color: var(--danger-border);
-}
-
-.h-pill.neutral {
-  background: var(--neutral-bg);
-  color: var(--text-subtle);
-  border-color: var(--border);
-}
-
-/* Hero band is always dark Signal green, so warning/danger pills inside it use calm dark-glass tints */
-.h-hero-band .h-pill.drift {
-  background: rgba(51, 43, 20, 0.86);
-  color: #F5CD47;
-  border-color: rgba(245, 205, 71, 0.36);
-}
-
-.h-hero-band .h-pill.blocked {
-  background: rgba(61, 31, 29, 0.88);
-  color: #FD9891;
-  border-color: rgba(253, 152, 145, 0.36);
+  background: var(--pill-bg);
+  color: var(--text);
+  border: 1px solid var(--pill-border);
 }
 
 .h-pill-dot {
   width: 6px;
   height: 6px;
   border-radius: var(--r-pill);
-  background: currentColor;
+  background: var(--dot-neutral);
   flex-shrink: 0;
+}
+
+.h-pill.cleared .h-pill-dot {
+  background: var(--dot-cleared);
+}
+
+.h-pill.drift .h-pill-dot {
+  background: var(--dot-warning);
+}
+
+.h-pill.blocked .h-pill-dot {
+  background: var(--dot-danger);
+}
+
+/* Neutral pills sitting over the dark Signal green hero band */
+.h-hero-band .h-pill {
+  background: rgba(243, 245, 238, 0.92);
+  color: #0F2410;
+  border-color: rgba(243, 245, 238, 0.4);
+}
+
+[data-theme='dark'] .h-hero-band .h-pill,
+html[data-color-mode='dark'] .h-hero-band .h-pill {
+  background: rgba(34, 42, 32, 0.92);
+  color: #F3F5EE;
+  border-color: rgba(243, 245, 238, 0.18);
 }
 
 /* Navigation Tabs (clean neutral + Forest/Lime active indicator) */
@@ -568,17 +545,17 @@ html[data-color-mode='dark'] .h-btn-primary:hover:not(:disabled) {
   border-bottom: none;
 }
 
-/* Jira Issue Chip (6px control radius, semantic ONLY for Flagged / Overdue) */
+/* Jira Issue Chip (same neutral pill with 6px dot, default text colour, zero red/amber text) */
 .h-jira-chip {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 8px;
-  border-radius: var(--r-control);
+  gap: 8px;
+  padding: 4px 12px;
+  border-radius: var(--r-pill);
   font-size: var(--fs-12);
   font-weight: 500;
-  border: 1px solid var(--border);
-  background: var(--surface);
+  border: 1px solid var(--pill-border);
+  background: var(--pill-bg);
   color: var(--text);
   cursor: pointer;
   transition: background 120ms ease, border-color 120ms ease;
@@ -586,26 +563,30 @@ html[data-color-mode='dark'] .h-btn-primary:hover:not(:disabled) {
 }
 
 .h-jira-chip:hover {
-  background: var(--surface-hovered);
+  background: var(--neutral-hover);
   border-color: var(--border-strong);
 }
 
-.h-jira-chip.flagged {
-  background: var(--danger-bg);
-  color: var(--danger-fg);
-  border-color: var(--danger-border);
+.h-jira-chip .h-pill-dot {
+  background: var(--dot-neutral);
 }
 
-.h-jira-chip.overdue {
-  background: var(--warning-bg);
-  color: var(--warning-fg);
-  border-color: var(--warning-border);
+.h-jira-chip.flagged .h-pill-dot {
+  background: var(--dot-danger);
 }
 
-.h-jira-chip.verified {
-  background: var(--surface-sunken);
-  color: var(--text-subtle);
-  border-color: var(--border);
+.h-jira-chip.overdue .h-pill-dot {
+  background: var(--dot-warning);
+}
+
+.h-jira-chip.verified .h-pill-dot {
+  background: var(--dot-cleared);
+}
+
+/* Tooltip trigger underline for Downside case */
+.h-tip {
+  border-bottom: 1px dotted var(--border-strong);
+  cursor: help;
 }
 
 /* Inputs & Sliders (6px radius) */

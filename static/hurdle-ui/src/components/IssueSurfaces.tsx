@@ -2,8 +2,11 @@ import React from 'react';
 import { ArrowUpRight, Refresh } from 'iconoir-react';
 import { openJiraIssue } from '../api';
 import {
+  DOWNSIDE_CASE_TOOLTIP,
   diligenceLabel,
+  formatBreakevenSentence,
   formatPct,
+  formatShortVerdict,
   formatSignedPct,
   formatValuationMetric,
   gateClass,
@@ -38,7 +41,6 @@ function renderMonoInline(sentence: string): React.ReactNode {
 
 /**
  * Jira Issue Context (`jira:issueContext`) right-hand sidebar glance.
- * Calm, dense, zero glass, zero left stripes.
  */
 export const IssueContextGlance: React.FC<SurfaceProps> = ({
   bundle,
@@ -66,7 +68,12 @@ export const IssueContextGlance: React.FC<SurfaceProps> = ({
           <span className="h-pill-dot" />
           {gateLabel(activeResult.gateStatus)}
         </span>
-        {hasOverride && <span className="h-pill neutral">Override</span>}
+        {hasOverride && (
+          <span className="h-pill neutral">
+            <span className="h-pill-dot" />
+            Override
+          </span>
+        )}
       </div>
       <div className="h-body" style={{ color: 'var(--text)', marginBottom: 4 }}>
         <span className="mono" style={{ fontWeight: 600 }}>
@@ -75,17 +82,18 @@ export const IssueContextGlance: React.FC<SurfaceProps> = ({
         chance of clearing +{meta.thresholds.targetUpsidePct}%
       </div>
       <div className="mono h-caption" style={{ color: 'var(--text-subtle)' }}>
-        Worst 5% {formatSignedPct(activeResult.cvar5UpsidePct, 1)} ·{' '}
-        {activeResult.openBlockerCount} open blockers
+        <span className="h-tip" title={DOWNSIDE_CASE_TOOLTIP}>
+          Downside case
+        </span>{' '}
+        {formatSignedPct(activeResult.cvar5UpsidePct, 1)} · {activeResult.openBlockerCount} open
+        blockers
       </div>
     </div>
   );
 };
 
 /**
- * Jira Issue Panel (`jira:issuePanel`)
- * Native hairline panel: verdict, 3 figures, compact outcome curve,
- * top 3 "What has to be true" lines, and open Jira checks. Zero glass.
+ * Jira Issue Panel (`jira:issuePanel`).
  */
 export const IssuePanelView: React.FC<SurfaceProps> = ({
   bundle,
@@ -107,7 +115,7 @@ export const IssuePanelView: React.FC<SurfaceProps> = ({
 
   return (
     <div className="h-panel">
-      {/* Verdict Card (hairline border, zero left stripe) */}
+      {/* Verdict Card */}
       <div className="h-card" style={{ padding: 16, marginBottom: 16 }}>
         <div
           style={{
@@ -140,7 +148,7 @@ export const IssuePanelView: React.FC<SurfaceProps> = ({
               </span>
             </div>
             <div className="h-body" style={{ color: 'var(--text-subtle)' }}>
-              {activeResult.verdictSentence}
+              {formatShortVerdict(meta, activeResult, graph)}
             </div>
           </div>
 
@@ -162,7 +170,7 @@ export const IssuePanelView: React.FC<SurfaceProps> = ({
         </div>
       </div>
 
-      {/* 3 Core Numbers */}
+      {/* 3 Core Numbers (default text colour only) */}
       <div className="h-metric-grid" style={{ marginBottom: 16 }}>
         <div className="h-metric-card" style={{ padding: 16 }}>
           <div className="h-metric-value mono" style={{ fontSize: 25 }}>
@@ -174,20 +182,13 @@ export const IssuePanelView: React.FC<SurfaceProps> = ({
         </div>
 
         <div className="h-metric-card" style={{ padding: 16 }}>
-          <div
-            className="h-metric-value mono"
-            style={{
-              fontSize: 25,
-              color:
-                activeResult.cvar5UpsidePct < -meta.thresholds.maxCvar5LossPct
-                  ? 'var(--danger-fg)'
-                  : 'var(--text)',
-            }}
-          >
+          <div className="h-metric-value mono" style={{ fontSize: 25 }}>
             {formatSignedPct(activeResult.cvar5UpsidePct, 1)}
           </div>
           <div className="h-caption" style={{ color: 'var(--text-subtle)' }}>
-            Worst 5% average
+            <span className="h-tip" title={DOWNSIDE_CASE_TOOLTIP}>
+              Downside case
+            </span>
           </div>
         </div>
 
@@ -230,7 +231,7 @@ export const IssuePanelView: React.FC<SurfaceProps> = ({
             }}
           >
             {topTruths.map((row) => (
-              <li key={row.nodeKey}>{renderMonoInline(row.plainSentence)}</li>
+              <li key={row.nodeKey}>{renderMonoInline(formatBreakevenSentence(row))}</li>
             ))}
           </ul>
         </div>
@@ -264,14 +265,12 @@ export const IssuePanelView: React.FC<SurfaceProps> = ({
                     className={`h-jira-chip mono ${t.diligenceState}`}
                     onClick={() => openJiraIssue(t.issueKey)}
                   >
-                    {t.issueKey}
+                    <span className="h-pill-dot" />
+                    {t.issueKey} · {diligenceLabel(t.diligenceState)}
                     <ArrowUpRight width={16} height={16} strokeWidth={1.5} />
                   </button>
                   <span className="h-body">{t.summary}</span>
                 </div>
-                <span className="mono h-caption" style={{ color: 'var(--text-subtlest)' }}>
-                  {diligenceLabel(t.diligenceState)}
-                </span>
               </div>
             ))}
           </div>
@@ -283,7 +282,6 @@ export const IssuePanelView: React.FC<SurfaceProps> = ({
 
 /**
  * Confluence Live Memo Macro (`macro`) and Content Byline.
- * Renders live gate status inside a Confluence memo without modifying page text. Zero glass.
  */
 export const ConfluenceMacroView: React.FC<SurfaceProps> = ({
   bundle,
@@ -338,7 +336,7 @@ export const ConfluenceMacroView: React.FC<SurfaceProps> = ({
 
         <div className="h-card-body" style={{ padding: 16 }}>
           <div className="h-body" style={{ marginBottom: 16, color: 'var(--text)' }}>
-            {activeResult.verdictSentence}
+            {formatShortVerdict(meta, activeResult, graph)}
           </div>
 
           <div className="h-metric-grid" style={{ marginBottom: 16 }}>
@@ -351,20 +349,13 @@ export const ConfluenceMacroView: React.FC<SurfaceProps> = ({
               </div>
             </div>
             <div className="h-metric-card" style={{ padding: 12 }}>
-              <div
-                className="h-metric-value mono"
-                style={{
-                  fontSize: 20,
-                  color:
-                    activeResult.cvar5UpsidePct < -meta.thresholds.maxCvar5LossPct
-                      ? 'var(--danger-fg)'
-                      : 'var(--text)',
-                }}
-              >
+              <div className="h-metric-value mono" style={{ fontSize: 20 }}>
                 {formatSignedPct(activeResult.cvar5UpsidePct, 1)}
               </div>
               <div className="h-caption" style={{ color: 'var(--text-subtle)' }}>
-                Worst 5% average
+                <span className="h-tip" title={DOWNSIDE_CASE_TOOLTIP}>
+                  Downside case
+                </span>
               </div>
             </div>
             <div className="h-metric-card" style={{ padding: 12 }}>
@@ -388,7 +379,7 @@ export const ConfluenceMacroView: React.FC<SurfaceProps> = ({
               }}
             >
               {topTruths.map((t) => (
-                <div key={t.nodeKey}>{renderMonoInline(t.plainSentence)}</div>
+                <div key={t.nodeKey}>{renderMonoInline(formatBreakevenSentence(t))}</div>
               ))}
             </div>
           )}

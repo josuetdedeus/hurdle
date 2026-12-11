@@ -99,22 +99,104 @@ function gateLabelWords(status: GateStatus): 'Clears hurdle' | 'At risk' | 'Bloc
   return 'Blocked';
 }
 
-function extractPrimaryBlocker(result: SimulationResult): string {
+function shortenDriverForSummary(label: string): string {
+  const lower = label.toLowerCase();
+  if (lower.includes('revenue cagr') || lower.includes('revenue growth')) return 'Revenue growth';
+  if (lower.includes('ebitda margin')) return 'EBITDA margin';
+  if (lower.includes('wacc') || lower.includes('discount rate')) return 'Discount rate';
+  if (lower.includes('usd/myr')) return 'USD/MYR';
+  if (lower.includes('usd/eur')) return 'USD/EUR';
+  if (lower.includes('accreditation')) return 'MOH accreditation';
+  if (lower.includes('insurer')) return 'Insurer retention';
+  if (lower.includes('cash flow') || lower.includes('fcf')) return 'Cash flow conversion';
+  if (lower.includes('terminal growth')) return 'Terminal growth';
+  return label;
+}
+
+function shortenTicketSummary(summary: string): string {
+  const cleaned = summary
+    .replace(/^(Verify|Audit|Confirm|Review|Check)\s+/i, '')
+    .replace(/\s*\([^)]*\)\s*/g, ' ')
+    .trim();
+  const words = cleaned.split(/\s+/);
+  const short = words.slice(0, 4).join(' ');
+  return short.length > 0 ? short : summary;
+}
+
+function formatThresholdBrief(value: number, unit: string): string {
+  if (unit === 'percent') return `${(value * 100).toFixed(1)}%`;
+  if (unit === 'fx_rate') return value.toFixed(2);
+  if (unit === 'multiple' || unit === 'ratio') return `${value.toFixed(2)}x`;
+  if (unit === 'currency') return `$${value.toFixed(2)}`;
+  return value.toFixed(2);
+}
+
+function extractPrimaryBlocker(
+  meta: ThesisMeta,
+  graph: ThesisGraph | undefined,
+  result: SimulationResult,
+): string {
   if (result.gateStatus === 'CLEARED') {
-    return 'None';
+    return '';
   }
-  const failRule = result.gateProofs.find((p) => p.status === 'fail');
-  if (failRule) {
-    if (failRule.id === 'rule_critical_jira' && failRule.linkedIssueKeys?.length) {
-      return `Flagged check: ${failRule.linkedIssueKeys.join(', ')}`;
+
+  // 1. Flagged critical Jira diligence check takes top priority
+  if (graph) {
+    for (const node of graph.nodes) {
+      const flagged = node.jiraBindings.find(
+        (b) => b.diligenceState === 'flagged' && b.isCritical,
+      );
+      if (flagged) {
+        return `${shortenTicketSummary(flagged.summary)} flagged`;
+      }
     }
-    return `${failRule.label}: ${failRule.actualText}`;
   }
-  const warnRule = result.gateProofs.find((p) => p.status === 'warn');
-  if (warnRule) {
-    return `${warnRule.label}: ${warnRule.actualText}`;
+
+  const jiraFail = result.gateProofs.find(
+    (p) => p.id === 'rule_critical_jira' && p.status === 'fail',
+  );
+  if (jiraFail?.linkedIssueKeys?.length) {
+    return `${jiraFail.linkedIssueKeys[0]} flagged`;
   }
-  return result.verdictSentence ?? 'Review required';
+
+  // 2. Failing or warning hurdle probability: cite top breached driver or probability threshold
+  const probRule = result.gateProofs.find((p) => p.id === 'rule_hurdle_prob');
+  if (probRule?.status === 'fail') {
+    const topRecovery = result.breakevens?.find(
+      (b) => b.failureMode === 'needs_recovery' && b.breakevenValue !== null,
+    );
+    if (topRecovery && topRecovery.breakevenValue !== null) {
+      const name = shortenDriverForSummary(topRecovery.label);
+      const val = formatThresholdBrief(topRecovery.breakevenValue, topRecovery.unit);
+      return topRecovery.direction === 'above'
+        ? `${name} below ${val}`
+        : `${name} above ${val}`;
+    }
+    return `Chance of clearing below ${Math.round(meta.thresholds.minHurdleProbability * 100)}%`;
+  }
+
+  // 3. Failing downside case (CVaR 5%)
+  const cvarRule = result.gateProofs.find((p) => p.id === 'rule_cvar5');
+  if (cvarRule?.status === 'fail') {
+    return `Downside case worse than -${Math.abs(meta.thresholds.maxCvar5LossPct).toFixed(0)}%`;
+  }
+
+  // 4. At-risk warnings
+  if (probRule?.status === 'warn') {
+    return `Chance of clearing below ${Math.round(meta.thresholds.driftHurdleProbability * 100)}%`;
+  }
+  if (cvarRule?.status === 'warn') {
+    return `Downside case near -${Math.abs(meta.thresholds.maxCvar5LossPct).toFixed(0)}% limit`;
+  }
+
+  const staleRule = result.gateProofs.find(
+    (p) => p.id === 'rule_freshness' && p.status !== 'pass',
+  );
+  if (staleRule) {
+    return 'Assumptions need re-verification';
+  }
+
+  return 'Review required';
 }
 
 export class HurdleOrchestrator {
@@ -132,17 +214,18 @@ export class HurdleOrchestrator {
     const ids = await this.store.listThesisIds();
     const pairs = await Promise.all(
       ids.map(async (id) => {
-        const [meta, latest, trail] = await Promise.all([
+        const [meta, graph, latest, trail] = await Promise.all([
           this.store.getMeta(id),
+          this.store.getGraph(id),
           this.store.getLatestResult(id),
           this.store.getAuditTrail(id),
         ]);
-        return { meta, latest, trail };
+        return { meta, graph, latest, trail };
       }),
     );
 
     const summaries: ThesisSummaryItem[] = [];
-    for (const { meta, latest, trail } of pairs) {
+    for (const { meta, graph, latest, trail } of pairs) {
       if (!meta || !latest) continue;
       const head = trail[trail.length - 1];
       const hasActiveOverride = Boolean(
@@ -162,7 +245,7 @@ export class HurdleOrchestrator {
         confluenceSpaceKey: meta.confluenceSpaceKey,
         gateStatus: latest.gateStatus,
         verdictSentence: latest.verdictSentence,
-        primaryBlocker: extractPrimaryBlocker(latest),
+        primaryBlocker: extractPrimaryBlocker(meta, graph, latest),
         pHurdleMet: latest.pHurdleMet,
         cvar5UpsidePct: latest.cvar5UpsidePct,
         baseUpsidePct: latest.baseUpsidePct,

@@ -15,7 +15,7 @@ Media ready for assembly in `assets/video/stills/` and `assets/video/recordings/
   > "Open Meridian Healthcare Malaysia. One verdict at the top, three key figures, one outcome curve, and plain-English breakevens underneath. The committee sees immediately where the deal fails: if revenue growth drops below 13.8%, or if USD/MYR rises above 4.56."
 
 - **Live macro shock** (`assets/video/recordings/02-shock-morph.mp4`, `assets/video/stills/04-shock-1080p.png`):
-  > "Switch to Scenarios and apply a ringgit stress or macro combo shock. The correlated downside engine recalculates inside Forge, the outcome curve morphs, and the gate flips to Blocked when worst-5% outcomes cross the committee loss limit."
+  > "Switch to Scenarios and apply a ringgit stress or macro combo shock. The correlated downside engine recalculates inside Forge, the outcome curve morphs, and the gate flips to Blocked when the downside case crosses the committee loss limit."
 
 - **Show the math and audit verification** (`assets/video/recordings/03-show-the-math.mp4`):
   > "All technical detail stays behind Show the math: correlated fat-tailed scenarios compared against a naive independent normal curve, the full driver correlation matrix, and one-click verification of the audit hash chain."

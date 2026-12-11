@@ -1,5 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { formatPct, formatSignedPct, formatValuationMetric } from '../format';
+import {
+  DOWNSIDE_CASE_TOOLTIP,
+  formatPct,
+  formatSignedPct,
+  formatValuationMetric,
+} from '../format';
 import type { SimulationResult, ValuationModelType } from '../types';
 
 interface OutcomeCurveChartProps {
@@ -192,10 +197,10 @@ export const OutcomeCurveChart: React.FC<OutcomeCurveChartProps> = ({
   const cvarX = xOf(result.cvar5UpsidePct);
 
   // Prevent top labels from colliding when lines are close
-  const cvarLabelX = Math.max(padL + 64, Math.min(width - padR - 64, cvarX));
+  const cvarLabelX = Math.max(padL + 84, Math.min(width - padR - 84, cvarX));
   let offerLabelX = Math.max(padL + 56, Math.min(width - padR - 56, offerX));
-  if (Math.abs(offerLabelX - cvarLabelX) < 116) {
-    offerLabelX = Math.min(width - padR - 56, cvarLabelX + 124);
+  if (Math.abs(offerLabelX - cvarLabelX) < 152) {
+    offerLabelX = Math.min(width - padR - 56, cvarLabelX + 160);
   }
   const hurdleLabelX = Math.max(padL + 64, Math.min(width - padR - 64, hurdleX));
 
@@ -239,25 +244,21 @@ export const OutcomeCurveChart: React.FC<OutcomeCurveChartProps> = ({
         >
           {/* Subtle neutral base area */}
           {points.length >= 2 && (
-            <path d={smoothAreaPath(points, baseY)} fill="var(--chart-neutral)" opacity={0.14} />
+            <path d={smoothAreaPath(points, baseY)} fill="var(--chart-neutral)" opacity={0.08} />
           )}
 
-          {/* Cleared area above hurdle (Signal Leaf green) */}
+          {/* Cleared area above hurdle (only green fill in chart, low opacity) */}
           {hurdlePoints.length >= 2 && (
             <path
               d={smoothAreaPath(hurdlePoints, baseY)}
               fill="var(--chart-cleared)"
-              opacity={0.26}
+              opacity={0.16}
             />
           )}
 
-          {/* Worst-5% tail area (ADS Danger) */}
+          {/* Downside case tail area (light neutral grey fill, not red) */}
           {cvarPoints.length >= 2 && (
-            <path
-              d={smoothAreaPath(cvarPoints, baseY)}
-              fill="var(--chart-danger)"
-              opacity={0.32}
-            />
+            <path d={smoothAreaPath(cvarPoints, baseY)} fill="var(--chart-tail)" />
           )}
 
           {/* Smooth outer curve */}
@@ -308,44 +309,48 @@ export const OutcomeCurveChart: React.FC<OutcomeCurveChartProps> = ({
             </>
           )}
 
-          {/* Worst 5% line labelled directly */}
-          <line
-            x1={cvarX}
-            y1={padT + 4}
-            x2={cvarX}
-            y2={baseY}
-            stroke="var(--chart-danger)"
-            strokeWidth={1.25}
-            strokeDasharray="4 3"
-          />
-          <text
-            x={cvarLabelX}
-            y={padT - 10}
-            textAnchor="middle"
-            fontSize={12}
-            fontWeight={600}
-            fill="var(--danger-fg)"
-            className="mono"
-          >
-            Worst 5% {formatSignedPct(result.cvar5UpsidePct, 1)}
-          </text>
+          {/* Downside case line (thin neutral dashed line, neutral text, tooltip) */}
+          <g>
+            <title>{DOWNSIDE_CASE_TOOLTIP}</title>
+            <line
+              x1={cvarX}
+              y1={padT + 4}
+              x2={cvarX}
+              y2={baseY}
+              stroke="var(--text-subtlest)"
+              strokeWidth={1.25}
+              strokeDasharray="3 3"
+            />
+            <text
+              x={cvarLabelX}
+              y={padT - 10}
+              textAnchor="middle"
+              fontSize={12}
+              fontWeight={500}
+              fill="var(--text-subtle)"
+              className="mono"
+              style={{ cursor: 'help' }}
+            >
+              Downside case {formatSignedPct(result.cvar5UpsidePct, 1)}
+            </text>
+          </g>
 
-          {/* Hurdle threshold line labelled directly */}
+          {/* Hurdle threshold line (only green line in chart) */}
           <line
             x1={hurdleX}
             y1={padT + 10}
             x2={hurdleX}
             y2={baseY}
             stroke="var(--chart-cleared)"
-            strokeWidth={2}
+            strokeWidth={1.75}
           />
           <text
             x={hurdleLabelX}
             y={baseY + 24}
             textAnchor="middle"
             fontSize={12}
-            fontWeight={600}
-            fill="var(--chart-cleared)"
+            fontWeight={500}
+            fill="var(--text-subtle)"
             className="mono"
           >
             +{targetUpsidePct}% hurdle

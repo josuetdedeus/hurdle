@@ -485,6 +485,12 @@ export function App() {
     }
   };
 
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(null), 4000);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+
   const moduleKey = bootstrap?.capabilities.moduleKey ?? 'hurdle-project-page';
 
   if (loading) {
@@ -499,6 +505,7 @@ export function App() {
     <div className="h-notice">
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
         <span className={`h-pill ${notice.kind === 'blocked' ? 'blocked' : 'cleared'}`}>
+          <span className="h-pill-dot" />
           {notice.kind === 'blocked' ? 'Notice' : 'Updated'}
         </span>
         <span>{notice.text}</span>
