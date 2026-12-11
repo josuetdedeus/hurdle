@@ -1,2 +1,8 @@
-// Chapter 2: Core Quant Engine (Cholesky Student-t Monte Carlo, Assumption DAG, Gate State Machine)
-export const ENGINE_VERSION = '0.1.0';
+export const ENGINE_VERSION = '0.2.0';
+
+export * from './math';
+export * from './drivers';
+export * from './valuation';
+export * from './gate';
+export * from './simulate';
+export * from './presets';
