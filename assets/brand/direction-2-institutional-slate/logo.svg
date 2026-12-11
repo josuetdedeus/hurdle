@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 96" width="360" height="96">
+  <rect x="8" y="8" width="80" height="80" rx="14" fill="#0F2744"/>
+  <rect x="28" y="28" width="7" height="40" rx="1" fill="#FAF9F6"/>
+  <rect x="61" y="28" width="7" height="40" rx="1" fill="#FAF9F6"/>
+  <rect x="28" y="45" width="40" height="6" rx="1" fill="#D97706"/>
+  <text x="108" y="61" font-family="Georgia, 'Times New Roman', serif" font-size="42" font-weight="700" letter-spacing="0.01em" fill="#0F2744">Hurdle</text>
+</svg>
