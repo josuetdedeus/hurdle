@@ -1,0 +1,289 @@
+export type AssumptionKind = 'macro' | 'operating' | 'valuation' | 'binary_catalyst';
+export type AssumptionUnit = 'percent' | 'currency' | 'fx_rate' | 'multiple' | 'bps' | 'ratio';
+export type JiraDiligenceState = 'verified' | 'in_progress' | 'overdue' | 'flagged';
+export type ValuationModelType = 'dcf_fx' | 'ev_ebitda_fx' | 'credit_coverage';
+export type GateStatus = 'CLEARED' | 'DRIFT' | 'BLOCKED';
+
+export interface JiraBinding {
+  issueKey: string;
+  summary: string;
+  statusName: string;
+  diligenceState: JiraDiligenceState;
+  isCritical: boolean;
+  varianceMultiplier: number;
+  downsideHaircutPct?: number;
+  updatedAt: string;
+}
+
+export interface AssumptionNode {
+  id: string;
+  key: string;
+  label: string;
+  kind: AssumptionKind;
+  unit: AssumptionUnit;
+  baseValue: number;
+  downsideValue: number;
+  upsideValue: number;
+  stdDev: number;
+  minValue?: number;
+  maxValue?: number;
+  tooltip: string;
+  lastVerifiedAt: string;
+  ttlDays: number;
+  jiraBindings: JiraBinding[];
+}
+
+export interface CorrelationEntry {
+  fromKey: string;
+  toKey: string;
+  rho: number;
+  rationale: string;
+}
+
+export interface ValuationModelConfig {
+  type: ValuationModelType;
+  currentPrice: number;
+  sharesOutstandingM: number;
+  netDebtM: number;
+  baseRevenueM: number;
+  forecastYears: number;
+  baseFxRate: number;
+  currencyPair: string;
+  reportingCurrency: string;
+  localCurrency: string;
+}
+
+export interface GateThresholds {
+  targetUpsidePct: number;
+  minHurdleProbability: number;
+  driftHurdleProbability: number;
+  maxCvar5LossPct: number;
+  blockOnCriticalJira: boolean;
+}
+
+export interface GateRuleProof {
+  id: string;
+  label: string;
+  status: 'pass' | 'warn' | 'fail';
+  actualText: string;
+  thresholdText: string;
+  detail: string;
+  linkedIssueKeys?: string[];
+}
+
+export interface ThesisMeta {
+  id: string;
+  code: string;
+  title: string;
+  sector: string;
+  template: ValuationModelType;
+  projectKey: string;
+  icIssueKey?: string;
+  confluencePageId?: string;
+  confluenceSpaceKey?: string;
+  createdAt: string;
+  updatedAt: string;
+  thresholds: GateThresholds;
+  isDemo?: boolean;
+}
+
+export interface ThesisGraph {
+  thesisId: string;
+  model: ValuationModelConfig;
+  nodes: AssumptionNode[];
+  correlations: CorrelationEntry[];
+  updatedAt: string;
+}
+
+export interface ShockDelta {
+  nodeKey: string;
+  delta: number;
+  mode: 'absolute' | 'relative_pct';
+}
+
+export interface MacroShockPreset {
+  id: string;
+  label: string;
+  shortLabel: string;
+  description: string;
+  shocks: ShockDelta[];
+}
+
+export interface HistogramBin {
+  minUpsidePct: number;
+  maxUpsidePct: number;
+  midUpsidePct: number;
+  count: number;
+  density: number;
+  inCvarTail: boolean;
+  meetsHurdle: boolean;
+}
+
+export interface TornadoSensitivity {
+  nodeKey: string;
+  label: string;
+  varianceSharePct: number;
+  rankCorrelation: number;
+  downsideImpactPct: number;
+  upsideImpactPct: number;
+  deltaPerUnitText: string;
+}
+
+export interface DriverSnapshot {
+  key: string;
+  label: string;
+  baseValue: number;
+  shockedValue: number;
+  effectiveStdDev: number;
+  varianceMultiplier: number;
+  isStale: boolean;
+  flaggedIssueKeys: string[];
+}
+
+export interface SimulationResult {
+  thesisId: string;
+  computedAt: string;
+  durationMs: number;
+  trials: number;
+  degreesOfFreedom: number;
+  seed: number;
+  matrixRepaired: boolean;
+  choleskyLower: number[][];
+  correlationMatrix: number[][];
+  nodeKeys: string[];
+  baseTargetPrice: number;
+  baseUpsidePct: number;
+  p10Price: number;
+  p50Price: number;
+  p90Price: number;
+  p10UpsidePct: number;
+  p50UpsidePct: number;
+  p90UpsidePct: number;
+  pHurdleMet: number;
+  cvar5UpsidePct: number;
+  gateStatus: GateStatus;
+  gateProofs: GateRuleProof[];
+  histogram: HistogramBin[];
+  tornado: TornadoSensitivity[];
+  drivers: DriverSnapshot[];
+  openBlockerCount: number;
+  staleNodeCount: number;
+  appliedShocks: ShockDelta[];
+}
+
+export interface AuditSnapshot {
+  id: string;
+  thesisId: string;
+  timestamp: string;
+  sequence: number;
+  prevHash: string;
+  hash: string;
+  triggerSource: string;
+  actor: string;
+  summary: string;
+  gateStatus: GateStatus;
+  prevGateStatus?: GateStatus;
+  pHurdleMet: number;
+  cvar5UpsidePct: number;
+  baseUpsidePct: number;
+  appliedShocks: ShockDelta[];
+}
+
+export interface SiteCapabilities {
+  hasJira: boolean;
+  hasConfluence: boolean;
+  moduleKey: string;
+  projectKey?: string;
+  issueKey?: string;
+  contentId?: string;
+  spaceKey?: string;
+}
+
+export interface SiteProject {
+  id: string;
+  key: string;
+  name: string;
+  projectTypeKey?: string;
+}
+
+export interface ConfluenceSpaceInfo {
+  id: string;
+  key: string;
+  name: string;
+  type?: string;
+}
+
+export interface ThesisSummaryItem {
+  id: string;
+  code: string;
+  title: string;
+  sector: string;
+  template: ValuationModelType;
+  projectKey: string;
+  icIssueKey?: string;
+  confluencePageId?: string;
+  confluenceSpaceKey?: string;
+  gateStatus: GateStatus;
+  pHurdleMet: number;
+  cvar5UpsidePct: number;
+  baseUpsidePct: number;
+  openBlockerCount: number;
+  staleNodeCount: number;
+  updatedAt: string;
+  isDemo?: boolean;
+}
+
+export interface ThesisBundle {
+  meta: ThesisMeta;
+  graph: ThesisGraph;
+  latest: SimulationResult;
+  auditTrail: AuditSnapshot[];
+}
+
+export interface AuditVerificationResult {
+  valid: boolean;
+  checkedCount: number;
+  headHash: string | null;
+  brokenAtSequence?: number;
+  reason?: string;
+}
+
+export interface SiteBootstrapResponse {
+  ok: boolean;
+  capabilities: SiteCapabilities;
+  projects: SiteProject[];
+  confluenceAvailable: boolean;
+  confluenceSpaces: ConfluenceSpaceInfo[];
+  theses: ThesisSummaryItem[];
+  activeThesisId: string | null;
+  macroPresets: MacroShockPreset[];
+}
+
+export interface DemoSeedResult {
+  ok: boolean;
+  bundle: ThesisBundle;
+  createdIssueKeys: string[];
+  icIssueKey?: string;
+  confluencePageId?: string;
+  confluencePageTitle?: string;
+  warnings: string[];
+}
+
+export interface DemoResetResult {
+  ok: boolean;
+  removedThesisIds: string[];
+  deletedIssueKeys: string[];
+  deletedPageIds: string[];
+  warnings: string[];
+}
+
+export interface ConfluenceSyncResult {
+  ok: boolean;
+  pageId: string;
+  pageTitle: string;
+  updatedNodeKeys: string[];
+  addedNodeKeys: string[];
+  linkedIssueKeys: string[];
+  bundle: ThesisBundle;
+  warnings: string[];
+}
