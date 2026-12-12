@@ -320,7 +320,7 @@ export function parseNumericCell(
 
   // Strip currency symbols and trailing unit suffixes (supports "$2,400M", "$6.5B", "150 bps")
   let numPart = s
-    .replace(/[$€£¥₹]|USD|EUR|GBP|SGD|MYR/gi, '')
+    .replace(/[$€£¥₹]|USD|EUR|GBP|CHF|JPY|CAD|AUD/gi, '')
     .replace(/([0-9])\s*(bn|mn|mm|bps|b|m|k)\b/gi, '$1')
     .replace(/\b(bn|mn|mm|bps)\b/gi, '')
     .replace(/%/g, '')

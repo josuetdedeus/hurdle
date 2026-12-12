@@ -1,0 +1,196 @@
+{
+  "id": "deal-pfe-sgen",
+  "code": "PFE-SGEN",
+  "title": "Pfizer / Seagen",
+  "sector": "Drugs (Biotechnology)",
+  "disclaimer": "Illustrative case built from public filings. Not affiliated with or endorsed by the companies.",
+  "announcedDate": "2023-03-13",
+  "closedDate": "2023-12-14",
+  "dealDescription": "All-cash acquisition at $229.00 per share (~$43.0B enterprise value), financed largely with $31.0B of new long-term debt (May 2023 bond offering). Illustrative case built from Pfizer & Seagen March 13, 2023 press release, Seagen FY2022 Form 10-K ($1,962M revenue), and Pfizer FY2023 Form 10-K. Not affiliated with or endorsed by the companies.",
+  "filings": [
+    {
+      "document": "Pfizer / Seagen Merger Announcement & Form 8-K",
+      "date": "2023-03-13",
+      "facts": "$229/share cash (~$43B EV); Pfizer projected >$10B risk-adjusted 2030 revenue and ~$1B cost efficiencies in Year 3 post-close."
+    },
+    {
+      "document": "Pfizer Senior Notes Offering (Form 424B2) & FY2023 Form 10-K",
+      "date": "2023-12-14",
+      "facts": "$31B new long-term debt issued May 2023 to fund acquisition; deal completed December 14, 2023."
+    },
+    {
+      "document": "Seagen FY2022 Form 10-K",
+      "date": "2023-02-15",
+      "facts": "FY2022 total revenue $1,962M across Padcev, Adcetris, Tukysa, Tivdak, and royalty streams."
+    }
+  ],
+  "model": {
+    "type": "ma_acquirer",
+    "isPublicTarget": true,
+    "currencySymbol": "$",
+    "industryName": "Drugs (Biotechnology)",
+    "currentPrice": 229.0,
+    "sharesOutstandingM": 187.8,
+    "equityPurchasePriceM": 43000,
+    "netDebtAssumedM": 0,
+    "netDebtM": 0,
+    "transactionFeesM": 350,
+    "baseRevenueM": 2200,
+    "forecastYears": 7,
+    "baseFxRate": 1.0,
+    "currencyPair": "DOMESTIC",
+    "reportingCurrency": "USD",
+    "localCurrency": "USD",
+    "runRateCostSynergiesM": 1000,
+    "runRateRevenueSynergiesM": 1200,
+    "synergyPhaseIn": [0.2, 0.55, 1.0, 1.0, 1.0, 1.0, 1.0],
+    "costToAchieveM": 600,
+    "taxRate": 0.15,
+    "daPctOfRevenue": 0.04,
+    "capexPctOfRevenue": 0.05,
+    "nwcPctOfDeltaRevenue": 0.08,
+    "hurdleRiskPremium": 0.005,
+    "financingDebtM": 31000,
+    "financingInterestRate": 0.051
+  },
+  "drivers": [
+    {
+      "key": "rev_cagr",
+      "label": "7Y Oncology Revenue CAGR (to 2030)",
+      "kind": "operating",
+      "unit": "percent",
+      "baseValue": 0.24,
+      "downsideValue": 0.14,
+      "upsideValue": 0.31,
+      "minValue": 0.0,
+      "maxValue": 0.42,
+      "tooltip": "Implied CAGR from ~$2.2B (2023) toward Pfizer's >$10B 2030 risk-adjusted revenue target across ADC portfolio.",
+      "source": {
+        "kind": "filing",
+        "label": "From filing",
+        "citation": "Pfizer Mar 13, 2023 announcement: >$10B risk-adjusted 2030 revenue goal from ~$2.2B 2023 base"
+      }
+    },
+    {
+      "key": "ebitda_margin",
+      "label": "Commercial Oncology EBITDA Margin",
+      "kind": "operating",
+      "unit": "percent",
+      "baseValue": 0.3359,
+      "downsideValue": 0.22,
+      "upsideValue": 0.44,
+      "minValue": 0.05,
+      "maxValue": 0.55,
+      "tooltip": "Mature pharma commercial EBITDA margin as ADC portfolio scales.",
+      "source": {
+        "kind": "damodaran",
+        "label": "Industry data, Damodaran Jan 2026",
+        "citation": "NYU Stern margin.html: Drugs (Pharmaceutical), 228 firms, EBITDA/Sales 33.59%"
+      }
+    },
+    {
+      "key": "wacc",
+      "label": "Discount Rate (WACC)",
+      "kind": "macro",
+      "unit": "percent",
+      "baseValue": 0.0849,
+      "downsideValue": 0.105,
+      "upsideValue": 0.072,
+      "minValue": 0.055,
+      "maxValue": 0.15,
+      "tooltip": "Biotechnology cost of capital.",
+      "source": {
+        "kind": "damodaran",
+        "label": "Industry data, Damodaran Jan 2026",
+        "citation": "NYU Stern wacc.html: Drugs (Biotechnology), 496 firms, WACC 8.49%"
+      }
+    },
+    {
+      "key": "synergy_realization",
+      "label": "Cost & Commercial Synergy Realization",
+      "kind": "operating",
+      "unit": "ratio",
+      "baseValue": 1.0,
+      "downsideValue": 0.6,
+      "upsideValue": 1.2,
+      "minValue": 0.2,
+      "maxValue": 1.4,
+      "tooltip": "Realization of Pfizer's stated ~$1B Year-3 cost efficiencies and global oncology commercial reach.",
+      "source": {
+        "kind": "filing",
+        "label": "From filing",
+        "citation": "Pfizer Mar 13, 2023 press release: ~$1B expected cost efficiencies in Year 3 post-close"
+      }
+    },
+    {
+      "key": "customer_retention",
+      "label": "Clinical Pipeline & Padcev/Adcetris Probability",
+      "kind": "binary_catalyst",
+      "unit": "ratio",
+      "baseValue": 1.0,
+      "downsideValue": 0.72,
+      "upsideValue": 1.15,
+      "minValue": 0.45,
+      "maxValue": 1.3,
+      "tooltip": "Clinical trial readout and label-expansion risk across late-stage ADC oncology assets.",
+      "source": {
+        "kind": "assumption",
+        "label": "Assumption",
+        "citation": "Models biotech clinical approval and commercial uptake dispersion"
+      }
+    },
+    {
+      "key": "term_growth",
+      "label": "Terminal Growth Rate",
+      "kind": "valuation",
+      "unit": "percent",
+      "baseValue": 0.025,
+      "downsideValue": 0.01,
+      "upsideValue": 0.035,
+      "minValue": 0.0,
+      "maxValue": 0.04,
+      "tooltip": "Post-2030 terminal cash flow growth reflecting patent lifecycle.",
+      "source": {
+        "kind": "assumption",
+        "label": "Assumption",
+        "citation": "Pharma patent-cliff moderated terminal growth assumption"
+      }
+    }
+  ],
+  "correlations": [
+    {
+      "fromKey": "customer_retention",
+      "toKey": "rev_cagr",
+      "rho": 0.5,
+      "rationale": "Oncology clinical label expansions directly drive 2030 revenue trajectory."
+    },
+    {
+      "fromKey": "rev_cagr",
+      "toKey": "ebitda_margin",
+      "rho": 0.4,
+      "rationale": "High gross-margin oncology drugs scale EBITDA margin rapidly with volume."
+    },
+    {
+      "fromKey": "wacc",
+      "toKey": "rev_cagr",
+      "rho": -0.15,
+      "rationale": "Higher financing costs weigh on R&D reinvestment capacity."
+    }
+  ],
+  "diligenceTasks": [
+    {
+      "nodeKey": "customer_retention",
+      "summary": "Review Phase 3 EV-302 Padcev first-line bladder cancer data and FTC divestiture scope",
+      "initialState": "in_progress",
+      "impactLevel": "medium",
+      "isCritical": false
+    },
+    {
+      "nodeKey": "wacc",
+      "summary": "Verify $31B acquisition debt tranche covenant headroom and rating-agency impact",
+      "initialState": "verified",
+      "impactLevel": "low",
+      "isCritical": false
+    }
+  ]
+}

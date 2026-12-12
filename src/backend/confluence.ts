@@ -45,6 +45,7 @@ export const SUPPORTED_MODEL_KEYS = new Set([
   'fcf_conversion',
   'term_growth',
   'customer_retention',
+  'synergy_realization',
   'exit_multiple',
   'interest_rate',
 ]);
@@ -76,13 +77,14 @@ export function escapeXml(text: string): string {
 }
 
 const CANONICAL_KEY_ALIASES: Array<{ match: RegExp; key: string; kind: AssumptionKind; unit: AssumptionUnit }> = [
-  { match: /\b(fx|usd\/myr|usd\/eur|exchange\s*rate|fx_rate)\b/i, key: 'fx_rate', kind: 'macro', unit: 'fx_rate' },
+  { match: /\b(fx|eur\/usd|usd\/eur|gbp\/usd|exchange\s*rate|fx_rate)\b/i, key: 'fx_rate', kind: 'macro', unit: 'fx_rate' },
   { match: /\b(wacc|discount\s*rate)\b/i, key: 'wacc', kind: 'macro', unit: 'percent' },
   { match: /\b(rev(enue)?\s*(cagr|growth)|rev_cagr)\b/i, key: 'rev_cagr', kind: 'operating', unit: 'percent' },
   { match: /\b(ebitda\s*margin|ebitda_margin)\b/i, key: 'ebitda_margin', kind: 'operating', unit: 'percent' },
   { match: /\b(fcf|free\s*cash\s*flow|fcf_conversion)\b/i, key: 'fcf_conversion', kind: 'operating', unit: 'percent' },
   { match: /\b(term(inal)?\s*growth|term_growth)\b/i, key: 'term_growth', kind: 'valuation', unit: 'percent' },
-  { match: /\b(customer|retention|volume\s*factor|customer_retention)\b/i, key: 'customer_retention', kind: 'binary_catalyst', unit: 'ratio' },
+  { match: /\b(customer|retention|renewal|volume\s*factor|customer_retention)\b/i, key: 'customer_retention', kind: 'binary_catalyst', unit: 'ratio' },
+  { match: /\b(synerg(y|ies)|synergy_realization)\b/i, key: 'synergy_realization', kind: 'operating', unit: 'ratio' },
   { match: /\b(exit\s*multiple|ev\/ebitda|exit_multiple)\b/i, key: 'exit_multiple', kind: 'valuation', unit: 'multiple' },
   { match: /\b(interest\s*rate|debt\s*rate|interest_rate)\b/i, key: 'interest_rate', kind: 'macro', unit: 'percent' },
 ];
@@ -93,7 +95,7 @@ function inferUnit(rawUnit: string | undefined, rawSample: string, fallback: Ass
   if (u === 'bps' || u === 'basis points') return 'bps';
   if (u === 'fx_rate' || u === 'fx' || u.includes('/')) return 'fx_rate';
   if (u === 'multiple' || u === 'x') return 'multiple';
-  if (u === 'currency' || u === 'usd' || u === 'myr' || u === '$') return 'currency';
+  if (u === 'currency' || u === 'usd' || u === 'eur' || u === 'gbp' || u === '$') return 'currency';
   if (u === 'ratio') return 'ratio';
 
   if (rawSample.includes('%')) return 'percent';

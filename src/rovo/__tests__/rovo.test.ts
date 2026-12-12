@@ -118,22 +118,22 @@ describe('Chapter 4: Shared Rovo Agent & Forge MCP Server Actions', () => {
       { store, client, nowMs: () => FIXED_NOW },
     );
 
-    // 1. list_theses returns all 3 seeded portfolio deals
+    // 1. list_theses returns all 4 seeded public filing deals
     const listed = await actions.listTheses();
     expect(listed.ok).toBe(true);
-    expect(listed.count).toBe(3);
+    expect(listed.count).toBe(4);
 
-    // 2. get_thesis_state resolved flexibly by deal code ("MHM-ACQ")
-    const state = await actions.getThesisState({ thesisId: 'MHM-ACQ' });
+    // 2. get_thesis_state resolved flexibly by deal code ("AVGO-VMW")
+    const state = await actions.getThesisState({ thesisId: 'AVGO-VMW' });
     expect(state.ok).toBe(true);
-    expect((state.thesis as { code: string }).code).toBe('MHM-ACQ');
+    expect((state.thesis as { code: string }).code).toBe('AVGO-VMW');
     expect((state.verdict as { gateStatus: string }).gateStatus).toBe(
       'CLEARED',
     );
     expect(
       (state.auditIntegrity as { valid: boolean; snapshotCount: number }).valid,
     ).toBe(true);
-    expect((state.availableShockKeys as string[]).length).toBe(7);
+    expect((state.availableShockKeys as string[]).length).toBe(6);
 
     // 3. check_ic_gate resolved via Jira context hint (KAN-1)
     const gate = await actions.checkIcGate(
@@ -144,10 +144,10 @@ describe('Chapter 4: Shared Rovo Agent & Forge MCP Server Actions', () => {
     expect(gate.gateStatus).toBe('CLEARED');
     expect((gate.proofs as unknown[]).length).toBe(4);
 
-    // 4. run_macro_shock with flexible alias ("USD/MYR") + stringified number ("8")
+    // 4. run_macro_shock with flexible alias ("EUR/USD") on cross-border Novo/Catalent deal
     const fxShock = await actions.runMacroShock({
-      thesisId: 'Meridian Healthcare',
-      nodeKey: 'USD/MYR',
+      thesisId: 'Novo Holdings',
+      nodeKey: 'EUR/USD',
       delta: '8',
       mode: 'relative_pct',
     });
@@ -163,12 +163,12 @@ describe('Chapter 4: Shared Rovo Agent & Forge MCP Server Actions', () => {
 
     // Verify non-destructive preview did NOT add an audit snapshot
     expect(
-      (await orchestrator.verifyAuditTrail('deal-mhm-acq')).checkedCount,
+      (await orchestrator.verifyAuditTrail('deal-avgo-vmw')).checkedCount,
     ).toBe(1);
 
     // 5. run_macro_shock with mode="bps" + persist="true" (MCP automation push)
     const waccPush = await actions.runMacroShock({
-      thesisId: 'MHM-ACQ',
+      thesisId: 'AVGO-VMW',
       nodeKey: 'Discount Rate',
       delta: 150,
       mode: 'bps',
@@ -178,55 +178,55 @@ describe('Chapter 4: Shared Rovo Agent & Forge MCP Server Actions', () => {
     expect(waccPush.persisted).toBe(true);
     expect(waccPush.auditHashPrefix).toBeTruthy();
     expect(
-      (await orchestrator.verifyAuditTrail('deal-mhm-acq')).checkedCount,
+      (await orchestrator.verifyAuditTrail('deal-avgo-vmw')).checkedCount,
     ).toBe(2);
 
     // 6. Invalid nodeKey returns self-correcting availableShockKeys list
     const badNode = await actions.runMacroShock({
-      thesisId: 'MHM-ACQ',
+      thesisId: 'AVGO-VMW',
       nodeKey: 'nonexistent_metric',
       delta: 5,
     });
     expect(badNode.ok).toBe(false);
     expect(badNode.code).toBe('INVALID_NODE_KEY');
-    expect((badNode.availableShockKeys as unknown[]).length).toBe(7);
+    expect((badNode.availableShockKeys as unknown[]).length).toBe(6);
 
     // 7. create_diligence_task creates real Jira ticket, widens variance, updates audit chain
     const taskRes = await actions.createDiligenceTask(
       {
-        thesisId: 'MHM-ACQ',
+        thesisId: 'AVGO-VMW',
         nodeKey: 'EBITDA Margin',
-        summary: 'Confirm specialist staffing fee caps',
+        summary: 'Confirm VMware VCF subscription bundle pricing assumptions',
         isCritical: 'true',
       },
       { accountId: 'rovo-user-42' },
     );
     expect(taskRes.ok).toBe(true);
-    expect(taskRes.issueKey).toBe('KAN-10');
+    expect(taskRes.issueKey).toBe('KAN-12');
     expect(taskRes.boundNodeKey).toBe('ebitda_margin');
     expect(taskRes.isCritical).toBe(true);
     expect(taskRes.auditHashPrefix).toBeTruthy();
 
-    // 8. New v3 engine-backed Rovo/MCP actions: path_to_clear, biggest_risk, draft_ic_summary
-    const clearPath = await actions.pathToClear({ thesisId: 'SDA-ACQ' });
+    // 8. Engine-backed Rovo/MCP actions: path_to_clear, biggest_risk, draft_ic_summary
+    const clearPath = await actions.pathToClear({ thesisId: 'MSFT-ATVI' });
     expect(clearPath.ok).toBe(true);
     expect(clearPath.snapshotNumber).toBe(1);
-    expect((clearPath.whatHasToBeTrue as unknown[]).length).toBe(7);
+    expect((clearPath.whatHasToBeTrue as unknown[]).length).toBe(6);
     expect((clearPath.openDiligenceIssues as unknown[]).length).toBeGreaterThan(0);
 
-    const risk = await actions.biggestRisk({ thesisId: 'MHM-ACQ' });
+    const risk = await actions.biggestRisk({ thesisId: 'AVGO-VMW' });
     expect(risk.ok).toBe(true);
     expect((risk.topRiskDrivers as unknown[]).length).toBe(3);
     expect(
       (risk.tailRiskComparison as { explanation: string }).explanation,
     ).toContain('Student-t');
 
-    const draft = await actions.draftIcSummary({ thesisId: 'MHM-ACQ' });
+    const draft = await actions.draftIcSummary({ thesisId: 'AVGO-VMW' });
     expect(draft.ok).toBe(true);
     expect(String(draft.markdownSummary)).toContain('Snapshot #3');
     expect(String(draft.markdownSummary)).toContain('What Has to Be True');
 
-    const finalAudit = await orchestrator.verifyAuditTrail('deal-mhm-acq');
+    const finalAudit = await orchestrator.verifyAuditTrail('deal-avgo-vmw');
     expect(finalAudit.valid).toBe(true);
     expect(finalAudit.checkedCount).toBe(3);
   });
@@ -247,10 +247,10 @@ describe('Chapter 4: Shared Rovo Agent & Forge MCP Server Actions', () => {
       { store, client, nowMs: () => FIXED_NOW },
     );
 
-    // Regression for live Rovo Q7: delta=-2, mode="absolute" on rev_cagr (stored as 0.145)
-    // must apply -2 percentage points (14.5% -> 12.5%), not subtract 2.0 (-185.5%).
+    // Regression for live Rovo Q7: delta=-2, mode="absolute" on rev_cagr
+    // must apply -2 percentage points (not subtract 2.0 / -200 pp).
     const shockAbs = await actions.runMacroShock({
-      thesisId: 'HCL-ACQ',
+      thesisId: 'NOVO-CTLT',
       nodeKey: 'rev_cagr',
       delta: -2,
       mode: 'absolute',
@@ -263,11 +263,10 @@ describe('Chapter 4: Shared Rovo Agent & Forge MCP Server Actions', () => {
       shockedFormatted: string;
     };
     expect(applied.shockedValue).toBeCloseTo(applied.baseValue - 0.02, 5);
-    expect(applied.shockedValue).toBeGreaterThan(0.1);
+    expect(applied.shockedValue).toBeGreaterThan(0.05);
 
     const after = shockAbs.after as { pHurdleMetPct: number; gateLabel: string };
     expect(Number.isInteger(after.pHurdleMetPct)).toBe(true);
-    // A 2-point growth cut should meaningfully reduce odds, not collapse them to 0%
     expect(after.pHurdleMetPct).toBeGreaterThan(20);
 
     // Whole-percent probabilities + plain-English gateLabel + threshold band
@@ -283,9 +282,9 @@ describe('Chapter 4: Shared Rovo Agent & Forge MCP Server Actions', () => {
     }
 
     // Separate Jira status/assignee from Hurdle diligence state (Q15 regression)
-    const surya = await actions.getThesisState({ thesisId: 'SDA-ACQ' });
-    expect(String(surya.gateThresholdBand)).toContain('Below 60%');
-    const assumptions = surya.assumptions as Array<{
+    const atvi = await actions.getThesisState({ thesisId: 'MSFT-ATVI' });
+    expect(String(atvi.gateThresholdBand)).toContain('Below 60%');
+    const assumptions = atvi.assumptions as Array<{
       jiraBindings: Array<{
         jiraStatus: string;
         jiraAssignee: string;

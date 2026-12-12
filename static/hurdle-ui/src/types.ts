@@ -153,6 +153,7 @@ export interface ThesisMeta {
   title: string;
   sector: string;
   dealDescription?: string;
+  disclaimer?: string;
   template: ValuationModelType;
   projectKey: string;
   icIssueKey?: string;

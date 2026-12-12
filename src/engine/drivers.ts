@@ -106,14 +106,18 @@ export function resolveDriver(
 
   for (const binding of node.jiraBindings) {
     const level =
-      binding.impactLevel ?? defaultImpactLevelForState(binding.diligenceState);
+      binding.diligenceState === 'verified'
+        ? null
+        : (binding.impactLevel ?? defaultImpactLevelForState(binding.diligenceState));
     const ruleMult = level ? rules[level] : 1.0;
     const bindingMult =
-      binding.impactLevel !== undefined
-        ? ruleMult
-        : binding.varianceMultiplier && binding.varianceMultiplier > 0
-          ? binding.varianceMultiplier
-          : ruleMult;
+      binding.diligenceState === 'verified'
+        ? 1.0
+        : binding.impactLevel !== undefined
+          ? ruleMult
+          : binding.varianceMultiplier && binding.varianceMultiplier > 0
+            ? binding.varianceMultiplier
+            : ruleMult;
 
     if (bindingMult > 1.0) {
       varianceMultiplier *= bindingMult;

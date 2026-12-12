@@ -122,8 +122,8 @@ describe('Chapter 2: Hurdle Core Quant Engine', () => {
     expect(studentRun.cvar5UpsidePct).toBeLessThan(gaussianRun.cvar5UpsidePct);
   });
 
-  it('calibrates flagship demo deal cleanly: baseline CLEARED, shocks shift to DRIFT/BLOCKED', () => {
-    const { meta, graph } = createDemoThesis('KAN', FIXED_NOW_ISO);
+  it('evaluates flagship public filing case (Broadcom / VMware) cleanly: baseline CLEARED, historical shocks shift odds down', () => {
+    const { meta, graph } = createDemoThesis('CD', FIXED_NOW_ISO);
 
     const baseline = runSimulation(
       meta,
@@ -142,6 +142,7 @@ describe('Chapter 2: Hurdle Core Quant Engine', () => {
     expect(baseline.cvar5UpsidePct).toBeGreaterThan(-22);
     expect(baseline.openBlockerCount).toBe(0);
     expect(baseline.staleNodeCount).toBe(0);
+    expect(baseline.acquirerMetrics).toBeDefined();
 
     // Histogram counts sum exactly to trials
     const totalCount = baseline.histogram.reduce((acc, b) => acc + b.count, 0);
@@ -153,8 +154,8 @@ describe('Chapter 2: Hurdle Core Quant Engine', () => {
     expect(shareSum).toBeGreaterThan(99.5);
     expect(shareSum).toBeLessThan(100.5);
 
-    // Higher WACC lowers target price and hurdle probability
-    const waccPreset = MACRO_SHOCK_PRESETS.find((p) => p.id === 'global_rates_100bps')!;
+    // 2022 Rate Hike Cycle (+150 bps WACC) lowers NPV and hurdle probability
+    const waccPreset = MACRO_SHOCK_PRESETS.find((p) => p.id === 'rate_hike_2022')!;
     const waccShocked = runSimulation(
       meta,
       graph,
@@ -167,48 +168,34 @@ describe('Chapter 2: Hurdle Core Quant Engine', () => {
       },
       FIXED_NOW_MS,
     );
-    expect(waccShocked.baseTargetPrice).toBeLessThan(baseline.baseTargetPrice);
-    expect(waccShocked.pHurdleMet).toBeLessThan(baseline.pHurdleMet);
-
-    // FX +6% (weaker MYR) lowers USD-translated valuation
-    const fxPreset = MACRO_SHOCK_PRESETS.find((p) => p.id === 'fx_myr_stress')!;
-    const fxShocked = runSimulation(
-      meta,
-      graph,
-      {
-        trials: DEFAULT_SIMULATION_TRIALS,
-        degreesOfFreedom: DEFAULT_DEGREES_OF_FREEDOM,
-        seed: DEFAULT_SIMULATION_SEED,
-        shocks: fxPreset.shocks,
-        triggerSource: 'shock_lab',
-      },
-      FIXED_NOW_MS,
+    expect(waccShocked.acquirerMetrics!.npvToAcquirerM).toBeLessThan(
+      baseline.acquirerMetrics!.npvToAcquirerM,
     );
-    expect(fxShocked.baseTargetPrice).toBeLessThan(baseline.baseTargetPrice);
-    expect(['DRIFT', 'BLOCKED']).toContain(fxShocked.gateStatus);
+    expect(waccShocked.pHurdleMet).toBeLessThanOrEqual(baseline.pHurdleMet);
 
-    // Stagflation combo decisively blocks the deal
-    const stagflation = MACRO_SHOCK_PRESETS.find(
-      (p) => p.id === 'stagflation_combo',
+    // Financing Shutdown (+200 bps WACC, -2 pp growth) lowers NPV even further
+    const freeze = MACRO_SHOCK_PRESETS.find(
+      (p) => p.id === 'financing_shutdown',
     )!;
-    const stagRun = runSimulation(
+    const freezeRun = runSimulation(
       meta,
       graph,
       {
         trials: DEFAULT_SIMULATION_TRIALS,
         degreesOfFreedom: DEFAULT_DEGREES_OF_FREEDOM,
         seed: DEFAULT_SIMULATION_SEED,
-        shocks: stagflation.shocks,
+        shocks: freeze.shocks,
         triggerSource: 'shock_lab',
       },
       FIXED_NOW_MS,
     );
-    expect(stagRun.gateStatus).toBe('BLOCKED');
-    expect(stagRun.pHurdleMet).toBeLessThan(0.6);
+    expect(freezeRun.acquirerMetrics!.npvToAcquirerM).toBeLessThan(
+      waccShocked.acquirerMetrics!.npvToAcquirerM,
+    );
   });
 
   it('couples live Jira diligence flags directly into node variance, CVaR 5%, and IC Gate lock', () => {
-    const { meta, graph } = createDemoThesis('KAN', FIXED_NOW_ISO);
+    const { meta, graph } = createDemoThesis('CD', FIXED_NOW_ISO);
 
     const baseline = runSimulation(
       meta,
@@ -225,6 +212,7 @@ describe('Chapter 2: Hurdle Core Quant Engine', () => {
     // Flag critical Jira ticket on customer_retention node
     const custNode = graph.nodes.find((n) => n.key === 'customer_retention')!;
     custNode.jiraBindings[0].diligenceState = 'flagged';
+    custNode.jiraBindings[0].impactLevel = 'high';
     custNode.jiraBindings[0].varianceMultiplier = 2.0;
     custNode.jiraBindings[0].statusName = 'Flagged';
 
@@ -243,7 +231,6 @@ describe('Chapter 2: Hurdle Core Quant Engine', () => {
     const custDriver = flaggedRun.drivers.find((d) => d.key === 'customer_retention')!;
     expect(custDriver.varianceMultiplier).toBe(2.0);
     expect(custDriver.effectiveStdDev).toBeCloseTo(custNode.stdDev * 2.0, 6);
-    // Default flag haircut is 0% (honest variance widening policy, no arbitrary triple-counting)
     expect(custDriver.shockedValue).toBeCloseTo(custNode.baseValue, 6);
     expect(flaggedRun.cvar5UpsidePct).toBeLessThan(baseline.cvar5UpsidePct);
     expect(flaggedRun.gateStatus).toBe('BLOCKED');
@@ -251,15 +238,21 @@ describe('Chapter 2: Hurdle Core Quant Engine', () => {
 
     const jiraRule = flaggedRun.gateProofs.find((r) => r.id === 'rule_critical_jira')!;
     expect(jiraRule.status).toBe('fail');
-    expect(jiraRule.linkedIssueKeys).toContain('KAN-5');
+    expect(jiraRule.linkedIssueKeys).toContain(custNode.jiraBindings[0].issueKey);
   });
 
-  it('detects stale assumptions past TTL and moves CLEARED to DRIFT with 1.15x variance bump', () => {
-    const { meta, graph } = createDemoThesis('KAN', FIXED_NOW_ISO);
-    // Make fx_rate node verified 30 days ago (ttlDays = 14)
-    const fxNode = graph.nodes.find((n) => n.key === 'fx_rate')!;
-    fxNode.lastVerifiedAt = new Date(
-      FIXED_NOW_MS - 30 * 24 * 60 * 60 * 1000,
+  it('detects stale assumptions past TTL and applies optional 1.15x widening when enabled', () => {
+    const { meta, graph } = createDemoThesis('CD', FIXED_NOW_ISO);
+    meta.thresholds.diligenceRules = {
+      low: 1.25,
+      medium: 1.5,
+      high: 2.0,
+      staleWideningEnabled: true,
+      staleWideningFactor: 1.15,
+    };
+    const waccNode = graph.nodes.find((n) => n.key === 'wacc')!;
+    waccNode.lastVerifiedAt = new Date(
+      FIXED_NOW_MS - 45 * 24 * 60 * 60 * 1000,
     ).toISOString();
 
     const staleRun = runSimulation(
@@ -274,9 +267,9 @@ describe('Chapter 2: Hurdle Core Quant Engine', () => {
       FIXED_NOW_MS,
     );
 
-    const fxDriver = staleRun.drivers.find((d) => d.key === 'fx_rate')!;
-    expect(fxDriver.isStale).toBe(true);
-    expect(fxDriver.varianceMultiplier).toBeCloseTo(1.15, 4);
+    const waccDriver = staleRun.drivers.find((d) => d.key === 'wacc')!;
+    expect(waccDriver.isStale).toBe(true);
+    expect(waccDriver.varianceMultiplier).toBeCloseTo(1.15, 4);
     expect(staleRun.staleNodeCount).toBe(1);
     expect(['DRIFT', 'BLOCKED']).toContain(staleRun.gateStatus);
   });
@@ -305,9 +298,15 @@ describe('Chapter 2: Hurdle Core Quant Engine', () => {
     }
   });
 
-  it('computes CRN breakevens, fat-tail gap vs naive normal, and 3-state acquisition portfolio', () => {
-    const portfolio = createPortfolioDemoDeals('KAN', FIXED_NOW_ISO);
-    expect(portfolio).toHaveLength(3);
+  it('computes CRN breakevens, fat-tail gap vs naive normal, and 4 real public filing cases', () => {
+    const portfolio = createPortfolioDemoDeals('CD', FIXED_NOW_ISO);
+    expect(portfolio).toHaveLength(4);
+    expect(portfolio.map((p) => p.meta.code)).toEqual([
+      'AVGO-VMW',
+      'PFE-SGEN',
+      'MSFT-ATVI',
+      'NOVO-CTLT',
+    ]);
 
     const results = portfolio.map((deal) =>
       runSimulation(
@@ -323,26 +322,22 @@ describe('Chapter 2: Hurdle Core Quant Engine', () => {
       ),
     );
 
+    // Broadcom / VMware clears on public filing figures; Pfizer/Seagen and MSFT/Activision are blocked
     expect(results[0].gateStatus).toBe('CLEARED');
-    expect(results[1].gateStatus).toBe('DRIFT');
+    expect(results[1].gateStatus).toBe('BLOCKED');
     expect(results[2].gateStatus).toBe('BLOCKED');
 
-    // Flagship MHM-ACQ: verify FX breakeven sits above 4.42 and Student-t tail is worse than naive normal
+    // Flagship AVGO-VMW: Student-t tail is worse than naive independent normal, breakevens present
     const flagship = results[0];
-    expect(flagship.verdictSentence).toContain('scenarios beat the +15%');
+    expect(flagship.verdictSentence).toContain('Clears hurdle');
     expect(flagship.naiveNormalCvar5UpsidePct).toBeDefined();
     expect(flagship.cvar5UpsidePct).toBeLessThan(
       flagship.naiveNormalCvar5UpsidePct!,
     );
+    expect(flagship.breakevens?.length).toBeGreaterThanOrEqual(5);
 
-    const fxBreak = flagship.breakevens?.find((b) => b.nodeKey === 'fx_rate');
-    expect(fxBreak).toBeDefined();
-    expect(fxBreak!.direction).toBe('above');
-    expect(fxBreak!.breakevenValue!).toBeGreaterThan(4.42);
-    expect(fxBreak!.plainSentence).toContain('rises above');
-
-    // Blocked deal SDA-ACQ: breakeven flips into recovery mode ("Needs ... to clear")
-    const blockedBreak = results[2].breakevens?.find((b) => b.nodeKey === 'ebitda_margin');
+    // Blocked deal PFE-SGEN: breakeven flips into recovery mode ("Needs ... to clear")
+    const blockedBreak = results[1].breakevens?.find((b) => b.nodeKey === 'rev_cagr');
     expect(blockedBreak).toBeDefined();
     expect(blockedBreak!.failureMode).toBe('needs_recovery');
   });

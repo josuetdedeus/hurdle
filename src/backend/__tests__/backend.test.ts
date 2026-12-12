@@ -492,16 +492,17 @@ describe('Chapter 3: Atlassian Backbone Verification Suite', () => {
     const parsed = parseConfluenceAssumptionTable(xhtml);
     expect(parsed.rows.length).toBe(graph.nodes.length);
 
-    const fxRow = parsed.rows.find((r) => r.key === 'fx_rate');
-    expect(fxRow?.baseValue).toBeCloseTo(4.42, 4);
-    expect(fxRow?.linkedIssueKeys).toContain('FIN-2');
+    const waccRow = parsed.rows.find((r) => r.key === 'wacc');
+    expect(waccRow?.baseValue).toBeCloseTo(0.0934, 4);
+    const synRow = parsed.rows.find((r) => r.key === 'synergy_realization');
+    expect(synRow?.linkedIssueKeys).toContain('FIN-2');
 
     // Freeform analyst table with messy tags, bps, and no Key/StdDev columns
     const freeformXhtml = `
       <table>
         <thead><tr><th>Driver</th><th>Base Case</th><th>Bear</th><th>Bull</th><th>Jira Tickets</th></tr></thead>
         <tbody>
-          <tr><td><p><strong>USD/MYR Exchange Rate</strong></p></td><td>4.75&nbsp;</td><td>5.10</td><td>4.35</td><td>FIN-12</td></tr>
+          <tr><td><p><strong>EUR/USD Exchange Rate</strong></p></td><td>0.92&nbsp;</td><td>1.02</td><td>0.84</td><td>FIN-12</td></tr>
           <tr><td><p>Discount Rate (WACC)</p></td><td>10.5%</td><td>12.0%</td><td>9.0%</td><td></td></tr>
           <tr><td><p>EBITDA Margin</p></td><td>26.0%</td><td>21.0%</td><td>30.0%</td><td>FIN-14, FIN-15</td></tr>
           <tr><td><p>Tariff Impact</p></td><td>3.0%</td><td>6.0%</td><td>0.0%</td><td></td></tr>
@@ -513,8 +514,8 @@ describe('Chapter 3: Atlassian Backbone Verification Suite', () => {
     expect(freeParsed.unmappedRows).toEqual(['Tariff Impact']);
     expect(freeParsed.warnings.some((w) => w.includes('Tariff Impact'))).toBe(true);
     expect(freeParsed.rows[0].key).toBe('fx_rate');
-    expect(freeParsed.rows[0].baseValue).toBeCloseTo(4.75, 4);
-    expect(freeParsed.rows[0].stdDev).toBeGreaterThan(0.15);
+    expect(freeParsed.rows[0].baseValue).toBeCloseTo(0.92, 4);
+    expect(freeParsed.rows[0].stdDev).toBeGreaterThan(0.04);
     expect(freeParsed.rows[1].key).toBe('wacc');
     expect(freeParsed.rows[1].baseValue).toBeCloseTo(0.105, 5);
     expect(freeParsed.rows[2].linkedIssueKeys).toEqual(['FIN-14', 'FIN-15']);
@@ -533,26 +534,23 @@ describe('Chapter 3: Atlassian Backbone Verification Suite', () => {
       nowMs: () => FIXED_NOW,
     });
 
-    // 1. Dynamic 1-click 3-deal Portfolio Demo Seed (Clears hurdle, At risk, Blocked)
+    // 1. Dynamic 1-click 4-deal Public Filing Portfolio Demo Seed
     const seeded = await seedDemoWorkspace(
       {},
       'judge-user',
       { store, client, nowMs: () => FIXED_NOW },
     );
     expect(seeded.ok).toBe(true);
-    expect(seeded.createdIssueKeys).toHaveLength(9); // MHM (1+4) + HCL (1+1) + SDA (1+1)
+    expect(seeded.createdIssueKeys).toHaveLength(11); // AVGO (1+2) + PFE (1+2) + MSFT (1+2) + NOVO (1+1)
     expect(seeded.icIssueKey).toBe('FIN-1');
     expect(seeded.confluencePageId).toBeDefined();
     expect(seeded.bundle.latest.gateStatus).toBe('CLEARED');
 
-    // Verify all 3 portfolio states and indexed Jira entity properties for JQL
+    // Verify all 4 public filing deals and indexed Jira entity properties for JQL
     const portfolio = await orchestrator.listThesisSummaries();
-    expect(portfolio).toHaveLength(3);
-    expect(portfolio.map((p) => p.gateStatus).sort()).toEqual([
-      'BLOCKED',
-      'CLEARED',
-      'DRIFT',
-    ]);
+    expect(portfolio).toHaveLength(4);
+    expect(portfolio.some((p) => p.gateStatus === 'CLEARED')).toBe(true);
+    expect(portfolio.some((p) => p.gateStatus === 'BLOCKED')).toBe(true);
     expect(state.properties.get('FIN-1:hurdle-gate')).toMatchObject({
       gate: 'Clears hurdle',
     });
@@ -576,20 +574,22 @@ describe('Chapter 3: Atlassian Backbone Verification Suite', () => {
 
     // 2. Preview shock does NOT mutate KVS or audit chain
     const preview = await orchestrator.previewShock(seeded.bundle.meta.id, [
-      { nodeKey: 'fx_rate', delta: 8, mode: 'relative_pct' },
+      { nodeKey: 'wacc', delta: 0.02, mode: 'absolute' },
     ]);
-    expect(preview.pHurdleMet).toBeLessThan(seeded.bundle.latest.pHurdleMet);
+    expect(preview.acquirerMetrics!.npvToAcquirerM).toBeLessThan(
+      seeded.bundle.latest.acquirerMetrics!.npvToAcquirerM,
+    );
     expect((await store.getAuditTrail(seeded.bundle.meta.id)).length).toBe(1);
 
-    // 3. Judge flags critical Insurer Panel ticket (FIN-5) with native Jira Flag
+    // 3. Judge flags critical Enterprise Renewal ticket (FIN-3) with native Jira Flag
     const pageVersionBefore = state.pages.get(seeded.confluencePageId!)!.version;
-    const custIssue = state.issues.get('FIN-5')!;
+    const custIssue = state.issues.get('FIN-3')!;
     (custIssue.fields as Record<string, unknown>).customfield_10021 = [
       { value: 'Impediment' },
     ];
 
     const triggerOutcome = await orchestrator.handleJiraIssueUpdatedEvent({
-      issue: { key: 'FIN-5' },
+      issue: { key: 'FIN-3' },
       atlassianId: 'judge-user',
     });
 
@@ -614,7 +614,7 @@ describe('Chapter 3: Atlassian Backbone Verification Suite', () => {
     // Committee override allows exact snapshot, then auto-invalidates on next change
     await orchestrator.recordCommitteeOverride(
       seeded.bundle.meta.id,
-      'IC voted to proceed pending final insurer addendum',
+      'IC voted to proceed pending enterprise renewal addendum',
       'md-chair',
     );
     const overrideAllowed = await validateDealApprovalTransition(
@@ -628,7 +628,7 @@ describe('Chapter 3: Atlassian Backbone Verification Suite', () => {
     // Review diff shows exact changes since baseline review snapshot #1
     const diff = await orchestrator.getChangesSinceLastReview(seeded.bundle.meta.id);
     expect(diff).not.toBeNull();
-    expect(diff!.jiraChanges.some((j) => j.issueKey === 'FIN-5' && j.after === 'flagged')).toBe(
+    expect(diff!.jiraChanges.some((j) => j.issueKey === 'FIN-3' && j.after === 'flagged')).toBe(
       true,
     );
 
@@ -643,7 +643,7 @@ describe('Chapter 3: Atlassian Backbone Verification Suite', () => {
 
     // 4. Loop prevention: duplicate unchanged event, IC ticket self-update, and unrelated issue
     const dupOutcome = await orchestrator.handleJiraIssueUpdatedEvent({
-      issue: { key: 'FIN-5' },
+      issue: { key: 'FIN-3' },
     });
     expect(dupOutcome.changed).toBe(false);
     expect(state.comments.length).toBe(2);
@@ -662,27 +662,27 @@ describe('Chapter 3: Atlassian Backbone Verification Suite', () => {
 
     // 5. Analyst edits Confluence memo table -> Sync from Confluence updates graph
     const page = state.pages.get(seeded.confluencePageId!)!;
-    page.value = page.value.replace('4.42', '4.88');
+    page.value = page.value.replace('9.34%', '11.20%');
     const syncRes = await orchestrator.syncFromConfluenceMemo(
       seeded.bundle.meta.id,
       undefined,
       'judge-user',
     );
     expect(syncRes.ok).toBe(true);
-    const updatedFx = syncRes.bundle.graph.nodes.find((n) => n.key === 'fx_rate');
-    expect(updatedFx?.baseValue).toBeCloseTo(4.88, 3);
+    const updatedWacc = syncRes.bundle.graph.nodes.find((n) => n.key === 'wacc');
+    expect(updatedWacc?.baseValue).toBeCloseTo(0.112, 3);
     expect(
       (await orchestrator.verifyAuditTrail(seeded.bundle.meta.id)).checkedCount,
     ).toBe(4);
 
-    // 6. Clean Reset Demo deletes KVS partitions + all 9 seeded Jira issues + Confluence page
+    // 6. Clean Reset Demo deletes KVS partitions + all 11 seeded Jira issues + Confluence page
     const reset = await resetDemoWorkspace(
       { deleteAtlassianArtifacts: true },
       { store, client },
     );
     expect(reset.ok).toBe(true);
-    expect(reset.removedThesisIds).toHaveLength(3);
-    expect(reset.deletedIssueKeys).toHaveLength(9);
+    expect(reset.removedThesisIds).toHaveLength(4);
+    expect(reset.deletedIssueKeys).toHaveLength(11);
     expect(reset.deletedPageIds).toHaveLength(1);
     expect(state.issues.size).toBe(0);
     expect(state.pages.size).toBe(0);

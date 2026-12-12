@@ -1,0 +1,189 @@
+{
+  "id": "deal-avgo-vmw",
+  "code": "AVGO-VMW",
+  "title": "Broadcom / VMware",
+  "sector": "Software (System & Application)",
+  "disclaimer": "Illustrative case built from public filings. Not affiliated with or endorsed by the companies.",
+  "announcedDate": "2022-05-26",
+  "closedDate": "2023-11-22",
+  "dealDescription": "Cash-and-stock acquisition at $142.50 cash or 0.2520 Broadcom shares (~$61.0B equity plus ~$8.0B VMware net debt assumed = ~$69.0B EV). Broadcom publicly targeted ~$8.5B of pro forma EBITDA within three years. Illustrative case built from May 26, 2022 announcement and VMware FY2022 Form 10-K. Not affiliated with or endorsed by the companies.",
+  "filings": [
+    {
+      "document": "Broadcom / VMware Merger Announcement & Form 8-K",
+      "date": "2022-05-26",
+      "facts": "$142.50 cash or 0.2520 AVGO shares (~$61B equity + ~$8B VMware net debt assumed); ~$8.5B pro forma EBITDA target within 3 years."
+    },
+    {
+      "document": "VMware FY2022 Form 10-K",
+      "date": "2022-03-24",
+      "facts": "FY2022 revenue $12,851M; operating income $2,389M; subscription & SaaS transition underway."
+    }
+  ],
+  "model": {
+    "type": "ma_acquirer",
+    "isPublicTarget": true,
+    "currencySymbol": "$",
+    "industryName": "Software (System & Application)",
+    "currentPrice": 142.5,
+    "sharesOutstandingM": 428.1,
+    "equityPurchasePriceM": 61000,
+    "netDebtAssumedM": 8000,
+    "netDebtM": 8000,
+    "transactionFeesM": 400,
+    "baseRevenueM": 12851,
+    "forecastYears": 5,
+    "baseFxRate": 1.0,
+    "currencyPair": "DOMESTIC",
+    "reportingCurrency": "USD",
+    "localCurrency": "USD",
+    "runRateCostSynergiesM": 3800,
+    "runRateRevenueSynergiesM": 900,
+    "synergyPhaseIn": [0.35, 0.7, 1.0, 1.0, 1.0],
+    "costToAchieveM": 1300,
+    "taxRate": 0.16,
+    "daPctOfRevenue": 0.045,
+    "capexPctOfRevenue": 0.03,
+    "nwcPctOfDeltaRevenue": 0.02,
+    "hurdleRiskPremium": 0.0
+  },
+  "drivers": [
+    {
+      "key": "rev_cagr",
+      "label": "5Y Revenue Growth (CAGR)",
+      "kind": "operating",
+      "unit": "percent",
+      "baseValue": 0.08,
+      "downsideValue": 0.02,
+      "upsideValue": 0.14,
+      "minValue": -0.08,
+      "maxValue": 0.25,
+      "tooltip": "VMware enterprise infrastructure and VCF subscription transition growth from $12,851M FY2022 base.",
+      "source": {
+        "kind": "filing",
+        "label": "From filing",
+        "citation": "VMware FY2022 Form 10-K: FY2022 revenue $12,851M (+9% YoY)"
+      }
+    },
+    {
+      "key": "ebitda_margin",
+      "label": "Standalone EBITDA Margin",
+      "kind": "operating",
+      "unit": "percent",
+      "baseValue": 0.3593,
+      "downsideValue": 0.28,
+      "upsideValue": 0.44,
+      "minValue": 0.15,
+      "maxValue": 0.6,
+      "tooltip": "Pre-synergy enterprise software EBITDA margin benchmarked to Damodaran Jan 2026.",
+      "source": {
+        "kind": "damodaran",
+        "label": "Industry data, Damodaran Jan 2026",
+        "citation": "NYU Stern margin.html: Software (System & Application), 309 firms, EBITDA/Sales 35.93%"
+      }
+    },
+    {
+      "key": "wacc",
+      "label": "Discount Rate (WACC)",
+      "kind": "macro",
+      "unit": "percent",
+      "baseValue": 0.0934,
+      "downsideValue": 0.11,
+      "upsideValue": 0.08,
+      "minValue": 0.06,
+      "maxValue": 0.15,
+      "tooltip": "Industry cost of capital for Software (System & Application).",
+      "source": {
+        "kind": "damodaran",
+        "label": "Industry data, Damodaran Jan 2026",
+        "citation": "NYU Stern wacc.html: Software (System & Application), 309 firms, WACC 9.34%"
+      }
+    },
+    {
+      "key": "synergy_realization",
+      "label": "Synergy Plan Toward $8.5B EBITDA Target",
+      "kind": "operating",
+      "unit": "ratio",
+      "baseValue": 1.0,
+      "downsideValue": 0.65,
+      "upsideValue": 1.15,
+      "minValue": 0.2,
+      "maxValue": 1.35,
+      "tooltip": "Share of Broadcom's targeted ~$3.8B annual operating cost savings and GTM simplification realized by Year 3.",
+      "source": {
+        "kind": "filing",
+        "label": "From filing",
+        "citation": "Broadcom May 26, 2022 announcement: ~$8.5B pro forma EBITDA target within 3 years (phase-in is an assumption)"
+      }
+    },
+    {
+      "key": "customer_retention",
+      "label": "Enterprise Subscription Renewal Rate",
+      "kind": "operating",
+      "unit": "ratio",
+      "baseValue": 1.0,
+      "downsideValue": 0.88,
+      "upsideValue": 1.05,
+      "minValue": 0.7,
+      "maxValue": 1.1,
+      "tooltip": "Enterprise customer retention through perpetual-to-subscription VCF bundle transition.",
+      "source": {
+        "kind": "assumption",
+        "label": "Assumption",
+        "citation": "Models customer churn sensitivity during licensing transition"
+      }
+    },
+    {
+      "key": "term_growth",
+      "label": "Terminal Growth Rate",
+      "kind": "valuation",
+      "unit": "percent",
+      "baseValue": 0.03,
+      "downsideValue": 0.02,
+      "upsideValue": 0.035,
+      "minValue": 0.01,
+      "maxValue": 0.04,
+      "tooltip": "Perpetual post-forecast cash flow growth rate.",
+      "source": {
+        "kind": "assumption",
+        "label": "Assumption",
+        "citation": "Long-term nominal GDP growth assumption"
+      }
+    }
+  ],
+  "correlations": [
+    {
+      "fromKey": "rev_cagr",
+      "toKey": "ebitda_margin",
+      "rho": 0.35,
+      "rationale": "Subscription software operating leverage raises margins as top-line scales."
+    },
+    {
+      "fromKey": "customer_retention",
+      "toKey": "synergy_realization",
+      "rho": 0.3,
+      "rationale": "Aggressive pricing/cost rationalization must balance enterprise renewal rates."
+    },
+    {
+      "fromKey": "wacc",
+      "toKey": "rev_cagr",
+      "rho": -0.25,
+      "rationale": "Higher enterprise financing costs slow IT infrastructure spending."
+    }
+  ],
+  "diligenceTasks": [
+    {
+      "nodeKey": "synergy_realization",
+      "summary": "Audit Year-3 $8.5B pro forma EBITDA bridge (SG&A consolidation and R&D focus)",
+      "initialState": "verified",
+      "impactLevel": "low",
+      "isCritical": false
+    },
+    {
+      "nodeKey": "customer_retention",
+      "summary": "Assess top-500 enterprise renewal risk on perpetual-to-subscription shift",
+      "initialState": "verified",
+      "impactLevel": "high",
+      "isCritical": true
+    }
+  ]
+}

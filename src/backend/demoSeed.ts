@@ -52,12 +52,14 @@ function gateLabelWords(status: GateStatus): 'Clears hurdle' | 'At risk' | 'Bloc
 }
 
 /**
- * 1-click Institutional Portfolio Demo Seed:
- * Discovers any available Jira project (and Confluence space if installed)
- * and seeds 3 realistic cross-border acquisition deals in all 3 gate states:
- *   1. MHM-ACQ (Meridian Healthcare Malaysia) — Clears hurdle, 4 Done diligence tickets + Confluence IC Memo
- *   2. HCL-ACQ (Harborline Cold Logistics MY) — At risk, 1 In-Progress diligence ticket
- *   3. SDA-ACQ (Surya Diagnostics ASEAN) — Blocked, 1 Flagged critical diligence ticket
+ * 1-click Public Filings Portfolio Demo Seed:
+ * Discovers an available Jira project (and Confluence space if installed)
+ * and seeds 4 illustrative public acquisitions built from SEC filings and
+ * Aswath Damodaran's Jan 2026 NYU Stern data:
+ *   1. AVGO-VMW (Broadcom / VMware) - $61B equity + $8B net debt, $8.5B EBITDA target
+ *   2. PFE-SGEN (Pfizer / Seagen) - $43B EV, $31B new debt, oncology pipeline
+ *   3. MSFT-ATVI (Microsoft / Activision Blizzard) - $68.7B EV, UK CMA / US FTC review
+ *   4. NOVO-CTLT (Novo Holdings / Catalent) - $16.5B EV, EUR/USD cross-border FX
  * Writes indexed Jira entity properties (`hurdleGate`, `hurdleChance`, `hurdleBlockers`)
  * so native Jira JQL filters work immediately.
  */

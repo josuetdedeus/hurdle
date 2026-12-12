@@ -64,7 +64,7 @@ demoSeeds.forEach((seed, idx) => {
     confluencePageId: idx === 0 ? '48291044' : undefined,
     confluenceSpaceKey: idx === 0 ? 'DEALS' : undefined,
     confluencePageTitle:
-      idx === 0 ? 'IC Memo: Meridian Healthcare Malaysia (MHM-ACQ)' : undefined,
+      idx === 0 ? `IC Memo: ${seed.meta.title} (${seed.meta.code})` : undefined,
   };
 
   // Remap diligence ticket keys cleanly per deal

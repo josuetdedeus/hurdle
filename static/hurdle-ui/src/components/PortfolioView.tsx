@@ -185,6 +185,24 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({
         </div>
       </div>
 
+      {/* Public Filing Non-Affiliation Disclaimer for Demo Cases */}
+      {hasDemo && (
+        <div
+          className="h-caption"
+          style={{
+            color: 'var(--text-subtle)',
+            marginBottom: 16,
+            padding: '8px 12px',
+            border: '1px solid var(--border)',
+            borderRadius: 6,
+            background: 'var(--bg-subtle)',
+          }}
+        >
+          Illustrative cases built from public filings. Not affiliated with or endorsed by the
+          companies.
+        </div>
+      )}
+
       {/* Workflow Validator Gate Status (collapsed by default once attached) */}
       <div className="h-card" style={{ marginBottom: 24 }}>
         <div

@@ -1,0 +1,176 @@
+{
+  "id": "deal-novo-ctlt",
+  "code": "NOVO-CTLT",
+  "title": "Novo Holdings / Catalent (Cross-Border FX)",
+  "sector": "Drugs (Pharmaceutical)",
+  "disclaimer": "Illustrative case built from public filings. Not affiliated with or endorsed by the companies.",
+  "announcedDate": "2024-02-05",
+  "closedDate": "2024-12-18",
+  "dealDescription": "Cross-border all-cash buyout at $63.50/share ($16.5B enterprise value; ~$11.5B equity + ~$5.0B net debt) with $11.0B transfer of 3 fill-finish manufacturing sites (Italy, US, Belgium) to Novo Nordisk and EUR/USD operating exposure. Illustrative case built from Feb 5, 2024 announcement and Catalent FY2023 Form 10-K. Not affiliated with or endorsed by the companies.",
+  "filings": [
+    {
+      "document": "Novo Holdings / Catalent Merger Announcement & Form 8-K",
+      "date": "2024-02-05",
+      "facts": "$63.50/share all-cash; $16.5B enterprise value; $11.0B onward sale of 3 fill-finish sites (Anagni, Bloomington, Brussels) to Novo Nordisk."
+    },
+    {
+      "document": "Catalent FY2023 Form 10-K",
+      "date": "2023-12-29",
+      "facts": "FY2023 net revenue $4,280M; Adjusted EBITDA $714M (16.7% margin); total debt ~$5.0B."
+    }
+  ],
+  "model": {
+    "type": "ma_acquirer",
+    "isPublicTarget": true,
+    "currencySymbol": "$",
+    "industryName": "Drugs (Pharmaceutical)",
+    "currentPrice": 63.5,
+    "sharesOutstandingM": 181.1,
+    "equityPurchasePriceM": 11500,
+    "netDebtAssumedM": 5000,
+    "netDebtM": 5000,
+    "transactionFeesM": 200,
+    "baseRevenueM": 4280,
+    "forecastYears": 5,
+    "baseFxRate": 0.92,
+    "currencyPair": "EUR/USD",
+    "reportingCurrency": "USD",
+    "localCurrency": "EUR",
+    "runRateCostSynergiesM": 350,
+    "runRateRevenueSynergiesM": 950,
+    "synergyPhaseIn": [0.2, 0.55, 0.85, 1.0, 1.0],
+    "costToAchieveM": 400,
+    "taxRate": 0.21,
+    "daPctOfRevenue": 0.06,
+    "capexPctOfRevenue": 0.08,
+    "nwcPctOfDeltaRevenue": 0.04,
+    "hurdleRiskPremium": 0.005
+  },
+  "drivers": [
+    {
+      "key": "rev_cagr",
+      "label": "5Y Fill-Finish Revenue Growth (CAGR)",
+      "kind": "operating",
+      "unit": "percent",
+      "baseValue": 0.11,
+      "downsideValue": 0.04,
+      "upsideValue": 0.17,
+      "minValue": -0.05,
+      "maxValue": 0.28,
+      "tooltip": "GLP-1 sterile fill-finish capacity ramp from Catalent FY2023 base ($4,280M).",
+      "source": {
+        "kind": "filing",
+        "label": "From filing",
+        "citation": "Catalent FY2023 Form 10-K: Net revenue $4,280M"
+      }
+    },
+    {
+      "key": "ebitda_margin",
+      "label": "CDMO Adjusted EBITDA Margin",
+      "kind": "operating",
+      "unit": "percent",
+      "baseValue": 0.24,
+      "downsideValue": 0.167,
+      "upsideValue": 0.30,
+      "minValue": 0.10,
+      "maxValue": 0.40,
+      "tooltip": "Normalized CDMO utilization margin recovering from FY2023 trough of 16.7% ($714M).",
+      "source": {
+        "kind": "filing",
+        "label": "From filing",
+        "citation": "Catalent FY2023 Form 10-K: FY2023 Adjusted EBITDA $714M (16.7%); recovery is an analyst estimate"
+      }
+    },
+    {
+      "key": "wacc",
+      "label": "Discount Rate (WACC)",
+      "kind": "macro",
+      "unit": "percent",
+      "baseValue": 0.0785,
+      "downsideValue": 0.095,
+      "upsideValue": 0.068,
+      "minValue": 0.05,
+      "maxValue": 0.14,
+      "tooltip": "Pharmaceutical cost of capital.",
+      "source": {
+        "kind": "damodaran",
+        "label": "Industry data, Damodaran Jan 2026",
+        "citation": "NYU Stern wacc.html: Drugs (Pharmaceutical), 228 firms, WACC 7.85%"
+      }
+    },
+    {
+      "key": "fx_rate",
+      "label": "EUR/USD Exchange Rate",
+      "kind": "macro",
+      "unit": "fx_rate",
+      "baseValue": 0.92,
+      "downsideValue": 1.02,
+      "upsideValue": 0.84,
+      "minValue": 0.72,
+      "maxValue": 1.25,
+      "tooltip": "Cross-border EUR/USD translation across European and US fill-finish sites.",
+      "source": {
+        "kind": "analyst",
+        "label": "Analyst estimate",
+        "citation": "Spot EUR/USD near February 2024 announcement (~0.92)"
+      }
+    },
+    {
+      "key": "synergy_realization",
+      "label": "Fill-Finish Capacity Utilization Synergy",
+      "kind": "operating",
+      "unit": "ratio",
+      "baseValue": 1.0,
+      "downsideValue": 0.65,
+      "upsideValue": 1.2,
+      "minValue": 0.2,
+      "maxValue": 1.4,
+      "tooltip": "Realization of dedicated GLP-1 fill-finish throughput across Anagni, Bloomington, and Brussels sites.",
+      "source": {
+        "kind": "assumption",
+        "label": "Assumption",
+        "citation": "Illustrative capacity-synergy schedule; not disclosed in filing"
+      }
+    },
+    {
+      "key": "term_growth",
+      "label": "Terminal Growth Rate",
+      "kind": "valuation",
+      "unit": "percent",
+      "baseValue": 0.025,
+      "downsideValue": 0.015,
+      "upsideValue": 0.035,
+      "minValue": 0.005,
+      "maxValue": 0.04,
+      "tooltip": "Long-term perpetual manufacturing cash flow growth.",
+      "source": {
+        "kind": "assumption",
+        "label": "Assumption",
+        "citation": "Long-term nominal GDP growth assumption"
+      }
+    }
+  ],
+  "correlations": [
+    {
+      "fromKey": "rev_cagr",
+      "toKey": "ebitda_margin",
+      "rho": 0.45,
+      "rationale": "Sterile fill-finish plants have high fixed overhead; utilization lifts margins directly."
+    },
+    {
+      "fromKey": "wacc",
+      "toKey": "fx_rate",
+      "rho": 0.2,
+      "rationale": "US rate increases strengthen USD against EUR."
+    }
+  ],
+  "diligenceTasks": [
+    {
+      "nodeKey": "ebitda_margin",
+      "summary": "Verify FDA remediation closure at Bloomington and Brussels sterile fill-finish plants",
+      "initialState": "verified",
+      "impactLevel": "medium",
+      "isCritical": true
+    }
+  ]
+}

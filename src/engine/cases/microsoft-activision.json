@@ -1,0 +1,194 @@
+{
+  "id": "deal-msft-atvi",
+  "code": "MSFT-ATVI",
+  "title": "Microsoft / Activision Blizzard",
+  "sector": "Software (Entertainment)",
+  "disclaimer": "Illustrative case built from public filings. Not affiliated with or endorsed by the companies.",
+  "announcedDate": "2022-01-18",
+  "closedDate": "2023-10-13",
+  "dealDescription": "All-cash acquisition at $95.00 per share (~$68.7B net of Activision cash; ~$75.4B equity less ~$6.7B net cash). Illustrative case built from Activision Blizzard FY2021 Form 10-K, DEF 14A, and Microsoft January 18, 2022 announcement. Not affiliated with or endorsed by the companies.",
+  "filings": [
+    {
+      "document": "Microsoft / Activision Blizzard Merger Announcement & Form 8-K",
+      "date": "2022-01-18",
+      "facts": "$95.00/share all-cash; ~$68.7B net of Activision cash (~$75.4B equity less ~$6.7B net cash)."
+    },
+    {
+      "document": "Activision Blizzard FY2021 Form 10-K",
+      "date": "2022-02-25",
+      "facts": "FY2021 net revenues $8,803M, GAAP operating income $3,259M, net income $2,699M, cash & short-term investments $10.6B vs $3.6B long-term debt."
+    },
+    {
+      "document": "Activision Blizzard Proxy Statement (DEF 14A)",
+      "date": "2022-03-21",
+      "facts": "Board fairness opinion and long-range standalone financial projections."
+    }
+  ],
+  "model": {
+    "type": "ma_acquirer",
+    "isPublicTarget": true,
+    "currencySymbol": "$",
+    "industryName": "Software (Entertainment)",
+    "currentPrice": 95.0,
+    "sharesOutstandingM": 793.7,
+    "equityPurchasePriceM": 75400,
+    "netDebtAssumedM": -6700,
+    "netDebtM": -6700,
+    "transactionFeesM": 300,
+    "baseRevenueM": 8803,
+    "forecastYears": 5,
+    "baseFxRate": 1.0,
+    "currencyPair": "DOMESTIC",
+    "reportingCurrency": "USD",
+    "localCurrency": "USD",
+    "runRateCostSynergiesM": 600,
+    "runRateRevenueSynergiesM": 1800,
+    "synergyPhaseIn": [0.2, 0.5, 0.85, 1.0, 1.0],
+    "costToAchieveM": 500,
+    "taxRate": 0.19,
+    "daPctOfRevenue": 0.035,
+    "capexPctOfRevenue": 0.03,
+    "nwcPctOfDeltaRevenue": 0.02,
+    "hurdleRiskPremium": 0.005
+  },
+  "drivers": [
+    {
+      "key": "rev_cagr",
+      "label": "5Y Revenue Growth (CAGR)",
+      "kind": "operating",
+      "unit": "percent",
+      "baseValue": 0.09,
+      "downsideValue": 0.03,
+      "upsideValue": 0.15,
+      "minValue": -0.1,
+      "maxValue": 0.3,
+      "tooltip": "Activision Blizzard FY2021 revenue grew ~9% YoY ($8,803M vs $8,086M FY2020); 5Y growth reflects franchise cadence and mobile.",
+      "source": {
+        "kind": "filing",
+        "label": "From filing",
+        "citation": "Activision Blizzard FY2021 Form 10-K (p. 43): Net revenues $8,803M (+8.9% YoY)"
+      }
+    },
+    {
+      "key": "ebitda_margin",
+      "label": "EBITDA Margin",
+      "kind": "operating",
+      "unit": "percent",
+      "baseValue": 0.392,
+      "downsideValue": 0.31,
+      "upsideValue": 0.45,
+      "minValue": 0.15,
+      "maxValue": 0.58,
+      "tooltip": "FY2021 operating income $3,259M (37.0% EBIT margin) plus D&A implies ~39.2% EBITDA margin.",
+      "source": {
+        "kind": "filing",
+        "label": "From filing",
+        "citation": "Activision Blizzard FY2021 Form 10-K: Operating income $3,259M on $8,803M revenue"
+      }
+    },
+    {
+      "key": "wacc",
+      "label": "Discount Rate (WACC)",
+      "kind": "macro",
+      "unit": "percent",
+      "baseValue": 0.0844,
+      "downsideValue": 0.102,
+      "upsideValue": 0.072,
+      "minValue": 0.055,
+      "maxValue": 0.15,
+      "tooltip": "Industry cost of capital for Software (Entertainment).",
+      "source": {
+        "kind": "damodaran",
+        "label": "Industry data, Damodaran Jan 2026",
+        "citation": "NYU Stern wacc.html: Software (Entertainment), 77 firms, WACC 8.44%"
+      }
+    },
+    {
+      "key": "synergy_realization",
+      "label": "Game Pass & Cloud Synergy Realization",
+      "kind": "operating",
+      "unit": "ratio",
+      "baseValue": 1.0,
+      "downsideValue": 0.55,
+      "upsideValue": 1.25,
+      "minValue": 0.15,
+      "maxValue": 1.5,
+      "tooltip": "Realization of cross-platform Game Pass distribution and studio cost efficiencies.",
+      "source": {
+        "kind": "assumption",
+        "label": "Assumption",
+        "citation": "Illustrative synergy schedule ($600M cost, $1.8B revenue at 5Y phase-in); not disclosed in filing"
+      }
+    },
+    {
+      "key": "customer_retention",
+      "label": "Regulatory Remedy & Console Access Retention",
+      "kind": "binary_catalyst",
+      "unit": "ratio",
+      "baseValue": 1.0,
+      "downsideValue": 0.85,
+      "upsideValue": 1.04,
+      "minValue": 0.65,
+      "maxValue": 1.1,
+      "tooltip": "Impact of UK CMA cloud streaming divestiture and 10-year console parity commitments.",
+      "source": {
+        "kind": "assumption",
+        "label": "Assumption",
+        "citation": "Models regulatory remedy impact (UK CMA / US FTC review)"
+      }
+    },
+    {
+      "key": "term_growth",
+      "label": "Terminal Growth Rate",
+      "kind": "valuation",
+      "unit": "percent",
+      "baseValue": 0.03,
+      "downsideValue": 0.02,
+      "upsideValue": 0.035,
+      "minValue": 0.01,
+      "maxValue": 0.04,
+      "tooltip": "Perpetual post-forecast cash flow growth rate.",
+      "source": {
+        "kind": "assumption",
+        "label": "Assumption",
+        "citation": "Long-term nominal GDP growth assumption"
+      }
+    }
+  ],
+  "correlations": [
+    {
+      "fromKey": "rev_cagr",
+      "toKey": "ebitda_margin",
+      "rho": 0.4,
+      "rationale": "High fixed game-development costs create strong operating leverage on franchise sales."
+    },
+    {
+      "fromKey": "wacc",
+      "toKey": "rev_cagr",
+      "rho": -0.25,
+      "rationale": "Tighter consumer spending and higher rates tend to move together."
+    },
+    {
+      "fromKey": "customer_retention",
+      "toKey": "synergy_realization",
+      "rho": 0.45,
+      "rationale": "Cloud gaming regulatory remedies directly affect Game Pass distribution synergies."
+    }
+  ],
+  "diligenceTasks": [
+    {
+      "nodeKey": "customer_retention",
+      "summary": "Review UK CMA cloud gaming remedy and Ubisoft streaming rights carve-out",
+      "initialState": "flagged",
+      "impactLevel": "high",
+      "isCritical": true
+    },
+    {
+      "nodeKey": "rev_cagr",
+      "summary": "Validate Call of Duty 10-year Sony PlayStation parity economics",
+      "initialState": "verified",
+      "impactLevel": "low",
+      "isCritical": false
+    }
+  ]
+}

@@ -359,6 +359,23 @@ export const DealDetailView: React.FC<DealDetailViewProps> = ({
         </div>
       </div>
 
+      {/* Public Filing Non-Affiliation Disclaimer */}
+      {meta.disclaimer && (
+        <div
+          className="h-caption"
+          style={{
+            color: 'var(--text-subtle)',
+            marginBottom: 12,
+            padding: '8px 12px',
+            border: '1px solid var(--border)',
+            borderRadius: 6,
+            background: 'var(--bg-subtle)',
+          }}
+        >
+          {meta.disclaimer}
+        </div>
+      )}
+
       {/* Override Note (calm hairline card, zero colored left stripe) */}
       {hasActiveOverride && meta.activeOverride && !isPreviewing && (
         <div className="h-notice">

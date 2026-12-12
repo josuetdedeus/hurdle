@@ -115,10 +115,11 @@ export function shortenDriverName(label: string): string {
   }
   if (lower.includes('ebitda margin')) return 'EBITDA margin';
   if (lower.includes('wacc') || lower.includes('discount rate')) return 'Discount rate';
-  if (lower.includes('usd/myr')) return 'USD/MYR';
+  if (lower.includes('eur/usd')) return 'EUR/USD';
   if (lower.includes('usd/eur')) return 'USD/EUR';
-  if (lower.includes('accreditation')) return 'MOH accreditation';
-  if (lower.includes('insurer')) return 'Insurer retention';
+  if (lower.includes('synergy')) return 'Synergy realization';
+  if (lower.includes('regulatory')) return 'Regulatory remedy';
+  if (lower.includes('pipeline')) return 'Clinical pipeline';
   if (lower.includes('cash flow') || lower.includes('fcf')) return 'Cash flow conversion';
   if (lower.includes('terminal growth')) return 'Terminal growth';
   if (lower.includes('exit ev/ebitda') || lower.includes('exit multiple')) {
