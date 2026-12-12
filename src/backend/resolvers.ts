@@ -1,5 +1,9 @@
 import Resolver from '@forge/resolver';
-import { MACRO_SHOCK_PRESETS } from '../engine/index';
+import {
+  buildDamodaranDefaults,
+  listDamodaranIndustries,
+  MACRO_SHOCK_PRESETS,
+} from '../engine/index';
 import type {
   AuditVerificationResult,
   ConfluenceSyncResult,
@@ -18,10 +22,27 @@ import type {
   UpdateNodeInput,
   ValuationModelType,
 } from '../shared/types';
-import { discoverConfluenceSpaces } from './confluence';
+import { createAuditSnapshot } from './audit';
+import { discoverConfluenceSpaces, getConfluencePage } from './confluence';
 import { resetDemoWorkspace, seedDemoWorkspace } from './demoSeed';
-import { discoverJiraProjects } from './jira';
+import {
+  buildIcTicketDescriptionAdf,
+  createJiraIssue,
+  discoverCreateIssueTypeId,
+  discoverJiraProjects,
+  downloadJiraAttachmentBuffer,
+  listJiraIssueAttachments,
+  setJiraIssueGateProperty,
+} from './jira';
 import { HurdleOrchestrator } from './orchestrator';
+import {
+  buildAcquirerDealFromInputs,
+  buildHurdleTemplateWorkbookBuffer,
+  parseConfluenceHtmlProposal,
+  parseSpreadsheetProposal,
+  type ConfirmedDealImportInput,
+  type SavedImportMapping,
+} from './spreadsheetImport';
 
 export const APP_VERSION = '3.0.0';
 
@@ -379,6 +400,192 @@ export function createHurdleResolver(
         input.thesisId,
         extractActor(context as Record<string, unknown>),
       );
+      return { ok: true, bundle };
+    },
+  );
+
+  // --- Problem 6: Real Deal Intake (Spreadsheet Attachment, Confluence Import, Guided Damodaran Form) ---
+
+  resolver.define('listJiraAttachments', async ({ payload }) => {
+    const input = (payload ?? {}) as { issueKey: string };
+    const issueKey = String(input.issueKey ?? '').trim().toUpperCase();
+    if (!issueKey) {
+      throw new Error('Enter a Jira issue key (for example CD-1) to list attachments.');
+    }
+    const attachments = await listJiraIssueAttachments(issueKey, orchestrator.client);
+    return {
+      ok: true,
+      issueKey,
+      attachments: attachments.filter((a) => a.isSpreadsheet),
+      allCount: attachments.length,
+    };
+  });
+
+  resolver.define('inspectSpreadsheetAttachment', async ({ payload }) => {
+    const input = (payload ?? {}) as {
+      attachmentId: string;
+      filename: string;
+      thesisId?: string;
+    };
+    if (!input.attachmentId || !input.filename) {
+      throw new Error('Select a spreadsheet attachment (.xlsx or .csv) first.');
+    }
+    const buffer = await downloadJiraAttachmentBuffer(
+      input.attachmentId,
+      orchestrator.client,
+    );
+    const savedMapping = input.thesisId
+      ? await orchestrator.store.getSavedImportMapping<SavedImportMapping>(
+          input.thesisId,
+        )
+      : undefined;
+    const proposal = await parseSpreadsheetProposal({
+      buffer,
+      filename: input.filename,
+      savedMapping: savedMapping ?? null,
+    });
+    return { ok: true, proposal };
+  });
+
+  resolver.define('inspectConfluencePageImport', async ({ payload }) => {
+    const input = (payload ?? {}) as { pageId: string };
+    const rawId = String(input.pageId ?? '').trim();
+    // Accept either raw numeric page ID or full Confluence page URL
+    const urlMatch = rawId.match(/pages\/(\d+)/i);
+    const pageId = urlMatch ? urlMatch[1] : rawId.replace(/[^\d]/g, '');
+    if (!pageId) {
+      throw new Error('Enter a Confluence page ID or paste a Confluence page URL.');
+    }
+    const page = await getConfluencePage(pageId, orchestrator.client);
+    const proposal = parseConfluenceHtmlProposal({
+      pageTitle: page.title,
+      bodyHtml: page.storageValue,
+    });
+    return { ok: true, pageId: page.id, pageTitle: page.title, proposal };
+  });
+
+  resolver.define('getGuidedFormDefaults', async ({ payload }) => {
+    const input = (payload ?? {}) as { industryName?: string };
+    const industries = listDamodaranIndustries();
+    const defaults = buildDamodaranDefaults(
+      input.industryName ?? 'Software (System & Application)',
+    );
+    return { ok: true, industries, defaults };
+  });
+
+  resolver.define('downloadDealTemplate', async () => {
+    const buf = await buildHurdleTemplateWorkbookBuffer();
+    return {
+      ok: true,
+      filename: 'Hurdle-Deal-Template.xlsx',
+      mimeType:
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      base64: buf.toString('base64'),
+    };
+  });
+
+  resolver.define(
+    'commitImportedDeal',
+    async ({ payload, context }): Promise<{ ok: boolean; bundle: ThesisBundle }> => {
+      const capabilities = extractCapabilities(
+        context as Record<string, unknown>,
+      );
+      const input = (payload ?? {}) as ConfirmedDealImportInput;
+      const actor = extractActor(context as Record<string, unknown>);
+      const projectKey =
+        input.projectKey?.trim() || capabilities.projectKey || 'CD';
+
+      const built = buildAcquirerDealFromInputs({
+        ...input,
+        projectKey,
+      });
+
+      // Create a Jira approval ticket if the user didn't bind an existing issue
+      if (!built.meta.icIssueKey) {
+        try {
+          const issueTypeId = await discoverCreateIssueTypeId(
+            projectKey,
+            orchestrator.client,
+          );
+          const created = await createJiraIssue(
+            {
+              projectKey,
+              issueTypeId,
+              summary: `[Deal Gate] ${built.meta.title} (${built.meta.code})`,
+              description: buildIcTicketDescriptionAdf(built.meta),
+              labels: ['hurdle-deal', 'ic-gate'],
+            },
+            orchestrator.client,
+          );
+          built.meta.icIssueKey = created.key;
+        } catch {
+          // Allow creation even if Jira issue creation permissions are restricted
+        }
+      }
+
+      const genesis = createAuditSnapshot({
+        thesisId: built.meta.id,
+        triggerSource: input.confluencePageId ? 'confluence_sync' : 'manual',
+        actor,
+        summary: input.sourceFilename
+          ? `Imported deal model from ${input.sourceFilename}`
+          : 'Created deal via guided intake',
+        result: built.initialResult,
+        graph: built.graph,
+        isCommitteeReview: true,
+        reviewLabel: 'Initial deal baseline',
+      });
+
+      const bundle = await orchestrator.store.saveBundle(
+        built.meta,
+        built.graph,
+        built.initialResult,
+        genesis,
+      );
+
+      if (built.meta.icIssueKey) {
+        await orchestrator.store.mapIssueToThesis(
+          built.meta.icIssueKey,
+          built.meta.id,
+        );
+        const gateText =
+          built.initialResult.gateStatus === 'CLEARED'
+            ? 'Clears hurdle'
+            : built.initialResult.gateStatus === 'DRIFT'
+              ? 'At risk'
+              : 'Blocked';
+        await setJiraIssueGateProperty(
+          built.meta.icIssueKey,
+          {
+            gate: gateText,
+            rawStatus: built.initialResult.gateStatus,
+            chanceOfClearing: Math.round(built.initialResult.pHurdleMet * 100),
+            cvar5: built.initialResult.cvar5UpsidePct,
+            openBlockers: built.initialResult.openBlockerCount,
+            updatedAt: built.meta.updatedAt,
+          },
+          orchestrator.client,
+        );
+      }
+
+      if (built.meta.confluencePageId) {
+        await orchestrator.store.mapPageToThesis(
+          built.meta.confluencePageId,
+          built.meta.id,
+        );
+      }
+
+      if (input.savedCells && Object.keys(input.savedCells).length > 0) {
+        await orchestrator.store.saveImportMapping<SavedImportMapping>(
+          built.meta.id,
+          {
+            filename: input.sourceFilename ?? 'imported-model',
+            updatedAt: built.meta.updatedAt,
+            cells: input.savedCells,
+          },
+        );
+      }
+
       return { ok: true, bundle };
     },
   );

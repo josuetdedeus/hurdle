@@ -663,9 +663,20 @@ export function App() {
             projectKey={
               bootstrap.capabilities.projectKey ?? bootstrap.projects[0]?.key ?? 'KAN'
             }
+            defaultIssueKey={bootstrap.theses[0]?.icIssueKey}
             busy={busyAction === 'createDeal'}
             onClose={() => setShowNewDeal(false)}
             onCreate={(input) => handleCreateDeal(input.title, input.code)}
+            onImported={async (createdBundle) => {
+              setShowNewDeal(false);
+              setBundle(createdBundle);
+              setViewMode('deal');
+              await refreshBootstrap();
+              setNotice({
+                kind: 'cleared',
+                text: `Imported ${createdBundle.meta.title} (${createdBundle.meta.code}).`,
+              });
+            }}
           />
         )}
       </>

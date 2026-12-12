@@ -145,6 +145,106 @@ export const hurdleApi = {
   }): Promise<{ ok: boolean; bundle: ThesisBundle }> {
     return invoke('clearCommitteeOverride', params);
   },
+
+  listJiraAttachments(issueKey: string): Promise<{
+    ok: boolean;
+    issueKey: string;
+    attachments: Array<{
+      id: string;
+      filename: string;
+      mimeType: string;
+      size: number;
+      created: string;
+      isSpreadsheet: boolean;
+    }>;
+    allCount: number;
+  }> {
+    return invoke('listJiraAttachments', { issueKey });
+  },
+
+  inspectSpreadsheetAttachment(params: {
+    attachmentId: string;
+    filename: string;
+    thesisId?: string;
+  }): Promise<{
+    ok: boolean;
+    proposal: {
+      filename: string;
+      format: 'xlsx' | 'csv' | 'confluence';
+      sheetNames: string[];
+      mapped: Array<{
+        field: string;
+        label: string;
+        kind: 'text' | 'money_m' | 'percent';
+        sheetName: string;
+        cellRef: string;
+        rawLabel: string;
+        rawValue: string;
+        parsedValue: string | number;
+        confidence: 'exact' | 'saved' | 'matched';
+      }>;
+      unmatchedRequired: string[];
+      warnings: string[];
+    };
+  }> {
+    return invoke('inspectSpreadsheetAttachment', params);
+  },
+
+  inspectConfluencePageImport(pageId: string): Promise<{
+    ok: boolean;
+    pageId: string;
+    pageTitle: string;
+    proposal: {
+      filename: string;
+      format: 'xlsx' | 'csv' | 'confluence';
+      sheetNames: string[];
+      mapped: Array<{
+        field: string;
+        label: string;
+        kind: 'text' | 'money_m' | 'percent';
+        sheetName: string;
+        cellRef: string;
+        rawLabel: string;
+        rawValue: string;
+        parsedValue: string | number;
+        confidence: 'exact' | 'saved' | 'matched';
+      }>;
+      unmatchedRequired: string[];
+      warnings: string[];
+    };
+  }> {
+    return invoke('inspectConfluencePageImport', { pageId });
+  },
+
+  getGuidedFormDefaults(industryName?: string): Promise<{
+    ok: boolean;
+    industries: string[];
+    defaults: {
+      industry: string;
+      wacc: number;
+      ebitdaMargin: number;
+      taxRate: number;
+      citationWacc: string;
+      citationMargin: string;
+    };
+  }> {
+    return invoke('getGuidedFormDefaults', { industryName });
+  },
+
+  downloadDealTemplate(): Promise<{
+    ok: boolean;
+    filename: string;
+    mimeType: string;
+    base64: string;
+  }> {
+    return invoke('downloadDealTemplate');
+  },
+
+  commitImportedDeal(
+    payload: Record<string, unknown>,
+  ): Promise<{ ok: boolean; bundle: ThesisBundle }> {
+    return invoke('commitImportedDeal', payload);
+  },
 };
 
 export function openJiraIssue(issueKey: string): void {

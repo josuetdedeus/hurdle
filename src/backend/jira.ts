@@ -618,3 +618,74 @@ export async function setJiraIssueGateProperty(
     return false;
   }
 }
+
+export interface JiraAttachmentSummary {
+  id: string;
+  filename: string;
+  mimeType: string;
+  size: number;
+  created: string;
+  isSpreadsheet: boolean;
+}
+
+const MAX_SPREADSHEET_BYTES = 10 * 1024 * 1024;
+
+export async function listJiraIssueAttachments(
+  issueKey: string,
+  client: ProductRequestClient = createDefaultProductClient(),
+): Promise<JiraAttachmentSummary[]> {
+  const res = await client.requestJira(
+    route`/rest/api/3/issue/${issueKey}?fields=attachment`,
+    { headers: { Accept: 'application/json' } },
+  );
+  if (!res.ok) {
+    throw new Error(
+      `Could not read attachments on ${issueKey} (${res.status} ${res.statusText})`,
+    );
+  }
+  const data = (await res.json()) as {
+    fields?: {
+      attachment?: Array<{
+        id: string;
+        filename: string;
+        mimeType?: string;
+        size?: number;
+        created?: string;
+      }>;
+    };
+  };
+  const items = data.fields?.attachment ?? [];
+  return items.map((a) => {
+    const lower = (a.filename ?? '').toLowerCase();
+    return {
+      id: String(a.id),
+      filename: a.filename,
+      mimeType: a.mimeType ?? 'application/octet-stream',
+      size: Number(a.size ?? 0),
+      created: a.created ?? '',
+      isSpreadsheet: lower.endsWith('.xlsx') || lower.endsWith('.csv'),
+    };
+  });
+}
+
+export async function downloadJiraAttachmentBuffer(
+  attachmentId: string,
+  client: ProductRequestClient = createDefaultProductClient(),
+): Promise<Buffer> {
+  const res = await client.requestJira(
+    route`/rest/api/3/attachment/content/${attachmentId}`,
+    { headers: { Accept: '*/*' } },
+  );
+  if (!res.ok) {
+    throw new Error(
+      `Failed to download Jira attachment ${attachmentId} (${res.status} ${res.statusText})`,
+    );
+  }
+  const arrBuf = await res.arrayBuffer();
+  if (arrBuf.byteLength > MAX_SPREADSHEET_BYTES) {
+    throw new Error(
+      `Spreadsheet attachment is ${(arrBuf.byteLength / (1024 * 1024)).toFixed(1)} MB (limit is 10 MB).`,
+    );
+  }
+  return Buffer.from(arrBuf);
+}

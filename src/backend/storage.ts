@@ -101,6 +101,7 @@ export const STORAGE_KEYS = {
   thesisGraph: (id: string) => `thesis:${sanitizeKeyToken(id)}:graph`,
   thesisLatest: (id: string) => `thesis:${sanitizeKeyToken(id)}:latest`,
   thesisAudit: (id: string) => `thesis:${sanitizeKeyToken(id)}:audit`,
+  thesisImportMap: (id: string) => `thesis:${sanitizeKeyToken(id)}:importMap`,
   issueMap: (issueKey: string) =>
     `map:issue:${sanitizeKeyToken(issueKey.toUpperCase())}`,
   pageMap: (pageId: string) => `map:page:${sanitizeKeyToken(pageId)}`,
@@ -306,6 +307,21 @@ export class HurdleStore {
 
   async clearDemoRegistry(): Promise<void> {
     await this.adapter.delete(STORAGE_KEYS.demoRegistry);
+  }
+
+  async getSavedImportMapping<T = Record<string, unknown>>(
+    thesisId: string,
+  ): Promise<T | undefined> {
+    return this.adapter.get<T>(STORAGE_KEYS.thesisImportMap(thesisId));
+  }
+
+  async saveImportMapping<T = Record<string, unknown>>(
+    thesisId: string,
+    mapping: T,
+  ): Promise<void> {
+    const key = STORAGE_KEYS.thesisImportMap(thesisId);
+    assertSafeValueSize(key, mapping);
+    await this.adapter.set(key, mapping);
   }
 
   async getValidatorHeartbeat(): Promise<ValidatorHeartbeat | null> {

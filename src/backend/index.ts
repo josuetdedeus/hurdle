@@ -5,4 +5,5 @@ export * from './confluence';
 export * from './orchestrator';
 export * from './validator';
 export * from './demoSeed';
+export * from './spreadsheetImport';
 export * from './resolvers';
