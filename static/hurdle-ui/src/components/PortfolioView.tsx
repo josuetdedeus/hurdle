@@ -63,6 +63,19 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({
   onToggleAutoRevert,
 }) => {
   const [showSetup, setShowSetup] = useState(!validatorHeartbeat);
+  const [showResetConfirm, setShowResetConfirm] = useState(false);
+
+  useEffect(() => {
+    if (!showResetConfirm) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setShowResetConfirm(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [showResetConfirm]);
   const [dismissedGuide, setDismissedGuide] = useState(() => {
     try {
       return typeof window !== 'undefined' && window.localStorage.getItem('hurdle_quickstart_done') === '1';
@@ -133,7 +146,7 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({
               {hasDemo && (
                 <button
                   className="h-btn h-btn-sm h-btn-hero-ghost"
-                  onClick={onResetDemo}
+                  onClick={() => setShowResetConfirm(true)}
                   disabled={busyAction !== null}
                 >
                   <Trash width={16} height={16} strokeWidth={1.5} />
@@ -501,6 +514,51 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({
       <div className="h-footer">
         <span>All calculations stay inside your Atlassian site.</span>
       </div>
+
+      {showResetConfirm && (
+        <div className="h-modal-backdrop" onClick={() => setShowResetConfirm(false)}>
+          <div
+            className="h-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Reset demo"
+            style={{ maxWidth: 440 }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="h-card-header" style={{ padding: '16px 24px' }}>
+              <span className="h-h3">Reset demo</span>
+            </div>
+            <div className="h-card-body">
+              <div className="h-body" style={{ color: 'var(--text)', marginBottom: 8 }}>
+                This deletes all demo tickets and deals. Continue?
+              </div>
+              <div className="h-caption" style={{ color: 'var(--text-subtle)', marginBottom: 20 }}>
+                Your other Jira tickets and Confluence pages are untouched.
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+                <button
+                  type="button"
+                  className="h-btn"
+                  onClick={() => setShowResetConfirm(false)}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className="h-btn h-btn-primary"
+                  disabled={busyAction !== null}
+                  onClick={() => {
+                    setShowResetConfirm(false);
+                    onResetDemo();
+                  }}
+                >
+                  Reset demo
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
