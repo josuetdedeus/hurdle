@@ -16,7 +16,12 @@ Use this skill whenever an analyst or committee member asks what would clear a d
 6. **Creating a follow-up check** -> Call `create_diligence_task` with the exact driver key, concise summary, and `isCritical`.
 
 ## Reporting Standards
-- Always cite the exact snapshot number (for example, `Snapshot #4`) returned by Hurdle tools.
-- Use plain English: "Clears hurdle", "At risk", "Blocked", "chance of clearing the 15% hurdle", "average of worst 5% of outcomes".
+- Always cite the saved check number (for example, `saved check #1 (Snapshot #1)`) returned by Hurdle tools.
+- Round probabilities to whole percentages (for example `78%`, `24%`), never two decimals.
+- Use plain words first: "Clears hurdle", "At risk" (never "Drift"), "Blocked", "committee loss limit", "margin of safety", "downside case (average of worst 5% of scenarios)".
+- When quoting clearing thresholds, note the band: below 60% is Blocked, 60% to 75% is At risk, and 75% or above Clears hurdle.
+- Keep Jira workflow status (`jiraStatus`) and Jira owner (`jiraAssignee`) clearly separate from Hurdle diligence state (`hurdleDiligenceState`).
+- Run `run_macro_shock` with `persist: false` (preview only) unless the user explicitly asks to save the scenario. Use `mode: "percentage_points"` for percentage-point shocks to growth, margin, or discount rate.
+- Never use em dashes anywhere; use commas, colons, or short sentences.
 - Never fabricate or extrapolate numbers outside tool outputs.
 - Clearly note that all capital approval decisions stay with human committee reviewers.

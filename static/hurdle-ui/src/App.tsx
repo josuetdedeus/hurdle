@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { view } from '@forge/bridge';
-import { hurdleApi } from './api';
+import { hurdleApi, openHurdleInRovo } from './api';
 import { DealDetailView } from './components/DealDetailView';
 import { EmptyState } from './components/EmptyState';
 import { ErrorState } from './components/ErrorState';
@@ -640,6 +640,22 @@ export function App() {
           onSelectDeal={(id) => openDeal(id)}
           onOpenNewDeal={() => setShowNewDeal(true)}
           onResetDemo={handleResetDemo}
+          onAskRovo={async () => {
+            const projectKey =
+              bootstrap.capabilities.projectKey ?? bootstrap.projects[0]?.key ?? 'DEALS';
+            const res = await openHurdleInRovo({
+              dealTitle: 'acquisition portfolio',
+              dealCode: projectKey,
+              prompt:
+                'Which deals in our portfolio are blocked or at risk right now, and why?',
+            });
+            if (!res.ok) {
+              setNotice({
+                kind: 'blocked',
+                text: res.reason ?? 'Rovo is not enabled on this site.',
+              });
+            }
+          }}
           onToggleTheme={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
         />
         {showNewDeal && (
@@ -683,6 +699,19 @@ export function App() {
           refreshBootstrap();
         }}
         onToggleTheme={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
+        onAskRovo={async () => {
+          const cleanTitle = bundle.meta.title.replace(/\s*\(Acquisition\)$/i, '');
+          const res = await openHurdleInRovo({
+            dealTitle: cleanTitle,
+            dealCode: bundle.meta.code,
+          });
+          if (!res.ok) {
+            setNotice({
+              kind: 'blocked',
+              text: res.reason ?? 'Rovo is not enabled on this site.',
+            });
+          }
+        }}
         onSyncJira={handleSyncJira}
         onPullConfluence={handlePullConfluence}
         onMarkReview={handleMarkReview}

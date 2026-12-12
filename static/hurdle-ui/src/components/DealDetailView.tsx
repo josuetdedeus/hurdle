@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import {
   ArrowLeft,
   ArrowUpRight,
+  ChatBubble,
   CheckCircle,
   EditPencil,
   HalfMoon,
@@ -58,6 +59,7 @@ interface DealDetailViewProps {
   busyAction: string | null;
   onBackToPortfolio: () => void;
   onToggleTheme: () => void;
+  onAskRovo: () => void;
   onSyncJira: () => void;
   onPullConfluence: () => void;
   onMarkReview: () => void;
@@ -103,6 +105,7 @@ export const DealDetailView: React.FC<DealDetailViewProps> = ({
   busyAction,
   onBackToPortfolio,
   onToggleTheme,
+  onAskRovo,
   onSyncJira,
   onPullConfluence,
   onMarkReview,
@@ -230,6 +233,14 @@ export const DealDetailView: React.FC<DealDetailViewProps> = ({
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <button
+                className="h-btn h-btn-sm h-btn-hero-ghost"
+                onClick={onAskRovo}
+                disabled={busyAction !== null}
+              >
+                <ChatBubble width={16} height={16} strokeWidth={1.5} />
+                Ask Hurdle in Rovo
+              </button>
               <button
                 className="h-btn h-btn-sm h-btn-hero-ghost"
                 onClick={onSyncJira}
@@ -394,7 +405,10 @@ export const DealDetailView: React.FC<DealDetailViewProps> = ({
               </div>
               <div className="h-metric-label">Chance of clearing</div>
               <div className="h-metric-sub mono">
-                Minimum {formatPct(meta.thresholds.minHurdleProbability, 0)} for +{meta.thresholds.targetUpsidePct}% return
+                Below {formatPct(meta.thresholds.minHurdleProbability, 0)} blocked ·{' '}
+                {formatPct(meta.thresholds.minHurdleProbability, 0)} to{' '}
+                {formatPct(meta.thresholds.driftHurdleProbability, 0)} at risk ·{' '}
+                {formatPct(meta.thresholds.driftHurdleProbability, 0)}+ clears
               </div>
             </div>
 

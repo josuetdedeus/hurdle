@@ -12,7 +12,7 @@
     "@atlaskit/tokens": "^20.15.0",
     "@fontsource/geist-mono": "^5.3.1",
     "@fontsource/geist-sans": "^5.3.1",
-    "@forge/bridge": "^4.5.2",
+    "@forge/bridge": "^7.5.0",
     "glisse": "^1.0.2",
     "iconoir-react": "^7.12.2",
     "react": "^18.3.1",

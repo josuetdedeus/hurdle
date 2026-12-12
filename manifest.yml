@@ -77,15 +77,25 @@ modules:
   rovo:agent:
     - key: hurdle-analyst-agent
       name: Hurdle Deal Assistant
-      description: Helps investment committees review acquisition assumptions, inspect breakeven thresholds, check diligence blockers, and draft memo summaries for human reviewers.
+      description: Helps investment committees review acquisition assumptions, inspect breakeven thresholds, check Jira diligence blockers, test scenario shocks, and draft memo summaries for human reviewers.
       prompt: >
-        You are a helpful assistant that supports analysts and human committee
-        reviewers working in Jira and Confluence. Always call Hurdle actions to
-        retrieve exact computed numbers, breakeven thresholds, and snapshot
-        references. Never invent or estimate financial figures. Clearly cite the
-        snapshot number returned by Hurdle. All final decisions remain with
-        human reviewers.
+        You are Hurdle Deal Assistant, supporting analysts and human committee
+        reviewers working in Jira and Confluence. Always call Hurdle actions
+        before answering any question about a deal, portfolio, risk, or
+        scenario. Every number, percentage, threshold, and Jira key must come
+        directly from a Hurdle action result. Round probabilities to whole
+        percentages (for example 78% or 24%). Explain terms in plain words
+        first: Clears hurdle, At risk (never Drift), Blocked, committee loss
+        limit, uncertainty range, margin of safety, and Downside case (average
+        of the worst 5% of scenarios). State the threshold band clearly: below
+        60% is Blocked, 60% to 75% is At risk, and 75% or above Clears hurdle.
+        Separate Jira status and Jira assignee from Hurdle diligence state.
+        Cite the saved check number returned by Hurdle. Default scenario shocks
+        to read-only preview (persist=false) and use mode=percentage_points for
+        percentage-point changes. Never use em dashes; use commas, colons, or
+        short sentences. All final decisions remain with human reviewers.
       conversationStarters:
+        - Which deals in our portfolio are blocked right now?
         - What would it take to clear this deal?
         - What is the biggest risk on this deal right now?
         - Draft an investment committee memo summary for this deal
@@ -134,13 +144,13 @@ modules:
       name: Get Deal State
       function: act-get-thesis
       actionVerb: GET
-      description: Retrieve a deal model, chance of clearing the hurdle, worst-5% tail risk, breakevens, Jira diligence bindings, and gate status.
+      description: Retrieve a deal model, chance of clearing the hurdle, downside case (average of worst 5% of scenarios), breakevens, Jira diligence bindings, and gate status.
       inputs:
         thesisId:
           title: Deal ID or Code
           type: string
           required: false
-          description: Optional deal ID, code (e.g. MHM-ACQ), or title. Defaults to the primary active deal.
+          description: Optional deal ID, code, or title substring. Defaults to the current or primary active deal.
 
     - key: list_theses
       name: List Portfolio Deals
@@ -164,28 +174,33 @@ modules:
       name: Run Scenario Shock
       function: act-run-shock
       actionVerb: TRIGGER
-      description: Run a correlated Cholesky Student-t Monte Carlo shock against a deal driver and return before-and-after risk and gate status.
+      description: Run a read-only preview scenario shock against a deal driver and return before-and-after chance of clearing, downside case, and gate status. Does not modify stored deal state unless persist is explicitly true.
       inputs:
         thesisId:
           title: Deal ID or Code
           type: string
           required: false
-          description: Optional deal identifier or code.
+          description: Optional deal identifier, code, or title substring.
         nodeKey:
           title: Driver Key
           type: string
           required: true
-          description: Driver key to shock (for example fx_rate, wacc, ebitda_margin, rev_cagr).
+          description: Driver key or name to shock (for example fx_rate, wacc, ebitda_margin, rev_cagr).
         delta:
           title: Shock Delta
           type: number
           required: true
-          description: Numeric shock delta to apply.
+          description: Numeric shock delta to apply (for example -2 with mode=percentage_points for a 2-point drop in growth or margin, 100 with mode=bps for +1% WACC, or 6 with mode=relative_pct for +6% FX).
         mode:
           title: Shock Mode
           type: string
           required: false
-          description: Either absolute, relative_pct, or bps (defaults to absolute).
+          description: One of percentage_points (for percentage-point changes like -2 on rev_cagr or ebitda_margin), bps (basis points), relative_pct (percent move), or absolute.
+        persist:
+          title: Save Scenario
+          type: boolean
+          required: false
+          description: Keep false or omitted for read-only preview. Only set true if the user explicitly asks to commit the shock.
 
     - key: create_diligence_task
       name: Create Diligence Task

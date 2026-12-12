@@ -230,4 +230,74 @@ describe('Chapter 4: Shared Rovo Agent & Forge MCP Server Actions', () => {
     expect(finalAudit.valid).toBe(true);
     expect(finalAudit.checkedCount).toBe(3);
   });
+
+  it('normalizes percentage-point shocks on percent drivers, rounds probabilities to whole numbers, and separates Jira status/assignee from Hurdle state', async () => {
+    const store = new HurdleStore(createMemoryKvs());
+    const client = createLightweightMockClient();
+    const orchestrator = new HurdleOrchestrator({
+      store,
+      client,
+      nowMs: () => FIXED_NOW,
+    });
+    const actions = createRovoActionHandlers(orchestrator);
+
+    await seedDemoWorkspace(
+      { projectKey: 'KAN', includeConfluence: false },
+      'analyst',
+      { store, client, nowMs: () => FIXED_NOW },
+    );
+
+    // Regression for live Rovo Q7: delta=-2, mode="absolute" on rev_cagr (stored as 0.145)
+    // must apply -2 percentage points (14.5% -> 12.5%), not subtract 2.0 (-185.5%).
+    const shockAbs = await actions.runMacroShock({
+      thesisId: 'HCL-ACQ',
+      nodeKey: 'rev_cagr',
+      delta: -2,
+      mode: 'absolute',
+    });
+    expect(shockAbs.ok).toBe(true);
+    const applied = shockAbs.appliedShock as {
+      baseValue: number;
+      shockedValue: number;
+      baseFormatted: string;
+      shockedFormatted: string;
+    };
+    expect(applied.shockedValue).toBeCloseTo(applied.baseValue - 0.02, 5);
+    expect(applied.shockedValue).toBeGreaterThan(0.1);
+
+    const after = shockAbs.after as { pHurdleMetPct: number; gateLabel: string };
+    expect(Number.isInteger(after.pHurdleMetPct)).toBe(true);
+    // A 2-point growth cut should meaningfully reduce odds, not collapse them to 0%
+    expect(after.pHurdleMetPct).toBeGreaterThan(20);
+
+    // Whole-percent probabilities + plain-English gateLabel + threshold band
+    const listRes = await actions.listTheses();
+    const items = listRes.theses as Array<{
+      code: string;
+      gateLabel: string;
+      pHurdleMetPct: number;
+    }>;
+    for (const item of items) {
+      expect(Number.isInteger(item.pHurdleMetPct)).toBe(true);
+      expect(['Clears hurdle', 'At risk', 'Blocked']).toContain(item.gateLabel);
+    }
+
+    // Separate Jira status/assignee from Hurdle diligence state (Q15 regression)
+    const surya = await actions.getThesisState({ thesisId: 'SDA-ACQ' });
+    expect(String(surya.gateThresholdBand)).toContain('Below 60%');
+    const assumptions = surya.assumptions as Array<{
+      jiraBindings: Array<{
+        jiraStatus: string;
+        jiraAssignee: string;
+        hurdleDiligenceState: string;
+      }>;
+    }>;
+    const allBindings = assumptions.flatMap((a) => a.jiraBindings);
+    expect(allBindings.length).toBeGreaterThan(0);
+    for (const b of allBindings) {
+      expect(typeof b.jiraStatus).toBe('string');
+      expect(typeof b.jiraAssignee).toBe('string');
+      expect(typeof b.hurdleDiligenceState).toBe('string');
+    }
+  });
 });

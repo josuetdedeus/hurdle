@@ -8,6 +8,7 @@ export interface JiraBinding {
   issueKey: string;
   summary: string;
   statusName: string;
+  assigneeName?: string;
   diligenceState: JiraDiligenceState;
   isCritical: boolean;
   varianceMultiplier: number;

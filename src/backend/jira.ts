@@ -26,6 +26,10 @@ export interface JiraIssueFields {
   labels?: string[];
   duedate?: string | null;
   updated?: string;
+  assignee?: {
+    displayName?: string;
+    accountId?: string;
+  } | null;
   status?: {
     name?: string;
     statusCategory?: {
@@ -46,6 +50,7 @@ export interface ClassifiedJiraIssue {
   issueKey: string;
   summary: string;
   statusName: string;
+  assigneeName: string;
   diligenceState: JiraDiligenceState;
   varianceMultiplier: number;
   updatedAt: string;
@@ -116,6 +121,7 @@ export function classifyJiraIssueState(
   const fields = issue.fields ?? {};
   const summary = fields.summary ?? issue.key;
   const statusName = fields.status?.name ?? 'To Do';
+  const assigneeName = fields.assignee?.displayName?.trim() || 'Unassigned';
   const statusCategoryKey = (
     fields.status?.statusCategory?.key ?? ''
   ).toLowerCase();
@@ -156,6 +162,7 @@ export function classifyJiraIssueState(
     issueKey: issue.key.toUpperCase(),
     summary,
     statusName,
+    assigneeName,
     diligenceState,
     varianceMultiplier: DILIGENCE_MULTIPLIERS[diligenceState],
     updatedAt,
@@ -170,6 +177,7 @@ export function mergeClassifiedIntoBinding(
   const changed =
     existing.diligenceState !== classified.diligenceState ||
     existing.statusName !== classified.statusName ||
+    existing.assigneeName !== classified.assigneeName ||
     existing.summary !== classified.summary ||
     existing.varianceMultiplier !== classified.varianceMultiplier;
 
@@ -178,6 +186,7 @@ export function mergeClassifiedIntoBinding(
     issueKey: classified.issueKey,
     summary: classified.summary,
     statusName: classified.statusName,
+    assigneeName: classified.assigneeName,
     diligenceState: classified.diligenceState,
     varianceMultiplier: classified.varianceMultiplier,
     updatedAt: classified.updatedAt,

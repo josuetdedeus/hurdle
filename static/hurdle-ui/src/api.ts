@@ -1,4 +1,4 @@
-import { invoke as forgeInvoke, router } from '@forge/bridge';
+import { invoke as forgeInvoke, router, rovo } from '@forge/bridge';
 import type {
   AuditVerificationResult,
   ConfluenceSyncResult,
@@ -21,7 +21,7 @@ function invoke<T>(fnKey: string, payload?: Record<string, unknown>): Promise<T>
   if (mock) {
     return mock(fnKey, payload) as Promise<T>;
   }
-  return forgeInvoke<T>(fnKey, payload);
+  return forgeInvoke<T>(fnKey, payload) as Promise<T>;
 }
 
 export const hurdleApi = {
@@ -166,4 +166,38 @@ export function openConfluencePage(pageId: string, spaceKey?: string): void {
     ? `/wiki/spaces/${encodeURIComponent(spaceKey)}/pages/${encodeURIComponent(pageId)}`
     : `/wiki/pages/viewpage.action?pageId=${encodeURIComponent(pageId)}`;
   router.open(path).catch(() => {});
+}
+
+export async function openHurdleInRovo(params: {
+  dealTitle: string;
+  dealCode: string;
+  prompt?: string;
+}): Promise<{ ok: boolean; reason?: string }> {
+  try {
+    const enabled = await rovo.isEnabled();
+    if (!enabled) {
+      return {
+        ok: false,
+        reason: 'Rovo is not enabled on this Atlassian site.',
+      };
+    }
+    const prompt =
+      params.prompt ??
+      `Review ${params.dealTitle} (${params.dealCode}): what would it take to clear this deal, and what is the biggest risk right now?`;
+    await rovo.open({
+      type: 'forge',
+      agentKey: 'hurdle-analyst-agent',
+      agentName: 'Hurdle Deal Assistant',
+      prompt,
+    });
+    return { ok: true };
+  } catch (err) {
+    return {
+      ok: false,
+      reason:
+        err instanceof Error
+          ? err.message
+          : 'Could not open Rovo chat from this page.',
+    };
+  }
 }

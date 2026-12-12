@@ -30,3 +30,8 @@ export const view = {
 export const router = {
   open: async (_url: string) => undefined,
 };
+
+export const rovo = {
+  isEnabled: async () => true,
+  open: async (_payload: Record<string, unknown>) => undefined,
+};

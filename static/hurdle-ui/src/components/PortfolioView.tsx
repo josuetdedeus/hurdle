@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   ArrowUpRight,
+  ChatBubble,
   HalfMoon,
   NavArrowDown,
   NavArrowUp,
@@ -42,6 +43,7 @@ interface PortfolioViewProps {
   onSelectDeal: (dealId: string) => void;
   onOpenNewDeal: () => void;
   onResetDemo: () => void;
+  onAskRovo: () => void;
   onToggleTheme: () => void;
 }
 
@@ -55,6 +57,7 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({
   onSelectDeal,
   onOpenNewDeal,
   onResetDemo,
+  onAskRovo,
   onToggleTheme,
 }) => {
   const [showSetup, setShowSetup] = useState(!validatorHeartbeat);
@@ -91,6 +94,14 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({
             <BrandAsset variant="lockup-white" height={24} alt="Hurdle" />
 
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <button
+                className="h-btn h-btn-sm h-btn-hero-ghost"
+                onClick={onAskRovo}
+                disabled={busyAction !== null}
+              >
+                <ChatBubble width={16} height={16} strokeWidth={1.5} />
+                Ask Hurdle in Rovo
+              </button>
               <button
                 className="h-btn h-btn-sm h-btn-hero-ghost"
                 onClick={() =>

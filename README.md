@@ -42,9 +42,9 @@ Hurdle puts the check directly inside Jira and Confluence:
 | :---: | :---: |
 | ![What has to be true](assets/submission/gallery/03-what-has-to-be-true.png) | ![Shock re-running numbers](assets/submission/gallery/04-shock-reruns-numbers.png) |
 
-| Rovo Deal Assistant | Confluence memo status |
-| :---: | :---: |
-| ![Rovo answer](assets/submission/gallery/05-rovo-answer.png) | ![Confluence memo](assets/submission/gallery/06-confluence-memo.png) |
+| Confluence memo status |
+| :---: |
+| ![Confluence memo](assets/submission/gallery/06-confluence-memo.png) |
 
 ## Judge testing guide
 
@@ -58,6 +58,14 @@ Everything below takes under five minutes on any Jira Cloud site (Confluence is 
 - Optional live trigger check: open any linked diligence ticket on Meridian Healthcare Malaysia, add the `flagged` label (or Jira's Add flag), and return to Hurdle to see the deal flip to Blocked and update **Changes since last review**.
 - Optional Rovo check: open **Hurdle Deal Assistant** in Rovo and ask "What would it take to clear Surya Diagnostics ASEAN?"
 - Click **Reset demo** in the portfolio view to remove all seeded deals, tickets, and pages cleanly.
+
+## Connect your MCP client
+
+1. In Atlassian Administration, open **Apps > Sites > your site > Connected apps > Hurdle** and turn on **Expose tools to MCP-compatible apps**.
+2. Copy Hurdle's Forge MCP URL: `https://mcp.atlassian.com/forge/86ef8c82-251e-4857-95fa-67837e29e99b`.
+3. Add it to your MCP client over Streamable HTTP (for example: `claude mcp add --transport http hurdle https://mcp.atlassian.com/forge/86ef8c82-251e-4857-95fa-67837e29e99b`).
+4. Sign in with your Atlassian account via OAuth when prompted.
+5. Call any Hurdle tool (`list_theses`, `get_thesis_state`, `check_ic_gate`, `path_to_clear`, `biggest_risk`, `run_macro_shock`, `create_diligence_task`, `draft_ic_summary`).
 
 ## Local development
 

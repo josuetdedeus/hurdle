@@ -55,6 +55,33 @@ function round2(n: number): number {
   return Math.round(n * 100) / 100;
 }
 
+function roundPctWhole(ratio: number): number {
+  return Math.round(ratio * 100);
+}
+
+function gateLabelFromStatus(status: string): string {
+  if (status === 'CLEARED') return 'Clears hurdle';
+  if (status === 'DRIFT') return 'At risk';
+  return 'Blocked';
+}
+
+function formatDriverValue(val: number, unit: AssumptionNode['unit']): string {
+  if (!Number.isFinite(val)) return '--';
+  if (unit === 'percent') return `${(val * 100).toFixed(1)}%`;
+  if (unit === 'bps') return `${Math.round(val * 10000)} bps`;
+  if (unit === 'multiple') return `${val.toFixed(2)}x`;
+  if (unit === 'currency') return `$${val.toFixed(2)}`;
+  if (unit === 'fx_rate') return val.toFixed(2);
+  return `${val.toFixed(2)}x`;
+}
+
+function formatThresholdBand(thresholds: ThesisBundle['meta']['thresholds']): string {
+  const minPct = roundPctWhole(thresholds.minHurdleProbability);
+  const targetPct = roundPctWhole(thresholds.driftHurdleProbability);
+  const lossLimit = Math.abs(thresholds.maxCvar5LossPct).toFixed(0);
+  return `Below ${minPct}% chance of clearing is Blocked; ${minPct}% to ${targetPct}% is At risk; ${targetPct}% or above Clears hurdle (assuming downside case is within -${lossLimit}% and no critical diligence issue is flagged).`;
+}
+
 function readString(val: unknown): string | undefined {
   if (typeof val !== 'string') return undefined;
   const trimmed = val.trim();
@@ -182,8 +209,10 @@ export function resolveNodeFlexible(
 function summarizeResultMetrics(result: SimulationResult) {
   return {
     gateStatus: result.gateStatus,
-    pHurdleMetPct: round2(result.pHurdleMet * 100),
-    cvar5UpsidePct: result.cvar5UpsidePct,
+    gateLabel: gateLabelFromStatus(result.gateStatus),
+    pHurdleMetPct: roundPctWhole(result.pHurdleMet),
+    downsideCasePct: round2(result.cvar5UpsidePct),
+    cvar5UpsidePct: round2(result.cvar5UpsidePct),
     baseTargetPrice: result.baseTargetPrice,
     baseUpsidePct: result.baseUpsidePct,
     p10Price: result.p10Price,
@@ -207,7 +236,7 @@ function noActiveThesisResponse() {
     ok: false,
     code: 'NO_ACTIVE_THESIS',
     message:
-      'No investment theses are stored in Hurdle yet. Open the Hurdle page in Jira and click "Seed Institutional Demo" (or create a thesis from a template) first.',
+      'No acquisition deals are stored in Hurdle yet. Open the Hurdle page in Jira and click "Load the demo portfolio" (or create a deal) first.',
   };
 }
 
@@ -265,12 +294,14 @@ export function createRovoActionHandlers(
       if (!bundle) return noActiveThesisResponse();
 
       const auditCheck = await orchestrator.verifyAuditTrail(bundle.meta.id);
+      const head = bundle.auditTrail[bundle.auditTrail.length - 1];
       const driverByKey = new Map(
         bundle.latest.drivers.map((d) => [d.key, d]),
       );
 
       return {
         ok: true,
+        snapshotNumber: head?.sequence ?? auditCheck.checkedCount ?? 1,
         thesis: {
           id: bundle.meta.id,
           code: bundle.meta.code,
@@ -286,6 +317,7 @@ export function createRovoActionHandlers(
         },
         verdict: summarizeResultMetrics(bundle.latest),
         thresholds: bundle.meta.thresholds,
+        gateThresholdBand: formatThresholdBand(bundle.meta.thresholds),
         assumptions: bundle.graph.nodes.map((node) => {
           const snap = driverByKey.get(node.key);
           return {
@@ -294,23 +326,36 @@ export function createRovoActionHandlers(
             kind: node.kind,
             unit: node.unit,
             baseValue: node.baseValue,
+            baseFormatted: formatDriverValue(node.baseValue, node.unit),
             downsideValue: node.downsideValue,
             upsideValue: node.upsideValue,
             effectiveStdDev: snap?.effectiveStdDev ?? node.stdDev,
+            uncertaintyRangeMultiplier: snap?.varianceMultiplier ?? 1.0,
             varianceMultiplier: snap?.varianceMultiplier ?? 1.0,
             isStale: snap?.isStale ?? false,
             ttlDays: node.ttlDays,
             jiraBindings: node.jiraBindings.map((b) => ({
               issueKey: b.issueKey,
               summary: b.summary,
+              jiraStatus: b.statusName,
               statusName: b.statusName,
+              jiraAssignee: b.assigneeName ?? 'Unassigned',
+              hurdleDiligenceState: b.diligenceState,
               diligenceState: b.diligenceState,
               isCritical: b.isCritical,
+              uncertaintyRangeMultiplier: b.varianceMultiplier,
               varianceMultiplier: b.varianceMultiplier,
             })),
           };
         }),
         topVarianceDrivers: bundle.latest.tornado.slice(0, 5),
+        whatHasToBeTrue: (bundle.latest.breakevens ?? []).map((b) => ({
+          driver: b.label,
+          key: b.nodeKey,
+          today: b.currentValue,
+          threshold: b.breakevenValue,
+          statement: b.plainSentence,
+        })),
         correlations: bundle.graph.correlations,
         auditIntegrity: {
           valid: auditCheck.valid,
@@ -328,6 +373,8 @@ export function createRovoActionHandlers(
       return {
         ok: true,
         count: summaries.length,
+        gateThresholdGuide:
+          'Each deal has a gate band: below the minimum chance (typically 60%) is Blocked; between minimum and target (60% to 75%) is At risk; at or above target (75%+) Clears hurdle if downside case is within limit and no critical check is flagged.',
         theses: summaries.map((s) => ({
           id: s.id,
           code: s.code,
@@ -338,8 +385,10 @@ export function createRovoActionHandlers(
           icIssueKey: s.icIssueKey ?? null,
           confluencePageId: s.confluencePageId ?? null,
           gateStatus: s.gateStatus,
-          pHurdleMetPct: round2(s.pHurdleMet * 100),
-          cvar5UpsidePct: s.cvar5UpsidePct,
+          gateLabel: gateLabelFromStatus(s.gateStatus),
+          pHurdleMetPct: roundPctWhole(s.pHurdleMet),
+          downsideCasePct: round2(s.cvar5UpsidePct),
+          cvar5UpsidePct: round2(s.cvar5UpsidePct),
           baseUpsidePct: s.baseUpsidePct,
           openBlockerCount: s.openBlockerCount,
           staleNodeCount: s.staleNodeCount,
@@ -367,18 +416,22 @@ export function createRovoActionHandlers(
 
       return {
         ok: true,
+        snapshotNumber: bundle.auditTrail[bundle.auditTrail.length - 1]?.sequence ?? auditCheck.checkedCount ?? 1,
         thesisId: bundle.meta.id,
         code: bundle.meta.code,
         title: bundle.meta.title,
         icIssueKey: bundle.meta.icIssueKey ?? null,
         gateStatus: bundle.latest.gateStatus,
+        gateLabel: gateLabelFromStatus(bundle.latest.gateStatus),
+        gateThresholdBand: formatThresholdBand(bundle.meta.thresholds),
         summary:
           bundle.latest.gateStatus === 'CLEARED'
-            ? `All ${bundle.latest.gateProofs.length} IC readiness rules pass.`
-            : `${bundle.latest.gateStatus}: ${failingRules.length} failing rule(s) and ${warningRules.length} warning(s).`,
+            ? `All ${bundle.latest.gateProofs.length} committee approval checks pass.`
+            : `${gateLabelFromStatus(bundle.latest.gateStatus)}: ${failingRules.length} failing check(s) and ${warningRules.length} warning(s).`,
         metrics: {
-          pHurdleMetPct: round2(bundle.latest.pHurdleMet * 100),
-          cvar5UpsidePct: bundle.latest.cvar5UpsidePct,
+          pHurdleMetPct: roundPctWhole(bundle.latest.pHurdleMet),
+          downsideCasePct: round2(bundle.latest.cvar5UpsidePct),
+          cvar5UpsidePct: round2(bundle.latest.cvar5UpsidePct),
           p50TargetPrice: bundle.latest.p50Price,
           p50UpsidePct: bundle.latest.p50UpsidePct,
           openBlockerCount: bundle.latest.openBlockerCount,
@@ -434,6 +487,7 @@ export function createRovoActionHandlers(
       const rawMode = (readString(payload.mode) ?? 'absolute').toLowerCase();
       let mode: ShockDelta['mode'] = 'absolute';
       let delta = rawDelta;
+      let normalizedFromPercentagePoints = false;
 
       if (
         rawMode === 'relative_pct' ||
@@ -445,6 +499,25 @@ export function createRovoActionHandlers(
       } else if (rawMode === 'bps') {
         mode = 'absolute';
         delta = rawDelta / 10000;
+      } else if (
+        rawMode === 'percentage_points' ||
+        rawMode === 'pp' ||
+        rawMode === 'points'
+      ) {
+        mode = 'absolute';
+        if (targetNode.unit === 'percent' || targetNode.unit === 'ratio') {
+          delta = rawDelta / 100;
+          normalizedFromPercentagePoints = true;
+        }
+      } else if (
+        mode === 'absolute' &&
+        targetNode.unit === 'percent' &&
+        Math.abs(rawDelta) >= 0.5
+      ) {
+        // Percentage drivers are stored as decimals (0.145 = 14.5%).
+        // An absolute delta like -2 or +1.5 means percentage points (-0.02 / +0.015).
+        delta = rawDelta / 100;
+        normalizedFromPercentagePoints = true;
       }
 
       const shock: ShockDelta = {
@@ -494,6 +567,8 @@ export function createRovoActionHandlers(
 
       return {
         ok: true,
+        snapshotNumber:
+          (persist ? bundle.auditTrail.length + 1 : bundle.auditTrail[bundle.auditTrail.length - 1]?.sequence) ?? 1,
         thesisId: bundle.meta.id,
         code: bundle.meta.code,
         persisted: persist,
@@ -505,19 +580,33 @@ export function createRovoActionHandlers(
           mode,
           delta,
           baseValue: targetNode.baseValue,
+          baseFormatted: formatDriverValue(targetNode.baseValue, targetNode.unit),
           shockedValue: shockedDriver?.shockedValue ?? targetNode.baseValue,
+          shockedFormatted: formatDriverValue(
+            shockedDriver?.shockedValue ?? targetNode.baseValue,
+            targetNode.unit,
+          ),
+          ...(normalizedFromPercentagePoints
+            ? {
+                inputNote: `Interpreted ${rawDelta} as ${rawDelta} percentage points (${delta >= 0 ? '+' : ''}${(delta * 100).toFixed(1)} pp).`,
+              }
+            : {}),
         },
         before: {
           gateStatus: before.gateStatus,
-          pHurdleMetPct: round2(before.pHurdleMet * 100),
-          cvar5UpsidePct: before.cvar5UpsidePct,
+          gateLabel: gateLabelFromStatus(before.gateStatus),
+          pHurdleMetPct: roundPctWhole(before.pHurdleMet),
+          downsideCasePct: round2(before.cvar5UpsidePct),
+          cvar5UpsidePct: round2(before.cvar5UpsidePct),
           p50Price: before.p50Price,
           p50UpsidePct: before.p50UpsidePct,
         },
         after: {
           gateStatus: after.gateStatus,
-          pHurdleMetPct: round2(after.pHurdleMet * 100),
-          cvar5UpsidePct: after.cvar5UpsidePct,
+          gateLabel: gateLabelFromStatus(after.gateStatus),
+          pHurdleMetPct: roundPctWhole(after.pHurdleMet),
+          downsideCasePct: round2(after.cvar5UpsidePct),
+          cvar5UpsidePct: round2(after.cvar5UpsidePct),
           p50Price: after.p50Price,
           p50UpsidePct: after.p50UpsidePct,
           p10Price: after.p10Price,
@@ -526,11 +615,10 @@ export function createRovoActionHandlers(
         deltaImpact: {
           gateTransition:
             before.gateStatus === after.gateStatus
-              ? `${after.gateStatus} (unchanged)`
-              : `${before.gateStatus} -> ${after.gateStatus}`,
-          pHurdleMetPctChange: round2(
-            (after.pHurdleMet - before.pHurdleMet) * 100,
-          ),
+              ? `${gateLabelFromStatus(after.gateStatus)} (unchanged)`
+              : `${gateLabelFromStatus(before.gateStatus)} -> ${gateLabelFromStatus(after.gateStatus)}`,
+          pHurdleMetPctChange:
+            roundPctWhole(after.pHurdleMet) - roundPctWhole(before.pHurdleMet),
           cvar5UpsidePctChange: round2(
             after.cvar5UpsidePct - before.cvar5UpsidePct,
           ),
@@ -596,6 +684,7 @@ export function createRovoActionHandlers(
 
       return {
         ok: true,
+        snapshotNumber: headAudit?.sequence ?? created.bundle.auditTrail.length ?? 1,
         thesisId: bundle.meta.id,
         code: bundle.meta.code,
         issueKey: created.issueKey,
@@ -606,11 +695,12 @@ export function createRovoActionHandlers(
         initialVarianceMultiplier: 1.25,
         gateTransition:
           prevGateStatus === created.bundle.latest.gateStatus
-            ? `${created.bundle.latest.gateStatus} (unchanged)`
-            : `${prevGateStatus} -> ${created.bundle.latest.gateStatus}`,
+            ? `${gateLabelFromStatus(created.bundle.latest.gateStatus)} (unchanged)`
+            : `${gateLabelFromStatus(prevGateStatus)} -> ${gateLabelFromStatus(created.bundle.latest.gateStatus)}`,
         metrics: {
-          pHurdleMetPct: round2(created.bundle.latest.pHurdleMet * 100),
-          cvar5UpsidePct: created.bundle.latest.cvar5UpsidePct,
+          pHurdleMetPct: roundPctWhole(created.bundle.latest.pHurdleMet),
+          downsideCasePct: round2(created.bundle.latest.cvar5UpsidePct),
+          cvar5UpsidePct: round2(created.bundle.latest.cvar5UpsidePct),
           cvar5ChangePct: round2(
             created.bundle.latest.cvar5UpsidePct - prevCvar5,
           ),
@@ -639,8 +729,12 @@ export function createRovoActionHandlers(
             issueKey: b.issueKey,
             summary: b.summary,
             nodeLabel: n.label,
+            jiraStatus: b.statusName,
+            jiraAssignee: b.assigneeName ?? 'Unassigned',
+            hurdleDiligenceState: b.diligenceState,
             state: b.diligenceState,
             isCritical: b.isCritical,
+            uncertaintyRangeMultiplier: b.varianceMultiplier,
             varianceMultiplier: b.varianceMultiplier,
           })),
       );
@@ -649,10 +743,15 @@ export function createRovoActionHandlers(
         driver: b.label,
         key: b.nodeKey,
         today: b.currentValue,
+        todayFormatted: formatDriverValue(b.currentValue, b.unit),
         threshold: b.breakevenValue,
+        thresholdFormatted:
+          b.breakevenValue !== null
+            ? formatDriverValue(b.breakevenValue, b.unit)
+            : null,
         direction: b.direction,
-        headroomPct: b.headroomPct,
-        varianceSharePct: b.varianceSharePct,
+        headroomPct: b.headroomPct !== null ? Math.round(b.headroomPct) : null,
+        varianceSharePct: Math.round(b.varianceSharePct),
         statement: b.plainSentence,
       }));
 
@@ -663,13 +762,17 @@ export function createRovoActionHandlers(
         dealCode: bundle.meta.code,
         dealTitle: bundle.meta.title,
         gateStatus: latest.gateStatus,
+        gateLabel: gateLabelFromStatus(latest.gateStatus),
+        gateThresholdBand: formatThresholdBand(bundle.meta.thresholds),
         verdict: latest.verdictSentence,
-        chanceOfClearingPct: round2(latest.pHurdleMet * 100),
-        requiredChancePct: round2(bundle.meta.thresholds.minHurdleProbability * 100),
-        worst5PctAverage: latest.cvar5UpsidePct,
+        chanceOfClearingPct: roundPctWhole(latest.pHurdleMet),
+        requiredChancePct: roundPctWhole(bundle.meta.thresholds.minHurdleProbability),
+        targetChancePct: roundPctWhole(bundle.meta.thresholds.driftHurdleProbability),
+        downsideCasePct: round2(latest.cvar5UpsidePct),
+        worst5PctAverage: round2(latest.cvar5UpsidePct),
         openDiligenceIssues: openBlockers,
         whatHasToBeTrue: breakevens,
-        citationNote: `All thresholds computed deterministically from snapshot #${head?.sequence ?? 1} (${latest.trials.toLocaleString()} Student-t trials, seed ${latest.seed}).`,
+        citationNote: `All thresholds computed from saved check #${head?.sequence ?? 1} (Snapshot #${head?.sequence ?? 1}).`,
       };
     },
 
@@ -697,8 +800,11 @@ export function createRovoActionHandlers(
             issueKey: b.issueKey,
             summary: b.summary,
             driver: n.label,
+            jiraStatus: b.statusName,
+            jiraAssignee: b.assigneeName ?? 'Unassigned',
+            hurdleDiligenceState: b.diligenceState,
             isCritical: b.isCritical,
-            effect: `Widens ${n.label} uncertainty range 2.0x${b.isCritical ? ' and blocks approval' : ''}`,
+            effect: `Widens ${n.label} uncertainty range by ${b.varianceMultiplier}x${b.isCritical ? ' and blocks approval' : ''}`,
           })),
       );
 
@@ -709,24 +815,29 @@ export function createRovoActionHandlers(
         dealCode: bundle.meta.code,
         dealTitle: bundle.meta.title,
         gateStatus: latest.gateStatus,
+        gateLabel: gateLabelFromStatus(latest.gateStatus),
+        gateThresholdBand: formatThresholdBand(bundle.meta.thresholds),
         verdict: latest.verdictSentence,
         topRiskDrivers: topDrivers.map((d) => ({
           driver: d.label,
-          riskSharePct: d.varianceSharePct,
+          riskSharePct: Math.round(d.varianceSharePct),
           breakevenStatement: d.plainSentence,
           unitSensitivity: d.deltaPerUnitText,
         })),
         tailRiskComparison: {
-          correlatedStudentTCvar5Pct: latest.cvar5UpsidePct,
+          downsideCasePct: round2(latest.cvar5UpsidePct),
+          correlatedStudentTCvar5Pct: round2(latest.cvar5UpsidePct),
+          independentNormalDownsidePct: latest.naiveNormalCvar5UpsidePct ?? null,
           naiveIndependentNormalCvar5Pct: latest.naiveNormalCvar5UpsidePct ?? null,
+          extraDownsideWhenRisksCombinePp: fatTailGapPp,
           additionalTailDownsidePp: fatTailGapPp,
           explanation:
             fatTailGapPp !== null
-              ? `Correlated Student-t tails (df=${latest.degreesOfFreedom}) widen worst-5% downside by ${fatTailGapPp.toFixed(1)} points compared with an independent normal bell curve.`
+              ? `Because bad outcomes tend to happen together, the downside case is ${fatTailGapPp.toFixed(1)} percentage points worse than if each driver moved on its own (correlated Student-t vs independent normal model).`
               : null,
         },
         flaggedDiligenceTickets: flaggedTickets,
-        citationNote: `Computed from snapshot #${head?.sequence ?? 1}. Final risk sign-off stays with human reviewers.`,
+        citationNote: `Computed from saved check #${head?.sequence ?? 1} (Snapshot #${head?.sequence ?? 1}). Final risk sign-off stays with human reviewers.`,
       };
     },
 
@@ -758,7 +869,7 @@ export function createRovoActionHandlers(
         `- **Approval Gate Status:** ${gateWord} (Snapshot #${head?.sequence ?? 1}, verified \`${head?.hash.slice(0, 12) ?? 'pending'}\`)`,
         `- **Verdict:** ${latest.verdictSentence}`,
         `- **Valuation Margin (Offer $${bundle.graph.model.currentPrice.toFixed(2)}):** Median $${latest.p50Price.toFixed(2)} (${latest.p50UpsidePct >= 0 ? '+' : ''}${latest.p50UpsidePct.toFixed(1)}%), P10-P90 range $${latest.p10Price.toFixed(2)} to $${latest.p90Price.toFixed(2)}.`,
-        `- **Worst 5% of Scenarios (CVaR):** ${latest.cvar5UpsidePct >= 0 ? '+' : ''}${latest.cvar5UpsidePct.toFixed(1)}% (committee floor: -${bundle.meta.thresholds.maxCvar5LossPct.toFixed(0)}%).`,
+        `- **Downside case (average of worst 5% of scenarios):** ${latest.cvar5UpsidePct >= 0 ? '+' : ''}${latest.cvar5UpsidePct.toFixed(1)}% (committee limit: -${bundle.meta.thresholds.maxCvar5LossPct.toFixed(0)}%).`,
         `- **What Has to Be True:**`,
         ...topTruths.map((s) => `  - ${s}`),
         ...(diff
