@@ -499,7 +499,7 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({
       </div>
 
       <div className="h-footer">
-        <span>Eligible for Runs on Atlassian. All calculations stay inside Jira and Confluence.</span>
+        <span>All calculations stay inside your Atlassian site.</span>
       </div>
     </div>
   );

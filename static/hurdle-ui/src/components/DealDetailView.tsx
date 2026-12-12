@@ -1242,7 +1242,7 @@ export const DealDetailView: React.FC<DealDetailViewProps> = ({
 
       <div className="h-footer">
         <span>
-          Eligible for Runs on Atlassian. All calculations stay inside Jira and Confluence.
+          All calculations stay inside your Atlassian site.
         </span>
         <span className="mono">
           Updated {formatShortTimestamp(meta.updatedAt)}

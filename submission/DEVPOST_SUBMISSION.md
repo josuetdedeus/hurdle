@@ -16,48 +16,55 @@ Apps for Specialized Industries
 
 ## Targeted Bonus Prizes
 
-- **Best Agents (Rovo):** Uses `rovo:agent` (`Hurdle Deal Assistant`), `rovo:skill` (`hurdle-audit-skill`), and engine-backed Forge `action` modules. Every Rovo response cites deterministic figures and breakeven thresholds computed by the engine.
-- **Best Atlassian MCP:** Uses `rovo:mcp` (`Hurdle Risk Engine`) exposing the same verified deal state, breakeven, shock, and diligence actions as a native Forge MCP server with zero external egress.
+- **Best Agents (Rovo):** `Hurdle Deal Assistant` answers portfolio, risk, breakeven, and scenario questions inside Jira and Confluence using engine-verified numbers, never guesses.
+- **Best Atlassian MCP:** `Hurdle Risk Engine` exposes all 8 deal-check, breakeven, scenario-shock, and diligence tools over Atlassian's native Forge MCP endpoint.
 
 ## Production Installation Link
 
 https://developer.atlassian.com/console/install/86ef8c82-251e-4857-95fa-67837e29e99b?signature=AYABeN25nvSx1o7q53K9%2BbsdmzcAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBCo55seSUadGVNFlBPIKWyQAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDD74yQwuYcDiZ8bZGAIBEIA7Y2O5W3MazOhvVD%2BaKvD87vSUe%2BFwdHnyVWiJ50raVhGVkZYdP7ikngKKXPPZCLd9JPN0LUjAQJe7500AB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgEb7mRDP9ZxE%2FBLoXxfqfyPAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMsNbtS9OvddCp4Ko5AgEQgDv7zzeNZ%2F7C5PGu5QYqi8xMSF2bzOeArMAWknErH6kHO6SIKcLRslgYB6jd824UuHUjfE%2Bos3kpfO2XrQAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAe00cNrsqABdwWzTe4oOGzMAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAxhiWVCJfriBa5gd3ICARCAO%2FOG9kUgwCARrfvcr%2BdihYLewfGnSJxydW3rOTa%2BG0ZPNa51a3GBlnbdYlf3SLu9bl1aum5PY0N81Q6lAgAAAAAMAAAQAAAAAAAAAAAAAAAAAIPzC7C01R%2F%2Bfb62iFzo6uf%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADJJ2DF%2F2t3UdUceBHTUXYZ0VEhgoeTJcjvvNX42PVpyoe7%2BG0qv75ZJxQ%2BLSBnePIrS4SFkXutd8Y%2B%2FyHUyscg%2Frl4%3D&product=jira&product=confluence
 
-## What It Does
+## The Problem
 
-In corporate development, due diligence tasks live in Jira, the committee memo lives in Confluence, and the valuation model lives in a spreadsheet. Nothing connects the three. When a diligence finding or market shift changes the numbers days before a committee vote, the memo still reads green until someone remembers to re-run the model.
+In corporate development, due diligence tasks live in Jira, the committee memo lives in Confluence, and the valuation model lives in a spreadsheet. Nothing connects the three. When legal or commercial diligence flags a problem days before an investment committee vote, or when financing rates jump, the memo still reads green and the Jira approval ticket can still be moved to Done. Overpaying on one mid-market acquisition or missing a synergy gap costs tens of millions of dollars, yet teams still rely on manual copy-paste between spreadsheets and slides to catch it.
 
-### Who It's For
+## Who It's For
 
-- **Primary users:** Corporate development and M&A integration teams at software and technology companies that already run diligence in Jira and Confluence. Atlassian itself runs M&A this way: on the *M&A Science* podcast (*"Evolving Your M&A Integration Function"*), Atlassian's M&A integration lead Christina Amiry describes managing their diligence and integration work plan in Jira with Confluence pages linked to each workstream.
-- **Secondary users:** Private equity value-creation teams and integration management offices whose deal workstreams already live in Jira.
+- **Primary users:** Corporate development and M&A integration teams at software and technology companies already running diligence in Jira and Confluence. Atlassian itself works this way: on the *M&A Science* podcast (*"Evolving Your M&A Integration Function"*), Atlassian's M&A integration lead Christina Amiry describes managing their diligence and integration work plan in Jira with Confluence pages linked to each workstream.
+- **Secondary users:** Private equity value-creation teams and integration management offices whose deal execution and post-close tracking already live in Jira.
 
-Hurdle puts an enforced quantitative approval gate directly inside Jira and Confluence:
+## What Hurdle Does
 
-- **Jira workflow blocking (`jira:workflowValidator`):** Stops moving a deal ticket to Approved or Done while Hurdle shows Blocked, returning the exact mathematical and diligence reason inside Jira. Supports company-managed and team-managed workflows, lets non-deal tickets pass untouched, and allows a written committee override tied to the current audit hash. Any input or ticket change revokes the override automatically.
-- **Live diligence coupling (`avi:jira:updated:issue`):** Each valuation driver links to Jira due-diligence tickets. Flagging a linked ticket widens that driver's uncertainty range, re-runs the downside model, updates native JQL properties (`hurdleGate = "Blocked"`), and posts plain-English gate notes on the Jira ticket and as Confluence footer comments without touching memo text.
-- **Correlated fat-tail risk and breakevens:** Runs deterministic correlated Student-t scenarios inside Forge and solves the single-driver threshold where each assumption breaks the return hurdle (for example, "Deal fails if USD/MYR rises above 4.56").
-- **Changes since last review and verified history:** Compares the current deal state against the previous committee review baseline and stores a hash-chained audit trail inside Forge storage.
-- **Confluence live macro (`macro`):** Displays current gate status, key figures, and top breakeven conditions inside a Confluence memo while leaving analyst prose untouched.
-- **Rovo Deal Assistant and Forge MCP server:** Answers what it takes to clear a deal, names the largest risk, and drafts committee summaries backed strictly by engine outputs.
+Hurdle imports your deal model from a Jira spreadsheet attachment, Confluence table, or guided form, runs thousands of correlated downside scenarios around real acquirer metrics (NPV to acquirer, Deal IRR vs hurdle rate, Year-3 ROIC vs WACC, and synergy coverage), and ties every driver to live Jira diligence tickets. When a diligence ticket gets flagged or a market shift breaks the committee's return or downside rules, Hurdle flips the deal to Blocked and states in plain English what has to be true for it to pass. Out of the box, moving a blocked deal ticket to Done or Approved automatically returns it to its previous status with the exact reason, and attaching Hurdle's workflow gate stops the transition before it can happen.
 
-## How It Uses Atlassian Forge
+## 3-Minute Judge Path
 
-Hurdle runs serverlessly on Atlassian Forge (`nodejs24.x`, `arm64`) with zero external network egress and is eligible for Runs on Atlassian (`forge eligibility -e production`):
+Everything below works on any Jira Cloud site with zero manual setup (Confluence is optional; Jira-only sites are fully supported):
 
-- **Modules:** `jira:projectPage`, `jira:issuePanel`, `jira:issueContext`, `jira:workflowValidator`, `jira:entityProperty`, `macro`, `confluence:contentBylineItem`, `trigger` (`avi:jira:updated:issue`), `rovo:agent`, `rovo:skill`, `rovo:mcp`, and `action`.
-- **Storage (`@forge/kvs`):** Partitioned keys per deal (`meta`, `graph`, `latest`, `audit`, issue and page lookup maps, and validator heartbeat) kept under Forge storage limits. The workflow validator reads Forge storage directly so users cannot bypass approval checks by editing issue properties.
-- **Custom UI:** Built with Atlassian Design System tokens (`@atlaskit/tokens`) and `@forge/bridge` (`view.theme.enable()`, `router.open()`) with self-hosted fonts and zero external asset requests.
+1. **Install and load the demo (30 seconds):** Install Hurdle using the production link above, open any Jira project, click **Hurdle** in the left sidebar, pick your target project, and click **Load the demo portfolio**. Hurdle loads 4 real public acquisitions built from SEC filings (Broadcom / VMware, Pfizer / Seagen, Microsoft / Activision Blizzard, and Novo Holdings / Catalent) with zero hand-tuned demo outcomes.
+2. **See the approval guard stop a blocked deal with zero setup (45 seconds):** Open **Microsoft / Activision Blizzard** (`MSFT-ATVI`), which is Blocked by a flagged UK CMA regulatory diligence ticket. Click its Jira ticket link, move the ticket to **Done**, and refresh: Hurdle's zero-setup guard moves the ticket straight back to its previous status and posts the exact blocking reason in a comment. (You can also attach the optional hard workflow gate from the **Hard gate setup** card to stop the click before it happens.)
+3. **Inspect the numbers and stress-test (45 seconds):** Open **Broadcom / VMware** (`AVGO-VMW`) to see acquirer NPV, Deal IRR vs hurdle, Year-3 ROIC, input source badges (`From filing` vs `Industry data, Damodaran Jan 2026`), and plain-English breakeven thresholds. Switch to **Scenarios** and click a historical stress case such as **2022 Rate Hike Cycle** or **Regulatory Remedy** to see the curve and gate update live.
+4. **Ask Rovo and import a spreadsheet (60 seconds):** Click **Ask Hurdle in Rovo** to ask *"What would it take to clear Microsoft / Activision Blizzard?"* and get exact engine-verified numbers with a saved check reference. Click **Add deal** to see all three real ways in: Jira `.xlsx`/`.csv` attachment import with a downloadable template and cell-mapping confirmation screen, Confluence table import, and a guided form pre-filled with Damodaran Jan 2026 industry defaults.
+5. **Clean reset:** Click **Reset demo** to delete every seeded Jira ticket, Confluence page, and storage record cleanly without touching anything else on your site.
 
-## Testing Instructions
+## Why It's Credible
 
-Takes under five minutes on any Jira Cloud site (Confluence is optional; Jira-only sites are fully supported):
+- **Real public filing cases:** Every demo deal is built from SEC Form 10-K, DEF 14A, and merger announcement filings (Broadcom / VMware, Pfizer / Seagen, Microsoft / Activision Blizzard, and Novo Holdings / Catalent), clearly marked as illustrative cases with zero affiliation.
+- **Grounded industry defaults:** Industry WACC, EBITDA margins, tax rates, and volatility defaults come from Professor Aswath Damodaran's January 2026 NYU Stern datasets (94 US industries bundled locally). Every input shows a source badge (`From filing`, `Industry data, Damodaran Jan 2026`, `Analyst estimate`, or `Assumption`).
+- **Open methodology:** Every equation, correlation choice, diligence impact rule, and limitation is documented in plain English in [docs/METHODOLOGY.md](https://github.com/josuetdedeus/hurdle/blob/main/docs/METHODOLOGY.md), and users can inspect `"Result with correlations off"` inside the app to see how much correlation moves the odds.
+- **Verified by tests:** 41 automated tests pass across the engine, backend, Rovo/MCP layer, and React UI (`91.28%` engine coverage, `86.25%` backend coverage, `88.15%` Rovo coverage), including zero-volatility equivalence, analytical normal distribution verification, Monte Carlo convergence checks, `fast-check` property invariants, 20 Excel `IRR()` reference schedules accurate to `1e-5`, and 5 sample spreadsheet imports. Live Rovo (`qa/rovo-transcript.md`) and live 8/8 Forge MCP (`qa/mcp-transcript.md`) transcripts are checked into the repository.
 
-- Install Hurdle via the production installation link above: https://developer.atlassian.com/console/install/86ef8c82-251e-4857-95fa-67837e29e99b?signature=AYABeN25nvSx1o7q53K9%2BbsdmzcAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBCo55seSUadGVNFlBPIKWyQAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDD74yQwuYcDiZ8bZGAIBEIA7Y2O5W3MazOhvVD%2BaKvD87vSUe%2BFwdHnyVWiJ50raVhGVkZYdP7ikngKKXPPZCLd9JPN0LUjAQJe7500AB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgEb7mRDP9ZxE%2FBLoXxfqfyPAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMsNbtS9OvddCp4Ko5AgEQgDv7zzeNZ%2F7C5PGu5QYqi8xMSF2bzOeArMAWknErH6kHO6SIKcLRslgYB6jd824UuHUjfE%2Bos3kpfO2XrQAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAe00cNrsqABdwWzTe4oOGzMAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAxhiWVCJfriBa5gd3ICARCAO%2FOG9kUgwCARrfvcr%2BdihYLewfGnSJxydW3rOTa%2BG0ZPNa51a3GBlnbdYlf3SLu9bl1aum5PY0N81Q6lAgAAAAAMAAAQAAAAAAAAAAAAAAAAAIPzC7C01R%2F%2Bfb62iFzo6uf%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADJJ2DF%2F2t3UdUceBHTUXYZ0VEhgoeTJcjvvNX42PVpyoe7%2BG0qv75ZJxQ%2BLSBnePIrS4SFkXutd8Y%2B%2FyHUyscg%2Frl4%3D&product=jira&product=confluence
-- Open any Jira project, click **Hurdle** in the left sidebar, and click **Load the demo portfolio**. Hurdle discovers your project and seeds three cross-border acquisition deals covering all three states: Meridian Healthcare Malaysia (Clears hurdle), Harborline Cold Logistics MY (At risk), and Surya Diagnostics ASEAN (Blocked), plus a linked Confluence memo when Confluence is present.
-- Click **Blocked deals in Jira** to verify native JQL filtering (`hurdleGate = "Blocked"`).
-- Open **Meridian Healthcare Malaysia** to view the outcome curve and breakeven thresholds. Expand **Show the math** to compare correlated fat-tail downside against an independent normal curve and verify the audit hash chain. Switch to **Scenarios** and click **MYR -6%** or **Macro combo** to watch the curve and gate flip live.
-- Optional workflow blocking test: click **Workflow setup** in the portfolio view, add **Hurdle Approval Gate** to the transition into Done or Approved, then attempt to move Surya Diagnostics ASEAN to Done to see Jira block the transition with the exact reason.
-- Optional live trigger test: open any linked diligence ticket on Meridian Healthcare Malaysia, add the `flagged` label (or Jira's Add flag), and return to Hurdle to see the deal flip to Blocked, log a plain-English gate note, and update **Changes since last review**.
-- Optional Rovo and MCP test: open **Hurdle Deal Assistant** in Rovo and ask "What would it take to clear Surya Diagnostics ASEAN?" or connect an MCP client to `Hurdle Risk Engine`.
-- Click **Reset demo** in the portfolio view to delete all seeded issues, pages, and storage cleanly.
+## How It Uses Atlassian Forge and Rovo
+
+- **Runs inside Jira and Confluence:** Hurdle renders on the Jira project page (`jira:projectPage`), inside deal tickets (`jira:issuePanel`, `jira:issueContext`), and as a live status card inside Confluence memos (`macro`, `confluence:contentBylineItem`) without rewriting memo prose.
+- **Enforces approval rules automatically:** A live Jira update listener (`avi:jira:updated:issue`) recalculates deal odds when diligence tickets change and provides the zero-setup auto-revert guard, while a workflow validator (`jira:workflowValidator`, supporting both company-managed and team-managed projects) provides a hard pre-transition stop.
+- **Native JQL search:** Hurdle writes indexed gate fields (`jira:entityProperty`) so teams can search `hurdleGate = "Blocked"` directly in Jira filters and boards while keeping enforcement strictly inside app-owned storage (`@forge/kvs`).
+- **Rovo Deal Assistant and Forge MCP:** A Rovo agent (`rovo:agent`), structured review skill (`rovo:skill`), and native Forge MCP server (`rovo:mcp`) share 8 engine-backed actions (`action`) so committees and external MCP clients get the exact same computed numbers.
+- **Zero external data egress:** Hurdle sends no data outside Atlassian (eligible for Runs on Atlassian).
+
+For full module tables, storage partitioning, and technical specifications, see [docs/ARCHITECTURE.md](https://github.com/josuetdedeus/hurdle/blob/main/docs/ARCHITECTURE.md).
+
+## What's Next
+
+- Expand post-approval tracking so committees can monitor promised synergies and integration milestones against live Jira delivery tickets over 3 years.
+- Add automated Confluence decision record pages written on every approval, block, and committee override.
+- Run structured discovery interviews with corporate development and finance teams (interview guide ready in `research/interviews.md`) to refine default committee thresholds and spreadsheet mappings.

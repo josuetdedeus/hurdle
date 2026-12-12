@@ -195,7 +195,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
       </div>
 
       <div className="h-footer" style={{ marginTop: 16 }}>
-        <span>Eligible for Runs on Atlassian. All calculations stay inside your Jira site.</span>
+        <span>All calculations stay inside your Atlassian site.</span>
       </div>
     </div>
   );
