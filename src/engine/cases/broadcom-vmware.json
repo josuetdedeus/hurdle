@@ -36,12 +36,12 @@
     "currencyPair": "DOMESTIC",
     "reportingCurrency": "USD",
     "localCurrency": "USD",
-    "runRateCostSynergiesM": 3800,
-    "runRateRevenueSynergiesM": 900,
-    "synergyPhaseIn": [0.35, 0.7, 1.0, 1.0, 1.0],
+    "runRateCostSynergiesM": 3400,
+    "runRateRevenueSynergiesM": 400,
+    "synergyPhaseIn": [0.3, 0.65, 1.0, 1.0, 1.0],
     "costToAchieveM": 1300,
     "taxRate": 0.16,
-    "daPctOfRevenue": 0.045,
+    "daPctOfRevenue": 0.059,
     "capexPctOfRevenue": 0.03,
     "nwcPctOfDeltaRevenue": 0.02,
     "hurdleRiskPremium": 0.0
@@ -52,11 +52,11 @@
       "label": "5Y Revenue Growth (CAGR)",
       "kind": "operating",
       "unit": "percent",
-      "baseValue": 0.08,
+      "baseValue": 0.065,
       "downsideValue": 0.02,
-      "upsideValue": 0.14,
+      "upsideValue": 0.11,
       "minValue": -0.08,
-      "maxValue": 0.25,
+      "maxValue": 0.22,
       "tooltip": "VMware enterprise infrastructure and VCF subscription transition growth from $12,851M FY2022 base.",
       "source": {
         "kind": "filing",
@@ -69,16 +69,16 @@
       "label": "Standalone EBITDA Margin",
       "kind": "operating",
       "unit": "percent",
-      "baseValue": 0.3593,
-      "downsideValue": 0.28,
-      "upsideValue": 0.44,
+      "baseValue": 0.31,
+      "downsideValue": 0.26,
+      "upsideValue": 0.36,
       "minValue": 0.15,
-      "maxValue": 0.6,
-      "tooltip": "Pre-synergy enterprise software EBITDA margin benchmarked to Damodaran Jan 2026.",
+      "maxValue": 0.48,
+      "tooltip": "VMware FY2022 cash EBITDA margin (~31.0%, anchored to FY2022 Form 10-K $3,937M free cash flow and $12,851M revenue; GAAP operating margin was 18.6% after $1.1B stock-based comp).",
       "source": {
-        "kind": "damodaran",
-        "label": "Industry data, Damodaran Jan 2026",
-        "citation": "NYU Stern margin.html: Software (System & Application), 309 firms, EBITDA/Sales 35.93%"
+        "kind": "filing",
+        "label": "From filing",
+        "citation": "VMware FY2022 Form 10-K: Revenue $12,851M, operating cash flow $4,317M, FCF $3,937M (30.6% FCF margin; ~31% cash EBITDA)"
       }
     },
     {
@@ -108,11 +108,11 @@
       "upsideValue": 1.15,
       "minValue": 0.2,
       "maxValue": 1.35,
-      "tooltip": "Share of Broadcom's targeted ~$3.8B annual operating cost savings and GTM simplification realized by Year 3.",
+      "tooltip": "Share of Broadcom's targeted ~$3.4B annual operating cost savings and $400M revenue synergies toward its $8.5B Year-3 pro forma EBITDA target.",
       "source": {
         "kind": "filing",
         "label": "From filing",
-        "citation": "Broadcom May 26, 2022 announcement: ~$8.5B pro forma EBITDA target within 3 years (phase-in is an assumption)"
+        "citation": "Broadcom May 26, 2022 announcement: ~$8.5B pro forma EBITDA target within 3 years (cash cost savings phase-in is an assumption)"
       }
     },
     {
@@ -137,9 +137,9 @@
       "label": "Terminal Growth Rate",
       "kind": "valuation",
       "unit": "percent",
-      "baseValue": 0.03,
-      "downsideValue": 0.02,
-      "upsideValue": 0.035,
+      "baseValue": 0.025,
+      "downsideValue": 0.015,
+      "upsideValue": 0.032,
       "minValue": 0.01,
       "maxValue": 0.04,
       "tooltip": "Perpetual post-forecast cash flow growth rate.",

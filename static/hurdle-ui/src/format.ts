@@ -73,9 +73,38 @@ export function formatValuationMetric(
     return `${value.toFixed(2)}x`;
   }
   if (modelType === 'ma_acquirer') {
-    return formatSignedMoneyM(value, currencySymbol);
+    return formatMoneyM(value, currencySymbol);
   }
   return `${currencySymbol}${value.toFixed(2)}`;
+}
+
+/**
+ * Canonical single success percentage for a deal across every surface
+ * (portfolio table, deal header, metric card, chart header, panels, and Rovo).
+ */
+export function formatSuccessChance(
+  result: Pick<SimulationResult, 'pHurdleMet'>,
+): string {
+  if (!Number.isFinite(result.pHurdleMet)) return '--';
+  return `${Math.round(result.pHurdleMet * 100)}%`;
+}
+
+/**
+ * Formats the pass threshold in "What has to be true" so its inequality sign
+ * ALWAYS matches the plain-English condition in the adjacent column:
+ * - "must stay below 12.0%" / "must fall below 12.0%" -> "<= 12.0%"
+ * - "must stay above 24.0%" / "must reach 24.0%"      -> ">= 24.0%"
+ */
+export function formatBreakevenThreshold(row: BreakevenDriver): string {
+  if (row.breakevenValue === null || row.failureMode === 'resilient') {
+    return '';
+  }
+  const formatted = formatAssumptionValue(row.breakevenValue, row.unit);
+  if (row.failureMode === 'needs_recovery') {
+    return row.direction === 'above' ? `>= ${formatted}` : `<= ${formatted}`;
+  }
+  // Deal currently passes: direction === 'above' means it breaks if driver rises above limit -> must stay <= limit
+  return row.direction === 'above' ? `<= ${formatted}` : `>= ${formatted}`;
 }
 
 export function gateLabel(status: GateStatus): string {
@@ -147,8 +176,7 @@ export function formatShortVerdict(
   result: SimulationResult,
   graph: ThesisGraph,
 ): string {
-  const est = result.probabilityEstimate;
-  const pct = est ? `~${est.rounded5Pct}%` : formatPct(result.pHurdleMet, 0);
+  const pct = formatSuccessChance(result);
   const minPct = formatPct(meta.thresholds.minHurdleProbability, 0);
   const targetPct = formatPct(meta.thresholds.driftHurdleProbability, 0);
   const floorPct = `-${Math.abs(meta.thresholds.maxCvar5LossPct).toFixed(0)}%`;
@@ -160,14 +188,14 @@ export function formatShortVerdict(
         acq.baseDealIrr !== null
           ? ` (${(acq.baseDealIrr * 100).toFixed(1)}% IRR vs ${(acq.hurdleRate * 100).toFixed(1)}% hurdle)`
           : '';
-      return `Positive NPV in ${pct} of scenarios${irrPart} (model estimate).`;
+      return `Clears hurdle (NPV > 0) in ${pct} of scenarios${irrPart}.`;
     }
-    return `Clears the +${meta.thresholds.targetUpsidePct}% hurdle in ${pct} of scenarios (model estimate).`;
+    return `Clears the +${meta.thresholds.targetUpsidePct}% hurdle in ${pct} of scenarios.`;
   }
 
   if (result.gateStatus === 'BLOCKED') {
     if (result.pHurdleMet < meta.thresholds.minHurdleProbability) {
-      return `Blocked: ${pct} chance of ${acq ? 'positive NPV' : 'clearing'}, the committee needs ${minPct}.`;
+      return `Blocked: ${pct} chance of clearing, the committee needs ${minPct}.`;
     }
     if (result.cvar5UpsidePct < -Math.abs(meta.thresholds.maxCvar5LossPct)) {
       return `Blocked: downside case is ${formatSignedPct(result.cvar5UpsidePct, 1)}, worse than the ${floorPct} limit.`;
@@ -183,7 +211,7 @@ export function formatShortVerdict(
 
   // DRIFT (At risk)
   if (result.pHurdleMet < meta.thresholds.driftHurdleProbability) {
-    return `At risk: ${pct} chance of ${acq ? 'positive NPV' : 'clearing'}, target is ${targetPct}.`;
+    return `At risk: ${pct} chance of clearing, target is ${targetPct}.`;
   }
   if (result.cvar5UpsidePct < -Math.abs(meta.thresholds.maxCvar5LossPct) + 3) {
     return `At risk: downside case is ${formatSignedPct(result.cvar5UpsidePct, 1)}, near the ${floorPct} limit.`;

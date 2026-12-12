@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   DOWNSIDE_CASE_TOOLTIP,
-  formatPct,
   formatSignedPct,
+  formatSuccessChance,
   formatValuationMetric,
 } from '../format';
 import type { SimulationResult, ValuationModelType } from '../types';
@@ -12,6 +12,7 @@ interface OutcomeCurveChartProps {
   targetUpsidePct: number;
   offerPrice: number;
   modelType: ValuationModelType;
+  currencySymbol?: string;
   compact?: boolean;
 }
 
@@ -25,9 +26,6 @@ interface CurveSample {
   count: number;
 }
 
-/**
- * Converts a polyline of {x, y} points into a smooth Catmull-Rom cubic Bezier SVG path.
- */
 function smoothLinePath(pts: Array<{ x: number; y: number }>): string {
   if (pts.length < 2) return '';
   let d = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
@@ -53,30 +51,29 @@ function smoothAreaPath(pts: Array<{ x: number; y: number }>, baseY: number): st
 
 /**
  * Hero outcome curve built on pure SVG in the Signal + ADS design standard.
- * - Smooth cubic curve with 260ms ease-out morph on scenario shock
- * - Offer price, hurdle line, and worst-5% threshold labelled directly on chart
- * - No legend box, no technical jargon in default view
+ * - Consistent total deal value units ($B/$M) for ma_acquirer matching Price Paid and NPV
+ * - Guaranteed non-overlapping top and bottom axis labels across all distributions
  */
 export const OutcomeCurveChart: React.FC<OutcomeCurveChartProps> = ({
   result,
   targetUpsidePct,
   offerPrice,
   modelType,
+  currencySymbol = '$',
   compact = false,
 }) => {
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
 
   const width = 720;
-  const height = compact ? 184 : 236;
+  const height = compact ? 196 : 248;
   const padL = 20;
   const padR = 20;
-  const padT = 36;
+  const padT = 46;
   const padB = 38;
   const plotW = width - padL - padR;
   const plotH = height - padT - padB;
   const baseY = padT + plotH;
 
-  // Build smoothed normalized curve samples
   const targetData = useMemo(() => {
     const bins = result.histogram;
     if (bins.length === 0) {
@@ -88,7 +85,6 @@ export const OutcomeCurveChart: React.FC<OutcomeCurveChartProps> = ({
       };
     }
 
-    // 2-pass gentle kernel smooth + clean edge taper to zero
     let d = bins.map((b) => b.density);
     for (let pass = 0; pass < 2; pass++) {
       d = d.map((v, i) => {
@@ -103,7 +99,7 @@ export const OutcomeCurveChart: React.FC<OutcomeCurveChartProps> = ({
       return v / peak;
     });
 
-    const samples: CurveSample[] = bins.map((b, i) => ({
+    const samples: CurveSample[] = bins.map((b) => ({
       xPct: b.midUpsidePct,
       density: b.density,
       meetsHurdle: b.meetsHurdle,
@@ -121,7 +117,6 @@ export const OutcomeCurveChart: React.FC<OutcomeCurveChartProps> = ({
     };
   }, [result.histogram]);
 
-  // Smooth 260ms ease-out curve morph when values change
   const [animNorm, setAnimNorm] = useState<number[]>(targetData.normalized);
   const prevNormRef = useRef<number[]>(targetData.normalized);
 
@@ -192,22 +187,35 @@ export const OutcomeCurveChart: React.FC<OutcomeCurveChartProps> = ({
     return idx < 0 ? [] : points.slice(Math.max(0, idx - 1));
   }, [points]);
 
+  const isZeroHurdle = Math.abs(targetUpsidePct) < 1e-6;
   const offerX = xOf(0);
   const hurdleX = xOf(targetUpsidePct);
   const cvarX = xOf(result.cvar5UpsidePct);
 
-  // Prevent top labels from colliding when lines are close
+  // Guaranteed non-overlapping top labels: stagger vertically if horizontally close
   const cvarLabelX = Math.max(padL + 84, Math.min(width - padR - 84, cvarX));
-  let offerLabelX = Math.max(padL + 56, Math.min(width - padR - 56, offerX));
-  if (Math.abs(offerLabelX - cvarLabelX) < 152) {
-    offerLabelX = Math.min(width - padR - 56, cvarLabelX + 160);
-  }
-  const hurdleLabelX = Math.max(padL + 64, Math.min(width - padR - 64, hurdleX));
+  const offerLabelX = Math.max(padL + 84, Math.min(width - padR - 84, offerX));
+  const topLabelsClose = Math.abs(offerLabelX - cvarLabelX) < 180;
+  const cvarLabelY = topLabelsClose ? padT - 26 : padT - 12;
+  const offerLabelY = topLabelsClose ? padT - 10 : padT - 12;
+
+  // Bottom axis: only draw middle hurdle tick if clearly separated from both edge ticks
+  const hurdleLabelX = Math.max(padL + 72, Math.min(width - padR - 72, hurdleX));
+  const showBottomHurdleTick =
+    hurdleX > padL + 76 && hurdleX < width - padR - 76;
 
   const hovered = hoverIdx !== null ? points[hoverIdx] : null;
   const stepW = samples.length > 0 ? plotW / samples.length : plotW;
 
-  const offerFormatted = formatValuationMetric(offerPrice, modelType);
+  const successPct = formatSuccessChance(result);
+  const offerFormatted = formatValuationMetric(offerPrice, modelType, currencySymbol);
+  const rangeLow = formatValuationMetric(result.p10Price, modelType, currencySymbol);
+  const rangeHigh = formatValuationMetric(result.p90Price, modelType, currencySymbol);
+  const isAcquirer = modelType === 'ma_acquirer';
+
+  const headerTitle = isAcquirer && isZeroHurdle
+    ? `${successPct} of scenarios clear the hurdle (NPV > 0)`
+    : `${successPct} of scenarios clear the +${targetUpsidePct}% hurdle`;
 
   return (
     <div className="h-card" style={{ marginBottom: compact ? 16 : 24 }}>
@@ -216,19 +224,18 @@ export const OutcomeCurveChart: React.FC<OutcomeCurveChartProps> = ({
         style={{ padding: compact ? '12px 16px' : '16px 24px', borderBottom: '1px solid var(--border)' }}
       >
         <div className="h-h3" style={{ fontSize: compact ? 14 : 16 }}>
-          {formatPct(result.pHurdleMet, 0)} of outcomes clear the +{targetUpsidePct}% hurdle
+          {headerTitle}
         </div>
         <div className="mono h-caption" style={{ color: 'var(--text-subtle)' }}>
           {hovered ? (
             <>
               {formatSignedPct(hovered.sample.minUpsidePct, 0)} to{' '}
-              {formatSignedPct(hovered.sample.maxUpsidePct, 0)} vs offer ·{' '}
-              {(hovered.sample.density * 100).toFixed(1)}% share
+              {formatSignedPct(hovered.sample.maxUpsidePct, 0)} vs{' '}
+              {isAcquirer ? 'price paid' : 'offer'} · {(hovered.sample.density * 100).toFixed(1)}% share
             </>
           ) : (
             <>
-              Range {formatValuationMetric(result.p10Price, modelType)} to{' '}
-              {formatValuationMetric(result.p90Price, modelType)}
+              {isAcquirer ? 'Value' : 'Range'} {rangeLow} to {rangeHigh}
             </>
           )}
         </div>
@@ -240,7 +247,7 @@ export const OutcomeCurveChart: React.FC<OutcomeCurveChartProps> = ({
           style={{ width: '100%', height: 'auto', display: 'block', overflow: 'visible' }}
           onMouseLeave={() => setHoverIdx(null)}
           role="img"
-          aria-label={`Outcome distribution curve showing ${formatPct(result.pHurdleMet, 0)} chance of clearing the +${targetUpsidePct}% hurdle`}
+          aria-label={`Outcome distribution curve showing ${headerTitle}`}
         >
           {/* Subtle neutral base area */}
           {points.length >= 2 && (
@@ -283,28 +290,30 @@ export const OutcomeCurveChart: React.FC<OutcomeCurveChartProps> = ({
             strokeWidth={1}
           />
 
-          {/* Offer Price (0% line) labelled directly */}
+          {/* Price paid / Offer (0% line): skip dashed line when hurdle sits at 0% to avoid duplicate lines */}
           {0 >= minX && 0 <= maxX && (
             <>
-              <line
-                x1={offerX}
-                y1={padT + 4}
-                x2={offerX}
-                y2={baseY}
-                stroke="var(--chart-offer)"
-                strokeWidth={1}
-                strokeDasharray="3 3"
-              />
+              {!isZeroHurdle && (
+                <line
+                  x1={offerX}
+                  y1={padT + 4}
+                  x2={offerX}
+                  y2={baseY}
+                  stroke="var(--chart-offer)"
+                  strokeWidth={1}
+                  strokeDasharray="3 3"
+                />
+              )}
               <text
                 x={offerLabelX}
-                y={padT - 10}
+                y={offerLabelY}
                 textAnchor="middle"
                 fontSize={12}
                 fontWeight={500}
                 fill="var(--text-subtle)"
                 className="mono"
               >
-                Offer {offerFormatted}
+                {isAcquirer ? `Price paid ${offerFormatted}` : `Offer ${offerFormatted}`}
               </text>
             </>
           )}
@@ -323,7 +332,7 @@ export const OutcomeCurveChart: React.FC<OutcomeCurveChartProps> = ({
             />
             <text
               x={cvarLabelX}
-              y={padT - 10}
+              y={cvarLabelY}
               textAnchor="middle"
               fontSize={12}
               fontWeight={500}
@@ -338,25 +347,27 @@ export const OutcomeCurveChart: React.FC<OutcomeCurveChartProps> = ({
           {/* Hurdle threshold line (only green line in chart) */}
           <line
             x1={hurdleX}
-            y1={padT + 10}
+            y1={padT + 4}
             x2={hurdleX}
             y2={baseY}
             stroke="var(--chart-cleared)"
             strokeWidth={1.75}
           />
-          <text
-            x={hurdleLabelX}
-            y={baseY + 24}
-            textAnchor="middle"
-            fontSize={12}
-            fontWeight={500}
-            fill="var(--text-subtle)"
-            className="mono"
-          >
-            +{targetUpsidePct}% hurdle
-          </text>
+          {showBottomHurdleTick && (
+            <text
+              x={hurdleLabelX}
+              y={baseY + 24}
+              textAnchor="middle"
+              fontSize={12}
+              fontWeight={500}
+              fill="var(--text-subtle)"
+              className="mono"
+            >
+              {isAcquirer && isZeroHurdle ? 'NPV = $0' : `+${targetUpsidePct}% hurdle`}
+            </text>
+          )}
 
-          {/* Minimal range endpoints */}
+          {/* Clean edge range labels */}
           <text x={padL} y={baseY + 24} fontSize={12} fill="var(--text-subtlest)" className="mono">
             {formatSignedPct(minX, 0)}
           </text>

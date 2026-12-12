@@ -274,11 +274,9 @@ export function evaluateValuation(
     }
 
     const year3Roic = y3Nopat / totalPricePaidM;
-    const targetPrice =
-      model.isPublicTarget && model.sharesOutstandingM > 0
-        ? Math.max(0, totalValueM - netDebtAssumedM - transactionFeesM) /
-          model.sharesOutstandingM
-        : npvToAcquirerM;
+    // Always express ma_acquirer deal values in total enterprise value ($M)
+    // so chart ranges, Price Paid, and NPV to acquirer share identical units.
+    const targetPrice = totalValueM;
 
     return {
       targetPrice,

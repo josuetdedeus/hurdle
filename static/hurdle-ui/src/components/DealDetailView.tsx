@@ -22,12 +22,14 @@ import {
   diligenceLabel,
   formatAssumptionValue,
   formatBreakevenSentence,
+  formatBreakevenThreshold,
   formatMoneyM,
   formatPct,
   formatShortTimestamp,
   formatShortVerdict,
   formatSignedMoneyM,
   formatSignedPct,
+  formatSuccessChance,
   formatValuationMetric,
   gateClass,
   gateLabel,
@@ -460,21 +462,17 @@ export const DealDetailView: React.FC<DealDetailViewProps> = ({
           <div className="h-metric-grid">
             <div className="h-metric-card">
               <div className="h-metric-value mono">
-                {probEst ? (
-                  <span>~{probEst.rounded5Pct}%</span>
-                ) : (
-                  <AnimatedNumber
-                    value={activeResult.pHurdleMet}
-                    format={(v) => formatPct(v, 0)}
-                  />
-                )}
+                <AnimatedNumber
+                  value={activeResult.pHurdleMet}
+                  format={(v) => `${Math.round(v * 100)}%`}
+                />
               </div>
               <div className="h-metric-label">
-                {acq ? 'Chance NPV is positive' : 'Chance of clearing'}
+                {acq ? 'Chance of clearing (NPV > 0)' : 'Chance of clearing'}
               </div>
               <div className="h-metric-sub mono">
                 {probEst
-                  ? `${probEst.bandLowPct}% to ${probEst.bandHighPct}% (model estimate)`
+                  ? `Model estimate · ${probEst.bandLowPct}% to ${probEst.bandHighPct}% range`
                   : `Below ${formatPct(meta.thresholds.minHurdleProbability, 0)} blocked · ${formatPct(meta.thresholds.driftHurdleProbability, 0)}+ clears`}
               </div>
             </div>
@@ -586,8 +584,9 @@ export const DealDetailView: React.FC<DealDetailViewProps> = ({
           <OutcomeCurveChart
             result={activeResult}
             targetUpsidePct={meta.thresholds.targetUpsidePct}
-            offerPrice={graph.model.currentPrice}
+            offerPrice={acq ? acq.totalPricePaidM : graph.model.currentPrice}
             modelType={graph.model.type}
+            currencySymbol={graph.model.currencySymbol ?? '$'}
           />
 
           {/* "What has to be true" */}
@@ -622,10 +621,7 @@ export const DealDetailView: React.FC<DealDetailViewProps> = ({
                     const driverSnap = driverSnapByKey.get(row.nodeKey);
                     const sentence = formatBreakevenSentence(row);
                     const isMet = row.failureMode !== 'needs_recovery';
-                    const thresholdText =
-                      row.breakevenValue !== null
-                        ? `${row.direction === 'above' ? '>' : '<'} ${formatAssumptionValue(row.breakevenValue, row.unit)}`
-                        : '';
+                    const thresholdText = formatBreakevenThreshold(row);
                     const source = node?.source ?? {
                       kind: 'assumption' as const,
                       label: 'Assumption',
@@ -1086,14 +1082,30 @@ export const DealDetailView: React.FC<DealDetailViewProps> = ({
 
               <div className="h-metric-card">
                 <div className="h-metric-value mono">
-                  <AnimatedNumber
-                    value={activeResult.p50Price}
-                    format={(v) => formatValuationMetric(v, graph.model.type)}
-                  />
+                  {acq ? (
+                    <span>{formatSignedMoneyM(acq.npvToAcquirerM, acq.currencySymbol)}</span>
+                  ) : (
+                    <AnimatedNumber
+                      value={activeResult.p50Price}
+                      format={(v) =>
+                        formatValuationMetric(v, graph.model.type, graph.model.currencySymbol)
+                      }
+                    />
+                  )}
                 </div>
-                <div className="h-metric-label">Median value</div>
+                <div className="h-metric-label">{acq ? 'NPV to acquirer' : 'Median value'}</div>
                 <div className="h-metric-sub mono">
-                  Baseline {formatValuationMetric(latest.p50Price, graph.model.type)}
+                  Baseline{' '}
+                  {latest.acquirerMetrics
+                    ? formatSignedMoneyM(
+                        latest.acquirerMetrics.npvToAcquirerM,
+                        latest.acquirerMetrics.currencySymbol,
+                      )
+                    : formatValuationMetric(
+                        latest.p50Price,
+                        graph.model.type,
+                        graph.model.currencySymbol,
+                      )}
                 </div>
               </div>
             </div>
@@ -1101,8 +1113,9 @@ export const DealDetailView: React.FC<DealDetailViewProps> = ({
             <OutcomeCurveChart
               result={activeResult}
               targetUpsidePct={meta.thresholds.targetUpsidePct}
-              offerPrice={graph.model.currentPrice}
+              offerPrice={acq ? acq.totalPricePaidM : graph.model.currentPrice}
               modelType={graph.model.type}
+              currencySymbol={graph.model.currencySymbol ?? '$'}
             />
           </div>
         </div>

@@ -160,7 +160,7 @@ function buildDealFromPublicCase(
       targetUpsidePct: 0,
       minHurdleProbability: 0.6,
       driftHurdleProbability: 0.75,
-      maxCvar5LossPct: 22,
+      maxCvar5LossPct: 25,
       blockOnCriticalJira: true,
       requirePositiveNpv: true,
       diligenceRules: {

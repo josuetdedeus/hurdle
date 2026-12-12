@@ -5,9 +5,11 @@ import {
   DOWNSIDE_CASE_TOOLTIP,
   diligenceLabel,
   formatBreakevenSentence,
-  formatPct,
+  formatMoneyM,
   formatShortVerdict,
+  formatSignedMoneyM,
   formatSignedPct,
+  formatSuccessChance,
   formatValuationMetric,
   gateClass,
   gateLabel,
@@ -77,9 +79,11 @@ export const IssueContextGlance: React.FC<SurfaceProps> = ({
       </div>
       <div className="h-body" style={{ color: 'var(--text)', marginBottom: 4 }}>
         <span className="mono" style={{ fontWeight: 600 }}>
-          {formatPct(activeResult.pHurdleMet, 0)}
+          {formatSuccessChance(activeResult)}
         </span>{' '}
-        chance of clearing +{meta.thresholds.targetUpsidePct}%
+        {activeResult.acquirerMetrics
+          ? 'chance of clearing (NPV > 0)'
+          : `chance of clearing +${meta.thresholds.targetUpsidePct}%`}
       </div>
       <div className="mono h-caption" style={{ color: 'var(--text-subtle)' }}>
         <span className="h-tip" title={DOWNSIDE_CASE_TOOLTIP}>
@@ -174,7 +178,7 @@ export const IssuePanelView: React.FC<SurfaceProps> = ({
       <div className="h-metric-grid" style={{ marginBottom: 16 }}>
         <div className="h-metric-card" style={{ padding: 16 }}>
           <div className="h-metric-value mono" style={{ fontSize: 25 }}>
-            {formatPct(activeResult.pHurdleMet, 0)}
+            {formatSuccessChance(activeResult)}
           </div>
           <div className="h-caption" style={{ color: 'var(--text-subtle)' }}>
             Chance of clearing
@@ -194,10 +198,21 @@ export const IssuePanelView: React.FC<SurfaceProps> = ({
 
         <div className="h-metric-card" style={{ padding: 16 }}>
           <div className="h-metric-value mono" style={{ fontSize: 25 }}>
-            {formatValuationMetric(activeResult.p50Price, graph.model.type)}
+            {activeResult.acquirerMetrics
+              ? formatSignedMoneyM(
+                  activeResult.acquirerMetrics.npvToAcquirerM,
+                  activeResult.acquirerMetrics.currencySymbol,
+                )
+              : formatValuationMetric(
+                  activeResult.p50Price,
+                  graph.model.type,
+                  graph.model.currencySymbol,
+                )}
           </div>
           <div className="h-caption" style={{ color: 'var(--text-subtle)' }}>
-            Median vs {formatValuationMetric(graph.model.currentPrice, graph.model.type)} offer
+            {activeResult.acquirerMetrics
+              ? `NPV on ${formatMoneyM(activeResult.acquirerMetrics.totalPricePaidM, activeResult.acquirerMetrics.currencySymbol)} price`
+              : `Median vs ${formatValuationMetric(graph.model.currentPrice, graph.model.type, graph.model.currencySymbol)} offer`}
           </div>
         </div>
       </div>
@@ -206,8 +221,13 @@ export const IssuePanelView: React.FC<SurfaceProps> = ({
       <OutcomeCurveChart
         result={activeResult}
         targetUpsidePct={meta.thresholds.targetUpsidePct}
-        offerPrice={graph.model.currentPrice}
+        offerPrice={
+          activeResult.acquirerMetrics
+            ? activeResult.acquirerMetrics.totalPricePaidM
+            : graph.model.currentPrice
+        }
         modelType={graph.model.type}
+        currencySymbol={graph.model.currencySymbol ?? '$'}
         compact
       />
 
@@ -342,7 +362,7 @@ export const ConfluenceMacroView: React.FC<SurfaceProps> = ({
           <div className="h-metric-grid" style={{ marginBottom: 16 }}>
             <div className="h-metric-card" style={{ padding: 12 }}>
               <div className="h-metric-value mono" style={{ fontSize: 20 }}>
-                {formatPct(activeResult.pHurdleMet, 0)}
+                {formatSuccessChance(activeResult)}
               </div>
               <div className="h-caption" style={{ color: 'var(--text-subtle)' }}>
                 Chance of clearing
@@ -360,10 +380,19 @@ export const ConfluenceMacroView: React.FC<SurfaceProps> = ({
             </div>
             <div className="h-metric-card" style={{ padding: 12 }}>
               <div className="h-metric-value mono" style={{ fontSize: 20 }}>
-                {formatValuationMetric(activeResult.p50Price, graph.model.type)}
+                {activeResult.acquirerMetrics
+                  ? formatSignedMoneyM(
+                      activeResult.acquirerMetrics.npvToAcquirerM,
+                      activeResult.acquirerMetrics.currencySymbol,
+                    )
+                  : formatValuationMetric(
+                      activeResult.p50Price,
+                      graph.model.type,
+                      graph.model.currencySymbol,
+                    )}
               </div>
               <div className="h-caption" style={{ color: 'var(--text-subtle)' }}>
-                Median value
+                {activeResult.acquirerMetrics ? 'NPV to acquirer' : 'Median value'}
               </div>
             </div>
           </div>

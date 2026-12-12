@@ -40,9 +40,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   const [selectedProject, setSelectedProject] = useState(
     defaultProjectKey ?? projects[0]?.key ?? '',
   );
-  const [selectedSpace, setSelectedSpace] = useState(
-    hurdleSpace?.id ?? confluenceSpaces[0]?.id ?? '',
-  );
+  const [selectedSpace, setSelectedSpace] = useState(hurdleSpace?.id ?? '');
   const [includeConfluence, setIncludeConfluence] = useState(
     confluenceAvailable && Boolean(hurdleSpace),
   );
@@ -89,8 +87,8 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
               onClick={() =>
                 onSeedDemo({
                   projectKey: selectedProject || undefined,
-                  spaceId: includeConfluence ? selectedSpace || undefined : undefined,
-                  includeConfluence,
+                  spaceId: includeConfluence && selectedSpace ? selectedSpace : undefined,
+                  includeConfluence: includeConfluence && Boolean(selectedSpace),
                 })
               }
             >
@@ -153,27 +151,16 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
                   {confluenceAvailable && confluenceSpaces.length > 0 && (
                     <div className="h-field" style={{ marginBottom: 0 }}>
                       <label style={{ color: 'rgba(243, 245, 238, 0.84)' }}>
-                        Confluence space
+                        Confluence memo (optional)
                       </label>
-                      <select
-                        className="h-select"
-                        value={selectedSpace}
-                        onChange={(e) => setSelectedSpace(e.target.value)}
-                        disabled={!includeConfluence}
-                      >
-                        {confluenceSpaces.map((s) => (
-                          <option key={s.id} value={s.id}>
-                            {s.key} · {s.name}
-                          </option>
-                        ))}
-                      </select>
                       <label
                         className="h-caption"
                         style={{
                           display: 'flex',
                           alignItems: 'center',
                           gap: 8,
-                          marginTop: 8,
+                          marginTop: 4,
+                          marginBottom: includeConfluence ? 8 : 0,
                           color: 'var(--signal-mist)',
                           cursor: 'pointer',
                         }}
@@ -183,8 +170,23 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
                           checked={includeConfluence}
                           onChange={(e) => setIncludeConfluence(e.target.checked)}
                         />
-                        Also create a sample Confluence memo (optional; reset removes it cleanly)
+                        Also create a sample Confluence memo
                       </label>
+                      {includeConfluence && (
+                        <select
+                          className="h-select"
+                          value={selectedSpace}
+                          onChange={(e) => setSelectedSpace(e.target.value)}
+                          aria-label="Confluence space"
+                        >
+                          <option value="">Choose a Confluence space...</option>
+                          {confluenceSpaces.map((s) => (
+                            <option key={s.id} value={s.id}>
+                              {s.key} · {s.name}
+                            </option>
+                          ))}
+                        </select>
+                      )}
                     </div>
                   )}
                 </GlassSurface>

@@ -104,7 +104,7 @@ describe('Problem 8: UI Component Rendering Suite (All Surfaces, States, Light &
         projects={[{ id: '1', key: 'CD', name: 'Corp Dev' }]}
         defaultProjectKey="CD"
         confluenceAvailable={true}
-        confluenceSpaces={[{ id: 'sp-1', key: 'CD', name: 'Corp Dev Memos' }]}
+        confluenceSpaces={[{ id: 'sp-1', key: 'S', name: 'Sales' }]}
         busyAction={null}
         onSeedDemo={noop}
         onCreateBlankDeal={noop}
@@ -112,6 +112,8 @@ describe('Problem 8: UI Component Rendering Suite (All Surfaces, States, Light &
     );
     expect(emptyHtml).toContain('Load the demo portfolio');
     expect(emptyHtml).toContain('Stop acquisition deals in Jira');
+    // Unrelated Confluence space ("S · Sales") must NOT show by default when unchecked
+    expect(emptyHtml).not.toContain('S · Sales');
 
     const skeletonHtml = renderToStaticMarkup(<SurfaceSkeleton kind="full" />);
     expect(skeletonHtml.length).toBeGreaterThan(50);
@@ -185,7 +187,10 @@ describe('Problem 8: UI Component Rendering Suite (All Surfaces, States, Light &
       expect(html).toContain('IRR');
       expect(html).toContain('Year-3 ROIC');
       expect(html).toContain('From filing');
-      expect(html).toContain('model estimate');
+      expect(html).toContain('Model estimate');
+      expect(html).toContain('Price paid $69.4B');
+      expect(html).not.toContain('$143M');
+      expect(html).not.toContain('~100%');
       expect(html).toContain('Ask Hurdle in Rovo');
       expect(html).not.toMatch(/ringgit|malaysia|MYR/i);
     }
