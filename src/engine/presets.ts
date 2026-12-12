@@ -168,6 +168,45 @@ function buildDealFromPublicCase(
         staleWideningEnabled: false,
       },
     },
+    ...(caseDef.code === 'AVGO-VMW'
+      ? {
+          postCloseMilestones: [
+            {
+              id: 'ms-avgo-y1',
+              title: 'Year-1 SG&A and go-to-market consolidation',
+              category: 'cost_synergy' as const,
+              promisedAmountM: 1800,
+              deliveredAmountM: 1450,
+              targetDate: 'Year 1',
+              status: 'on_track' as const,
+              notes: 'From Broadcom May 26, 2022 announcement ($8.5B pro forma EBITDA target within 3 years).',
+              updatedAt: nowIso,
+            },
+            {
+              id: 'ms-avgo-y2',
+              title: 'Year-2 VMware Cloud Foundation subscription licensing migration',
+              category: 'revenue_synergy' as const,
+              promisedAmountM: 2600,
+              deliveredAmountM: 1200,
+              targetDate: 'Year 2',
+              status: 'on_track' as const,
+              notes: 'Perpetual-to-subscription conversion across enterprise accounts.',
+              updatedAt: nowIso,
+            },
+            {
+              id: 'ms-avgo-y3',
+              title: 'Year-3 pro forma EBITDA bridge completion ($8.5B run-rate)',
+              category: 'financial_target' as const,
+              promisedAmountM: 4100,
+              deliveredAmountM: 0,
+              targetDate: 'Year 3',
+              status: 'on_track' as const,
+              notes: 'Full run-rate EBITDA target within 3 years of close.',
+              updatedAt: nowIso,
+            },
+          ],
+        }
+      : {}),
   };
 
   let nextTicket = ticketStartIdx + 1;

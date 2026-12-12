@@ -1,7 +1,6 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { view } from '@forge/bridge';
 import { hurdleApi, openHurdleInRovo } from './api';
-import { DealDetailView } from './components/DealDetailView';
 import { EmptyState } from './components/EmptyState';
 import { ErrorState } from './components/ErrorState';
 import {
@@ -9,14 +8,24 @@ import {
   IssueContextGlance,
   IssuePanelView,
 } from './components/IssueSurfaces';
-import {
-  AddDiligenceModal,
-  EditNodeModal,
-  NewDealModal,
-  OverrideModal,
-} from './components/Modals';
 import { PortfolioView } from './components/PortfolioView';
 import { SurfaceSkeleton } from './components/Skeleton';
+
+const DealDetailView = lazy(() =>
+  import('./components/DealDetailView').then((m) => ({ default: m.DealDetailView })),
+);
+const EditNodeModal = lazy(() =>
+  import('./components/Modals').then((m) => ({ default: m.EditNodeModal })),
+);
+const AddDiligenceModal = lazy(() =>
+  import('./components/Modals').then((m) => ({ default: m.AddDiligenceModal })),
+);
+const OverrideModal = lazy(() =>
+  import('./components/Modals').then((m) => ({ default: m.OverrideModal })),
+);
+const NewDealModal = lazy(() =>
+  import('./components/Modals').then((m) => ({ default: m.NewDealModal })),
+);
 import type {
   AssumptionNode,
   AuditVerificationResult,
@@ -564,13 +573,15 @@ export function App() {
           onOpenOverride={() => setShowOverrideModal(true)}
         />
         {showOverrideModal && (
-          <OverrideModal
-            dealCode={bundle.meta.code}
-            snapshotSequence={head?.sequence ?? 1}
-            busy={busyAction === 'override'}
-            onClose={() => setShowOverrideModal(false)}
-            onSubmit={handleRecordOverride}
-          />
+          <Suspense fallback={null}>
+            <OverrideModal
+              dealCode={bundle.meta.code}
+              snapshotSequence={head?.sequence ?? 1}
+              busy={busyAction === 'override'}
+              onClose={() => setShowOverrideModal(false)}
+              onSubmit={handleRecordOverride}
+            />
+          </Suspense>
         )}
       </>
     );
@@ -679,25 +690,27 @@ export function App() {
           }}
         />
         {showNewDeal && (
-          <NewDealModal
-            projectKey={
-              bootstrap.capabilities.projectKey ?? bootstrap.projects[0]?.key ?? 'KAN'
-            }
-            defaultIssueKey={bootstrap.theses[0]?.icIssueKey}
-            busy={busyAction === 'createDeal'}
-            onClose={() => setShowNewDeal(false)}
-            onCreate={(input) => handleCreateDeal(input.title, input.code)}
-            onImported={async (createdBundle) => {
-              setShowNewDeal(false);
-              setBundle(createdBundle);
-              setViewMode('deal');
-              await refreshBootstrap();
-              setNotice({
-                kind: 'cleared',
-                text: `Imported ${createdBundle.meta.title} (${createdBundle.meta.code}).`,
-              });
-            }}
-          />
+          <Suspense fallback={null}>
+            <NewDealModal
+              projectKey={
+                bootstrap.capabilities.projectKey ?? bootstrap.projects[0]?.key ?? 'KAN'
+              }
+              defaultIssueKey={bootstrap.theses[0]?.icIssueKey}
+              busy={busyAction === 'createDeal'}
+              onClose={() => setShowNewDeal(false)}
+              onCreate={(input) => handleCreateDeal(input.title, input.code)}
+              onImported={async (createdBundle) => {
+                setShowNewDeal(false);
+                setBundle(createdBundle);
+                setViewMode('deal');
+                await refreshBootstrap();
+                setNotice({
+                  kind: 'cleared',
+                  text: `Imported ${createdBundle.meta.title} (${createdBundle.meta.code}).`,
+                });
+              }}
+            />
+          </Suspense>
         )}
       </>
     );
@@ -714,76 +727,123 @@ export function App() {
         </div>
       )}
 
-      <DealDetailView
-        bundle={bundle}
-        activeResult={activeResult}
-        isPreviewing={previewResult !== null}
-        presets={bootstrap.macroPresets}
-        shocks={shocks}
-        reviewDiff={reviewDiff}
-        auditCheck={auditCheck}
-        confluenceAvailable={bootstrap.confluenceAvailable}
-        theme={theme}
-        busyAction={busyAction}
-        onBackToPortfolio={() => {
-          setViewMode('portfolio');
-          refreshBootstrap();
-        }}
-        onToggleTheme={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
-        onAskRovo={async () => {
-          const cleanTitle = bundle.meta.title.replace(/\s*\(Acquisition\)$/i, '');
-          const res = await openHurdleInRovo({
-            dealTitle: cleanTitle,
-            dealCode: bundle.meta.code,
-          });
-          if (!res.ok) {
-            setNotice({
-              kind: 'blocked',
-              text: res.reason ?? 'Rovo is not enabled on this site.',
+      <Suspense fallback={<SurfaceSkeleton surface="page" />}>
+        <DealDetailView
+          bundle={bundle}
+          activeResult={activeResult}
+          isPreviewing={previewResult !== null}
+          presets={bootstrap.macroPresets}
+          shocks={shocks}
+          reviewDiff={reviewDiff}
+          auditCheck={auditCheck}
+          confluenceAvailable={bootstrap.confluenceAvailable}
+          theme={theme}
+          busyAction={busyAction}
+          onBackToPortfolio={() => {
+            setViewMode('portfolio');
+            refreshBootstrap();
+          }}
+          onToggleTheme={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
+          onAskRovo={async () => {
+            const cleanTitle = bundle.meta.title.replace(/\s*\(Acquisition\)$/i, '');
+            const res = await openHurdleInRovo({
+              dealTitle: cleanTitle,
+              dealCode: bundle.meta.code,
             });
-          }
-        }}
-        onSyncJira={handleSyncJira}
-        onPullConfluence={handlePullConfluence}
-        onMarkReview={handleMarkReview}
-        onOpenOverride={() => setShowOverrideModal(true)}
-        onClearOverride={handleClearOverride}
-        onEditNode={setEditingNode}
-        onAddDiligence={setDiligenceNode}
-        onChangeShock={handleChangeShock}
-        onApplyPreset={handleApplyPreset}
-        onResetSliders={handleResetSliders}
-        onCommitScenario={handleCommitScenario}
-        onVerifyAudit={handleVerifyAudit}
-      />
+            if (!res.ok) {
+              setNotice({
+                kind: 'blocked',
+                text: res.reason ?? 'Rovo is not enabled on this site.',
+              });
+            }
+          }}
+          onSyncJira={handleSyncJira}
+          onPullConfluence={handlePullConfluence}
+          onMarkReview={handleMarkReview}
+          onOpenOverride={() => setShowOverrideModal(true)}
+          onClearOverride={handleClearOverride}
+          onEditNode={setEditingNode}
+          onAddDiligence={setDiligenceNode}
+          onChangeShock={handleChangeShock}
+          onApplyPreset={handleApplyPreset}
+          onResetSliders={handleResetSliders}
+          onCommitScenario={handleCommitScenario}
+          onVerifyAudit={handleVerifyAudit}
+          onSaveMilestone={async (input) => {
+            setBusyAction('saveMilestone');
+            try {
+              const res = await hurdleApi.savePostCloseMilestone({
+                thesisId: bundle.meta.id,
+                ...input,
+              });
+              setBundle(res.bundle);
+              setNotice({
+                kind: 'cleared',
+                text: `Saved post-close milestone "${input.title}".`,
+              });
+            } catch (err) {
+              setNotice({
+                kind: 'blocked',
+                text: err instanceof Error ? err.message : 'Could not save milestone.',
+              });
+            } finally {
+              setBusyAction(null);
+            }
+          }}
+          onSyncMilestones={async () => {
+            setBusyAction('syncMilestones');
+            try {
+              const res = await hurdleApi.syncPostCloseMilestones(bundle.meta.id);
+              setBundle(res.bundle);
+              setNotice({
+                kind: 'cleared',
+                text: 'Synced post-close milestones with Jira.',
+              });
+            } catch (err) {
+              setNotice({
+                kind: 'blocked',
+                text: err instanceof Error ? err.message : 'Could not sync milestones.',
+              });
+            } finally {
+              setBusyAction(null);
+            }
+          }}
+        />
+      </Suspense>
 
       {editingNode && (
-        <EditNodeModal
-          node={editingNode}
-          busy={busyAction === 'editNode'}
-          onClose={() => setEditingNode(null)}
-          onSave={handleSaveNode}
-        />
+        <Suspense fallback={null}>
+          <EditNodeModal
+            node={editingNode}
+            busy={busyAction === 'editNode'}
+            onClose={() => setEditingNode(null)}
+            onSave={handleSaveNode}
+          />
+        </Suspense>
       )}
 
       {diligenceNode && (
-        <AddDiligenceModal
-          node={diligenceNode}
-          projectKey={bundle.meta.projectKey}
-          busy={busyAction === 'createDiligence'}
-          onClose={() => setDiligenceNode(null)}
-          onCreate={handleCreateDiligence}
-        />
+        <Suspense fallback={null}>
+          <AddDiligenceModal
+            node={diligenceNode}
+            projectKey={bundle.meta.projectKey}
+            busy={busyAction === 'createDiligence'}
+            onClose={() => setDiligenceNode(null)}
+            onCreate={handleCreateDiligence}
+          />
+        </Suspense>
       )}
 
       {showOverrideModal && (
-        <OverrideModal
-          dealCode={bundle.meta.code}
-          snapshotSequence={head?.sequence ?? 1}
-          busy={busyAction === 'override'}
-          onClose={() => setShowOverrideModal(false)}
-          onSubmit={handleRecordOverride}
-        />
+        <Suspense fallback={null}>
+          <OverrideModal
+            dealCode={bundle.meta.code}
+            snapshotSequence={head?.sequence ?? 1}
+            busy={busyAction === 'override'}
+            onClose={() => setShowOverrideModal(false)}
+            onSubmit={handleRecordOverride}
+          />
+        </Suspense>
       )}
     </>
   );

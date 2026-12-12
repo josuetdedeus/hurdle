@@ -174,10 +174,11 @@ export function mergeClassifiedIntoBinding(
   existing: JiraBinding,
   classified: ClassifiedJiraIssue,
 ): { binding: JiraBinding; changed: boolean } {
+  const privacySafeAssignee = classified.assigneeName ? 'Assigned' : 'Unassigned';
   const changed =
     existing.diligenceState !== classified.diligenceState ||
     existing.statusName !== classified.statusName ||
-    existing.assigneeName !== classified.assigneeName ||
+    existing.assigneeName !== privacySafeAssignee ||
     existing.summary !== classified.summary ||
     existing.varianceMultiplier !== classified.varianceMultiplier;
 
@@ -186,7 +187,7 @@ export function mergeClassifiedIntoBinding(
     issueKey: classified.issueKey,
     summary: classified.summary,
     statusName: classified.statusName,
-    assigneeName: classified.assigneeName,
+    assigneeName: privacySafeAssignee,
     diligenceState: classified.diligenceState,
     varianceMultiplier: classified.varianceMultiplier,
     updatedAt: classified.updatedAt,

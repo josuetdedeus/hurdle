@@ -13,6 +13,32 @@ import type {
 export const GENESIS_PREV_HASH = '0'.repeat(64);
 
 /**
+ * Replaces raw Atlassian accountIds, emails, or UUIDs with non-personal role
+ * references before persisting to Forge KVS so Hurdle stores zero personal data.
+ */
+export function sanitizeActorReference(raw?: string): string {
+  const trimmed = (raw ?? '').trim();
+  if (!trimmed) return 'Analyst';
+  const lower = trimmed.toLowerCase();
+  if (lower.includes('rovo')) return 'Rovo assistant';
+  if (lower.includes('jira') || lower.includes('trigger')) return 'Jira automation';
+  if (lower.includes('committee') || lower.includes('chair')) return 'Committee reviewer';
+  if (lower === 'analyst' || lower === 'demo' || lower === 'system') {
+    return trimmed[0].toUpperCase() + trimmed.slice(1);
+  }
+  // Atlassian accountIds (e.g. 5f8a...:... or 712020:uuid), UUIDs, or email addresses
+  if (
+    trimmed.includes('@') ||
+    trimmed.includes(':') ||
+    /^[0-9a-f-]{16,}$/i.test(trimmed) ||
+    trimmed.length > 24
+  ) {
+    return 'Committee reviewer';
+  }
+  return trimmed;
+}
+
+/**
  * Deterministic canonical JSON serializer with recursively sorted keys.
  * Ensures identical audit payloads always yield identical SHA-256 digests
  * regardless of JavaScript object property insertion order.
@@ -163,7 +189,7 @@ export function createAuditSnapshot(
     sequence,
     prevHash,
     triggerSource: input.triggerSource,
-    actor: input.actor,
+    actor: sanitizeActorReference(input.actor),
     summary: input.summary,
     gateStatus: input.result.gateStatus,
     ...(prevGateStatus !== undefined ? { prevGateStatus } : {}),

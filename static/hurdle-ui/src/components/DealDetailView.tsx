@@ -37,6 +37,7 @@ import type {
   AssumptionNode,
   AuditVerificationResult,
   MacroShockPreset,
+  PostCloseMilestone,
   ShockDelta,
   SimulationResult,
   SnapshotDiffResult,
@@ -74,9 +75,22 @@ interface DealDetailViewProps {
   onResetSliders: () => void;
   onCommitScenario: (note: string, postComment: boolean) => void;
   onVerifyAudit: () => void;
+  onSaveMilestone?: (input: {
+    id?: string;
+    title: string;
+    category: PostCloseMilestone['category'];
+    promisedAmountM: number;
+    deliveredAmountM: number;
+    targetDate: string;
+    status: PostCloseMilestone['status'];
+    notes?: string;
+    jiraIssueKey?: string;
+    createJiraTicket?: boolean;
+  }) => void;
+  onSyncMilestones?: () => void;
 }
 
-type DealTab = 'overview' | 'scenarios' | 'changes' | 'history';
+type DealTab = 'overview' | 'scenarios' | 'post_close' | 'changes' | 'history';
 
 /**
  * Renders a plain breakeven sentence while wrapping standalone numeric values in Geist Mono.
@@ -120,8 +134,17 @@ export const DealDetailView: React.FC<DealDetailViewProps> = ({
   onResetSliders,
   onCommitScenario,
   onVerifyAudit,
+  onSaveMilestone,
+  onSyncMilestones,
 }) => {
   const [tab, setTab] = useState<DealTab>('overview');
+  const [msTitle, setMsTitle] = useState('');
+  const [msPromised, setMsPromised] = useState('250');
+  const [msDelivered, setMsDelivered] = useState('0');
+  const [msTarget, setMsTarget] = useState('Year 1');
+  const [msCategory, setMsCategory] =
+    useState<PostCloseMilestone['category']>('cost_synergy');
+  const [msCreateJira, setMsCreateJira] = useState(true);
   const [showMath, setShowMath] = useState(false);
   const [showAllDrivers, setShowAllDrivers] = useState(false);
   const [scenarioNote, setScenarioNote] = useState('');
@@ -387,26 +410,42 @@ export const DealDetailView: React.FC<DealDetailViewProps> = ({
       )}
 
       {/* Navigation Tabs */}
-      <div className="h-tabs">
+      <div className="h-tabs" role="tablist" aria-label="Deal sections">
         <button
+          role="tab"
+          aria-selected={tab === 'overview'}
           className={`h-tab ${tab === 'overview' ? 'active' : ''}`}
           onClick={() => setTab('overview')}
         >
           Overview
         </button>
         <button
+          role="tab"
+          aria-selected={tab === 'scenarios'}
           className={`h-tab ${tab === 'scenarios' ? 'active' : ''}`}
           onClick={() => setTab('scenarios')}
         >
           Scenarios{activeShockList.length > 0 ? ` (${activeShockList.length})` : ''}
         </button>
         <button
+          role="tab"
+          aria-selected={tab === 'post_close'}
+          className={`h-tab ${tab === 'post_close' ? 'active' : ''}`}
+          onClick={() => setTab('post_close')}
+        >
+          Post-close ({(meta.postCloseMilestones ?? []).length})
+        </button>
+        <button
+          role="tab"
+          aria-selected={tab === 'changes'}
           className={`h-tab ${tab === 'changes' ? 'active' : ''}`}
           onClick={() => setTab('changes')}
         >
           Changes since last review
         </button>
         <button
+          role="tab"
+          aria-selected={tab === 'history'}
           className={`h-tab ${tab === 'history' ? 'active' : ''}`}
           onClick={() => setTab('history')}
         >
@@ -1068,6 +1107,263 @@ export const DealDetailView: React.FC<DealDetailViewProps> = ({
           </div>
         </div>
       )}
+
+      {/* TAB: POST-CLOSE THESIS TRACKING (PROMISED VS DELIVERED) */}
+      {tab === 'post_close' && (() => {
+        const milestones = meta.postCloseMilestones ?? [];
+        const ccy = graph.model.currencySymbol ?? '$';
+        const totalPromised = milestones.reduce((sum, m) => sum + m.promisedAmountM, 0);
+        const totalDelivered = milestones.reduce((sum, m) => sum + m.deliveredAmountM, 0);
+        const pctDelivered =
+          totalPromised > 0 ? Math.min(100, Math.round((totalDelivered / totalPromised) * 100)) : 0;
+
+        return (
+          <div className="h-card">
+            <div className="h-card-header">
+              <div>
+                <div className="h-h3">Post-approval tracking: promised vs delivered</div>
+                <div className="h-caption" style={{ color: 'var(--text-subtle)', marginTop: 2 }}>
+                  Track synergies and integration milestones against Jira delivery tickets after approval.
+                </div>
+              </div>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                {meta.decisionRecordPageId && (
+                  <button
+                    type="button"
+                    className="h-btn h-btn-sm"
+                    onClick={() =>
+                      openConfluencePage(meta.decisionRecordPageId!, meta.confluenceSpaceKey)
+                    }
+                  >
+                    <Page width={16} height={16} strokeWidth={1.5} />
+                    Decision record
+                    <ArrowUpRight width={14} height={14} strokeWidth={1.5} />
+                  </button>
+                )}
+                {onSyncMilestones && milestones.length > 0 && (
+                  <button
+                    type="button"
+                    className="h-btn h-btn-sm"
+                    disabled={busyAction !== null}
+                    onClick={onSyncMilestones}
+                  >
+                    <Refresh width={16} height={16} strokeWidth={1.5} />
+                    Sync Jira tickets
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="h-card-body">
+              <div className="h-metric-grid" style={{ marginBottom: 20 }}>
+                <div className="h-metric-card">
+                  <div className="h-metric-value mono" style={{ fontSize: 25 }}>
+                    {formatMoneyM(totalPromised, ccy)}
+                  </div>
+                  <div className="h-metric-label">Promised synergies &amp; targets</div>
+                </div>
+                <div className="h-metric-card">
+                  <div className="h-metric-value mono" style={{ fontSize: 25 }}>
+                    {formatMoneyM(totalDelivered, ccy)}
+                  </div>
+                  <div className="h-metric-label">Delivered to date</div>
+                </div>
+                <div className="h-metric-card">
+                  <div className="h-metric-value mono" style={{ fontSize: 25 }}>
+                    {pctDelivered}%
+                  </div>
+                  <div className="h-metric-label">Delivery progress</div>
+                </div>
+              </div>
+
+              {milestones.length > 0 ? (
+                <div style={{ overflowX: 'auto', marginBottom: 20 }}>
+                  <table className="h-table">
+                    <thead>
+                      <tr>
+                        <th>Milestone</th>
+                        <th>Target</th>
+                        <th>Promised</th>
+                        <th>Delivered</th>
+                        <th>Status</th>
+                        <th>Jira ticket</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {milestones.map((m) => (
+                        <tr key={m.id}>
+                          <td>
+                            <div style={{ fontWeight: 500, color: 'var(--text)' }}>{m.title}</div>
+                            {m.notes && (
+                              <div className="h-caption" style={{ color: 'var(--text-subtlest)' }}>
+                                {m.notes}
+                              </div>
+                            )}
+                          </td>
+                          <td className="mono">{m.targetDate}</td>
+                          <td className="mono">{formatMoneyM(m.promisedAmountM, ccy)}</td>
+                          <td className="mono" style={{ fontWeight: 600 }}>
+                            {formatMoneyM(m.deliveredAmountM, ccy)}
+                          </td>
+                          <td>
+                            <span
+                              className={`h-pill ${
+                                m.status === 'delivered' || m.status === 'on_track'
+                                  ? 'cleared'
+                                  : m.status === 'at_risk'
+                                    ? 'drift'
+                                    : 'blocked'
+                              }`}
+                            >
+                              <span className="h-pill-dot" />
+                              {m.status === 'delivered'
+                                ? 'Delivered'
+                                : m.status === 'on_track'
+                                  ? 'On track'
+                                  : m.status === 'at_risk'
+                                    ? 'At risk'
+                                    : 'Behind'}
+                            </span>
+                          </td>
+                          <td>
+                            {m.jiraIssueKey ? (
+                              <button
+                                type="button"
+                                className="h-jira-chip mono"
+                                onClick={() => openJiraIssue(m.jiraIssueKey!)}
+                              >
+                                {m.jiraIssueKey}
+                                {m.jiraStatusName ? ` · ${m.jiraStatusName}` : ''}
+                                <ArrowUpRight width={14} height={14} strokeWidth={1.5} />
+                              </button>
+                            ) : (
+                              <span className="h-caption" style={{ color: 'var(--text-subtlest)' }}>
+                                Unlinked
+                              </span>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <div className="h-body" style={{ color: 'var(--text-subtle)', marginBottom: 16 }}>
+                  No post-close milestones recorded yet. Add your promised synergies below and link
+                  them to Jira integration tickets.
+                </div>
+              )}
+
+              {onSaveMilestone && (
+                <form
+                  className="h-card-subtle"
+                  style={{ padding: 16 }}
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!msTitle.trim()) return;
+                    onSaveMilestone({
+                      title: msTitle.trim(),
+                      category: msCategory,
+                      promisedAmountM: Number(msPromised) || 0,
+                      deliveredAmountM: Number(msDelivered) || 0,
+                      targetDate: msTarget.trim() || 'Year 1',
+                      status:
+                        Number(msDelivered) >= Number(msPromised) && Number(msPromised) > 0
+                          ? 'delivered'
+                          : 'on_track',
+                      createJiraTicket: msCreateJira,
+                    });
+                    setMsTitle('');
+                  }}
+                >
+                  <div className="h-body" style={{ fontWeight: 600, marginBottom: 10 }}>
+                    Add post-close synergy or integration milestone
+                  </div>
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: '2fr 1fr 1fr 1fr 1fr',
+                      gap: 10,
+                      marginBottom: 10,
+                    }}
+                  >
+                    <input
+                      className="h-input"
+                      placeholder="Milestone (e.g. Cloud platform migration)"
+                      value={msTitle}
+                      onChange={(e) => setMsTitle(e.target.value)}
+                      required
+                    />
+                    <select
+                      className="h-select"
+                      value={msCategory}
+                      onChange={(e) =>
+                        setMsCategory(e.target.value as PostCloseMilestone['category'])
+                      }
+                    >
+                      <option value="cost_synergy">Cost synergy</option>
+                      <option value="revenue_synergy">Revenue synergy</option>
+                      <option value="integration">Integration</option>
+                      <option value="financial_target">EBITDA target</option>
+                    </select>
+                    <input
+                      className="h-input mono"
+                      type="number"
+                      min="0"
+                      placeholder="Promised ($M)"
+                      value={msPromised}
+                      onChange={(e) => setMsPromised(e.target.value)}
+                    />
+                    <input
+                      className="h-input mono"
+                      type="number"
+                      min="0"
+                      placeholder="Delivered ($M)"
+                      value={msDelivered}
+                      onChange={(e) => setMsDelivered(e.target.value)}
+                    />
+                    <input
+                      className="h-input"
+                      placeholder="Target (Year 1)"
+                      value={msTarget}
+                      onChange={(e) => setMsTarget(e.target.value)}
+                    />
+                  </div>
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      flexWrap: 'wrap',
+                      gap: 10,
+                    }}
+                  >
+                    <label
+                      className="h-caption"
+                      style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={msCreateJira}
+                        onChange={(e) => setMsCreateJira(e.target.checked)}
+                      />
+                      Create linked Jira integration ticket in {meta.projectKey}
+                    </label>
+                    <button
+                      type="submit"
+                      className="h-btn h-btn-sm h-btn-primary"
+                      disabled={busyAction !== null || !msTitle.trim()}
+                    >
+                      <Plus width={14} height={14} strokeWidth={1.5} />
+                      Save milestone
+                    </button>
+                  </div>
+                </form>
+              )}
+            </div>
+          </div>
+        );
+      })()}
 
       {/* TAB: CHANGES SINCE LAST REVIEW */}
       {tab === 'changes' && (

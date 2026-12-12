@@ -683,7 +683,8 @@ describe('Chapter 3: Atlassian Backbone Verification Suite', () => {
     expect(reset.ok).toBe(true);
     expect(reset.removedThesisIds).toHaveLength(4);
     expect(reset.deletedIssueKeys).toHaveLength(11);
-    expect(reset.deletedPageIds).toHaveLength(1);
+    // Deletes both the seeded IC Memo page and the auto-created Confluence Decision Record page
+    expect(reset.deletedPageIds).toHaveLength(2);
     expect(state.issues.size).toBe(0);
     expect(state.pages.size).toBe(0);
     expect(await store.listThesisIds()).toHaveLength(0);

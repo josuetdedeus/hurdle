@@ -252,6 +252,28 @@ export const hurdleApi = {
   }): Promise<{ ok: boolean; updatedCount: number; autoRevertEnabled: boolean }> {
     return invoke('setAutoRevertGuard', params);
   },
+
+  savePostCloseMilestone(params: {
+    thesisId: string;
+    id?: string;
+    title: string;
+    category: 'cost_synergy' | 'revenue_synergy' | 'integration' | 'financial_target';
+    promisedAmountM: number;
+    deliveredAmountM: number;
+    targetDate: string;
+    status: 'on_track' | 'at_risk' | 'delivered' | 'behind';
+    notes?: string;
+    jiraIssueKey?: string;
+    createJiraTicket?: boolean;
+  }): Promise<{ ok: boolean; bundle: ThesisBundle }> {
+    return invoke('savePostCloseMilestone', params);
+  },
+
+  syncPostCloseMilestones(
+    thesisId: string,
+  ): Promise<{ ok: boolean; bundle: ThesisBundle }> {
+    return invoke('syncPostCloseMilestones', { thesisId });
+  },
 };
 
 export function openJiraIssue(issueKey: string): void {

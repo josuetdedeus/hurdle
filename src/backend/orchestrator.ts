@@ -14,6 +14,7 @@ import type {
   CreateDiligenceTaskInput,
   GateStatus,
   JiraBinding,
+  PostCloseMilestone,
   ShockDelta,
   SimulationResult,
   SnapshotDiffResult,
@@ -25,12 +26,20 @@ import type {
   UpdateNodeInput,
   ValuationModelType,
 } from '../shared/types';
-import { createAuditSnapshot, verifyAuditChain } from './audit';
 import {
+  createAuditSnapshot,
+  sanitizeActorReference,
+  verifyAuditChain,
+} from './audit';
+import {
+  buildDecisionRecordXhtml,
   buildGateFooterCommentHtml,
+  createConfluencePage,
+  discoverConfluenceSpaces,
   getConfluencePage,
   parseConfluenceAssumptionTable,
   postConfluenceFooterComment,
+  updateConfluencePage,
 } from './confluence';
 import {
   buildAutoRevertAdfComment,
@@ -405,7 +414,25 @@ export class HurdleOrchestrator {
       updatedAt: nowIso,
     };
 
-    return this.store.saveBundle(nextMeta, graph, latest, snap);
+    let bundle = await this.store.saveBundle(nextMeta, graph, latest, snap);
+    const decisionPageId = await this.tryUpsertDecisionRecordPage({
+      meta: nextMeta,
+      result: latest,
+      decisionTitle: `${label} (${gateLabelWords(latest.gateStatus)})`,
+      decisionSummary: `Committee recorded review snapshot #${snap.sequence} for ${nextMeta.title} (${nextMeta.code}).`,
+      actorLabel: sanitizeActorReference(actor),
+      snapshotSequence: snap.sequence,
+      auditHash: snap.hash,
+    });
+    if (decisionPageId && decisionPageId !== nextMeta.decisionRecordPageId) {
+      const withPage: ThesisMeta = {
+        ...nextMeta,
+        decisionRecordPageId: decisionPageId,
+      };
+      await this.store.saveMeta(withPage);
+      bundle = { ...bundle, meta: withPage };
+    }
+    return bundle;
   }
 
   async recordCommitteeOverride(
@@ -445,11 +472,12 @@ export class HurdleOrchestrator {
       timestamp: nowIso,
     });
 
+    const safeActor = sanitizeActorReference(actor);
     const activeOverride: CommitteeOverride = {
       snapshotSequence: overrideSnap.sequence,
       snapshotHash: overrideSnap.hash,
       reason: trimmed,
-      actor,
+      actor: safeActor,
       recordedAt: nowIso,
     };
 
@@ -459,7 +487,7 @@ export class HurdleOrchestrator {
       updatedAt: nowIso,
     };
 
-    const bundle = await this.store.saveBundle(
+    let bundle = await this.store.saveBundle(
       nextMeta,
       graph,
       latest,
@@ -476,6 +504,25 @@ export class HurdleOrchestrator {
         auditHash: overrideSnap.hash,
         snapshotSequence: overrideSnap.sequence,
       });
+    }
+
+    const decisionPageId = await this.tryUpsertDecisionRecordPage({
+      meta: nextMeta,
+      result: latest,
+      decisionTitle: 'Committee Override Recorded',
+      decisionSummary: `Committee recorded a written override for ${nextMeta.title} (${nextMeta.code}) on snapshot #${overrideSnap.sequence}.`,
+      actorLabel: safeActor,
+      snapshotSequence: overrideSnap.sequence,
+      auditHash: overrideSnap.hash,
+      overrideReason: trimmed,
+    });
+    if (decisionPageId && decisionPageId !== nextMeta.decisionRecordPageId) {
+      const withPage: ThesisMeta = {
+        ...nextMeta,
+        decisionRecordPageId: decisionPageId,
+      };
+      await this.store.saveMeta(withPage);
+      bundle = { ...bundle, meta: withPage };
     }
 
     return bundle;
@@ -514,7 +561,25 @@ export class HurdleOrchestrator {
       updatedAt: nowIso,
     };
 
-    return this.store.saveBundle(nextMeta, graph, latest, snap);
+    let bundle = await this.store.saveBundle(nextMeta, graph, latest, snap);
+    const decisionPageId = await this.tryUpsertDecisionRecordPage({
+      meta: nextMeta,
+      result: latest,
+      decisionTitle: `Override Cleared (${gateLabelWords(latest.gateStatus)})`,
+      decisionSummary: `Committee cleared its override on ${nextMeta.title} (${nextMeta.code}); standard approval gate re-enforced on snapshot #${snap.sequence}.`,
+      actorLabel: sanitizeActorReference(actor),
+      snapshotSequence: snap.sequence,
+      auditHash: snap.hash,
+    });
+    if (decisionPageId && decisionPageId !== nextMeta.decisionRecordPageId) {
+      const withPage: ThesisMeta = {
+        ...nextMeta,
+        decisionRecordPageId: decisionPageId,
+      };
+      await this.store.saveMeta(withPage);
+      bundle = { ...bundle, meta: withPage };
+    }
+    return bundle;
   }
 
   async previewShock(
@@ -1741,6 +1806,229 @@ export class HurdleOrchestrator {
       return await postJiraComment(params.meta.icIssueKey, adf, this.client);
     } catch {
       return false;
+    }
+  }
+
+  /**
+   * Records or updates a post-approval synergy / integration milestone ("Promised vs delivered")
+   * and optionally creates a linked Jira integration ticket.
+   */
+  async savePostCloseMilestone(
+    thesisId: string,
+    input: {
+      id?: string;
+      title: string;
+      category: PostCloseMilestone['category'];
+      promisedAmountM: number;
+      deliveredAmountM: number;
+      targetDate: string;
+      status: PostCloseMilestone['status'];
+      notes?: string;
+      jiraIssueKey?: string;
+      createJiraTicket?: boolean;
+    },
+  ): Promise<ThesisBundle> {
+    const [meta, graph, latest, trail] = await Promise.all([
+      this.store.getMeta(thesisId),
+      this.store.getGraph(thesisId),
+      this.store.getLatestResult(thesisId),
+      this.store.getAuditTrail(thesisId),
+    ]);
+    if (!meta || !graph || !latest) {
+      throw new Error(`Deal "${thesisId}" not found.`);
+    }
+
+    const now = this.nowMs();
+    const nowIso = new Date(now).toISOString();
+    let jiraIssueKey = input.jiraIssueKey?.trim().toUpperCase() || undefined;
+    let jiraStatusName: string | undefined;
+
+    if (input.createJiraTicket && !jiraIssueKey) {
+      try {
+        const issueTypeId = await discoverCreateIssueTypeId(
+          meta.projectKey,
+          this.client,
+        );
+        const created = await createJiraIssue(
+          {
+            projectKey: meta.projectKey,
+            issueTypeId,
+            summary: `[Post-Close] ${input.title} (${meta.code})`,
+            description: buildDiligenceDescriptionAdf({
+              thesisTitle: meta.title,
+              thesisCode: meta.code,
+              nodeKey: 'post_close',
+              nodeLabel: `Post-close milestone (${input.targetDate})`,
+              isCritical: false,
+            }),
+            labels: ['hurdle-post-close', 'hurdle-synergy'],
+          },
+          this.client,
+        );
+        jiraIssueKey = created.key;
+        jiraStatusName = 'To Do';
+      } catch {
+        // Keep milestone even if Jira issue creation permissions are limited
+      }
+    } else if (jiraIssueKey) {
+      try {
+        const issue = await getJiraIssue(jiraIssueKey, this.client);
+        jiraStatusName = issue.fields?.status?.name ?? undefined;
+      } catch {
+        // Optional sync
+      }
+    }
+
+    const existing = meta.postCloseMilestones ?? [];
+    const targetId = input.id || `ms-${now.toString(36)}`;
+    const nextItem: PostCloseMilestone = {
+      id: targetId,
+      title: input.title.trim(),
+      category: input.category,
+      promisedAmountM: Number.isFinite(input.promisedAmountM)
+        ? Math.max(0, input.promisedAmountM)
+        : 0,
+      deliveredAmountM: Number.isFinite(input.deliveredAmountM)
+        ? Math.max(0, input.deliveredAmountM)
+        : 0,
+      targetDate: input.targetDate.trim() || 'Year 1',
+      jiraIssueKey,
+      jiraStatusName,
+      status: input.status,
+      notes: input.notes?.trim() || undefined,
+      updatedAt: nowIso,
+    };
+
+    const idx = existing.findIndex((m) => m.id === targetId);
+    const nextMilestones =
+      idx >= 0
+        ? existing.map((m, i) => (i === idx ? { ...m, ...nextItem } : m))
+        : [...existing, nextItem];
+
+    const nextMeta: ThesisMeta = {
+      ...meta,
+      postCloseMilestones: nextMilestones,
+      updatedAt: nowIso,
+    };
+    await this.store.saveMeta(nextMeta);
+    return { meta: nextMeta, graph, latest, auditTrail: trail };
+  }
+
+  /**
+   * Syncs live Jira ticket statuses for all post-close integration milestones.
+   */
+  async syncPostCloseMilestones(thesisId: string): Promise<ThesisBundle> {
+    const [meta, graph, latest, trail] = await Promise.all([
+      this.store.getMeta(thesisId),
+      this.store.getGraph(thesisId),
+      this.store.getLatestResult(thesisId),
+      this.store.getAuditTrail(thesisId),
+    ]);
+    if (!meta || !graph || !latest) {
+      throw new Error(`Deal "${thesisId}" not found.`);
+    }
+
+    const nowIso = new Date(this.nowMs()).toISOString();
+    const milestones = meta.postCloseMilestones ?? [];
+    const updated: PostCloseMilestone[] = await Promise.all(
+      milestones.map(async (m) => {
+        if (!m.jiraIssueKey) return m;
+        try {
+          const issue = await getJiraIssue(m.jiraIssueKey, this.client);
+          const statusName = issue.fields?.status?.name ?? m.jiraStatusName;
+          const catKey = (
+            issue.fields?.status?.statusCategory?.key ?? ''
+          ).toLowerCase();
+          const nextStatus: PostCloseMilestone['status'] =
+            catKey === 'done'
+              ? 'delivered'
+              : m.status === 'delivered'
+                ? 'on_track'
+                : m.status;
+          return {
+            ...m,
+            jiraStatusName: statusName,
+            status: nextStatus,
+            updatedAt: nowIso,
+          };
+        } catch {
+          return m;
+        }
+      }),
+    );
+
+    const nextMeta: ThesisMeta = {
+      ...meta,
+      postCloseMilestones: updated,
+      updatedAt: nowIso,
+    };
+    await this.store.saveMeta(nextMeta);
+    return { meta: nextMeta, graph, latest, auditTrail: trail };
+  }
+
+  /**
+   * Writes or updates a clean Confluence Decision Record page on every approval,
+   * block, or override when Confluence is available (gracefully skipped on Jira-only sites).
+   */
+  async tryUpsertDecisionRecordPage(params: {
+    meta: ThesisMeta;
+    result: SimulationResult;
+    decisionTitle: string;
+    decisionSummary: string;
+    actorLabel: string;
+    snapshotSequence: number;
+    auditHash: string;
+    overrideReason?: string;
+  }): Promise<string | undefined> {
+    try {
+      const xhtml = buildDecisionRecordXhtml(params);
+      const title = `Decision Record: ${params.meta.title} (${params.meta.code})`;
+
+      if (params.meta.decisionRecordPageId) {
+        const existing = await getConfluencePage(
+          params.meta.decisionRecordPageId,
+          this.client,
+        );
+        const updated = await updateConfluencePage(
+          {
+            pageId: existing.id,
+            title,
+            storageValue: xhtml,
+            versionMessage: `Hurdle Decision Record (${params.decisionTitle}, Snapshot #${params.snapshotSequence})`,
+          },
+          this.client,
+        );
+        return updated.id;
+      }
+
+      const conf = await discoverConfluenceSpaces(this.client);
+      if (!conf.available || conf.spaces.length === 0) return undefined;
+
+      const space =
+        (params.meta.confluenceSpaceKey
+          ? conf.spaces.find(
+              (s) =>
+                s.key.toUpperCase() ===
+                params.meta.confluenceSpaceKey?.toUpperCase(),
+            )
+          : undefined) ??
+        conf.spaces.find((s) => /hurdle/i.test(s.name) || /hurdle/i.test(s.key)) ??
+        conf.spaces.find((s) => s.type === 'global') ??
+        conf.spaces[0];
+
+      if (!space) return undefined;
+
+      const created = await createConfluencePage(
+        {
+          spaceId: space.id,
+          title,
+          storageValue: xhtml,
+        },
+        this.client,
+      );
+      return created.id;
+    } catch {
+      return undefined;
     }
   }
 

@@ -403,6 +403,7 @@ export async function resetDemoWorkspace(
     const meta = await store.getMeta(id);
     if (meta?.icIssueKey) issueKeysToDelete.add(meta.icIssueKey);
     if (meta?.confluencePageId) pageIdsToDelete.add(meta.confluencePageId);
+    if (meta?.decisionRecordPageId) pageIdsToDelete.add(meta.decisionRecordPageId);
     await store.deleteThesis(id);
     removedThesisIds.push(id);
   }

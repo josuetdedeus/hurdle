@@ -67,6 +67,12 @@ Hurdle requests 8 minimal Forge scopes and zero external egress:
 - `write:jira-work`: Write JQL entity properties (`hurdleGate`, `hurdleChance`, `hurdleBlockers`), post gate comments, create diligence tasks, and perform zero-setup auto-revert transitions.
 - `read:page:confluence`, `write:page:confluence`, `read:space:confluence`, `read:comment:confluence`, `write:comment:confluence` (optional): Read Confluence assumption tables, render the live macro, post gate notes as footer comments, and write optional Confluence decision records.
 
+## Privacy, Uninstall, and Data Deletion
+
+- **Zero personal data stored:** Hurdle does not persist Atlassian `accountId` strings, email addresses, or user display names in Forge storage. Audit history uses non-personal role references (`Committee reviewer`, `Analyst`, `Jira automation`, `Rovo assistant`).
+- **Clean demo reset:** Click **Reset demo** inside Hurdle to remove every seeded Jira ticket, Confluence memo, Confluence decision record, and Forge storage partition without touching unrelated work on your site.
+- **Clean uninstall:** Uninstalling Hurdle in Atlassian Administration immediately revokes all app permissions and removes access to tenant-scoped Forge storage.
+
 ## Local development
 
 Requires Node.js 22 or 24 and Atlassian Forge CLI 16 or newer.

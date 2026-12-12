@@ -11,6 +11,7 @@ import type {
   DemoResetResult,
   DemoSeedInput,
   DemoSeedResult,
+  PostCloseMilestone,
   ResolverHealthResponse,
   ShockDelta,
   SimulationResult,
@@ -22,7 +23,7 @@ import type {
   UpdateNodeInput,
   ValuationModelType,
 } from '../shared/types';
-import { createAuditSnapshot } from './audit';
+import { createAuditSnapshot, sanitizeActorReference } from './audit';
 import { discoverConfluenceSpaces, getConfluencePage } from './confluence';
 import { resetDemoWorkspace, seedDemoWorkspace } from './demoSeed';
 import {
@@ -66,15 +67,55 @@ function extractCapabilities(context: Record<string, unknown>): SiteCapabilities
 
 function extractActor(context: Record<string, unknown>): string {
   const accountId = context.accountId;
-  return typeof accountId === 'string' && accountId.length > 0
-    ? accountId
-    : 'analyst';
+  return sanitizeActorReference(
+    typeof accountId === 'string' && accountId.length > 0 ? accountId : 'analyst',
+  );
+}
+
+/**
+ * Translates raw Jira/Confluence HTTP or runtime errors into calm, plain-English
+ * messages so no screen ever breaks or exposes raw stack traces.
+ */
+export function toCalmErrorMessage(err: unknown, fallback: string): string {
+  const raw = err instanceof Error ? err.message : String(err ?? '');
+  const lower = raw.toLowerCase();
+  if (lower.includes('401') || lower.includes('403') || lower.includes('permission')) {
+    return `${fallback} Check that Hurdle has permission on this Jira project or Confluence space.`;
+  }
+  if (lower.includes('404') || lower.includes('not found')) {
+    return `${fallback} The requested deal, Jira ticket, or Confluence page was not found.`;
+  }
+  if (lower.includes('429') || lower.includes('rate limit')) {
+    return 'Atlassian API rate limit reached. Wait a few seconds and try again.';
+  }
+  if (lower.includes('500') || lower.includes('502') || lower.includes('503') || lower.includes('timeout')) {
+    return 'Jira or Confluence is temporarily slow or unavailable. Try again in a moment.';
+  }
+  return raw.trim() || fallback;
 }
 
 export function createHurdleResolver(
   orchestrator: HurdleOrchestrator = new HurdleOrchestrator(),
 ) {
-  const resolver = new Resolver();
+  const rawResolver = new Resolver();
+  const resolver = {
+    define: (
+      name: string,
+      fn: Parameters<Resolver['define']>[1],
+    ) => {
+      rawResolver.define(name, async (req) => {
+        try {
+          return await fn(req);
+        } catch (err) {
+          return {
+            ok: false,
+            error: toCalmErrorMessage(err, `Could not complete ${name}.`),
+          };
+        }
+      });
+    },
+    getDefinitions: () => rawResolver.getDefinitions(),
+  };
 
   resolver.define(
     'getHealth',
@@ -590,5 +631,46 @@ export function createHurdleResolver(
     return orchestrator.setAutoRevertGuard(thesisId, enabled);
   });
 
-  return resolver;
+  resolver.define('savePostCloseMilestone', async (req) => {
+    const payload = (req.payload ?? {}) as {
+      thesisId: string;
+      id?: string;
+      title: string;
+      category?: PostCloseMilestone['category'];
+      promisedAmountM?: number;
+      deliveredAmountM?: number;
+      targetDate?: string;
+      status?: PostCloseMilestone['status'];
+      notes?: string;
+      jiraIssueKey?: string;
+      createJiraTicket?: boolean;
+    };
+    if (!payload.thesisId || !payload.title?.trim()) {
+      throw new Error('Provide a deal and milestone title.');
+    }
+    const bundle = await orchestrator.savePostCloseMilestone(payload.thesisId, {
+      id: payload.id,
+      title: payload.title,
+      category: payload.category ?? 'cost_synergy',
+      promisedAmountM: Number(payload.promisedAmountM ?? 0),
+      deliveredAmountM: Number(payload.deliveredAmountM ?? 0),
+      targetDate: payload.targetDate ?? 'Year 1',
+      status: payload.status ?? 'on_track',
+      notes: payload.notes,
+      jiraIssueKey: payload.jiraIssueKey,
+      createJiraTicket: Boolean(payload.createJiraTicket),
+    });
+    return { ok: true, bundle };
+  });
+
+  resolver.define('syncPostCloseMilestones', async (req) => {
+    const payload = (req.payload ?? {}) as { thesisId?: string };
+    if (!payload.thesisId) {
+      throw new Error('Missing deal ID.');
+    }
+    const bundle = await orchestrator.syncPostCloseMilestones(payload.thesisId);
+    return { ok: true, bundle };
+  });
+
+  return rawResolver;
 }

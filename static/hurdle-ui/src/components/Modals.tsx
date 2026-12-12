@@ -3,6 +3,19 @@ import { Download, Page, TableRows, Xmark } from 'iconoir-react';
 import { hurdleApi } from '../api';
 import type { AssumptionNode, ThesisBundle } from '../types';
 
+function useEscapeToClose(onClose: () => void): void {
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
+}
+
 interface EditNodeModalProps {
   node: AssumptionNode;
   busy: boolean;
@@ -32,6 +45,7 @@ export const EditNodeModal: React.FC<EditNodeModalProps> = ({
   const [upStr, setUpStr] = useState(String(Number((node.upsideValue * mult).toFixed(4))));
   const [stdStr, setStdStr] = useState(String(Number((node.stdDev * mult).toFixed(4))));
   const [ttlStr, setTtlStr] = useState(String(node.ttlDays));
+  useEscapeToClose(onClose);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -48,7 +62,13 @@ export const EditNodeModal: React.FC<EditNodeModalProps> = ({
 
   return (
     <div className="h-modal-backdrop" onClick={onClose}>
-      <div className="h-modal" onClick={(e) => e.stopPropagation()}>
+      <div
+        className="h-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-label={`Edit ${node.label}`}
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="h-card-header" style={{ padding: '16px 24px' }}>
           <span className="h-h3">Edit {node.label}</span>
           <button
@@ -153,6 +173,7 @@ export const AddDiligenceModal: React.FC<AddDiligenceModalProps> = ({
 }) => {
   const [summary, setSummary] = useState(`Verify ${node.label} source data`);
   const [isCritical, setIsCritical] = useState(true);
+  useEscapeToClose(onClose);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -162,7 +183,13 @@ export const AddDiligenceModal: React.FC<AddDiligenceModalProps> = ({
 
   return (
     <div className="h-modal-backdrop" onClick={onClose}>
-      <div className="h-modal" onClick={(e) => e.stopPropagation()}>
+      <div
+        className="h-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Add Jira diligence check"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="h-card-header" style={{ padding: '16px 24px' }}>
           <span className="h-h3">Add Jira diligence check</span>
           <button
@@ -236,6 +263,7 @@ export const OverrideModal: React.FC<OverrideModalProps> = ({
   onSubmit,
 }) => {
   const [reason, setReason] = useState('');
+  useEscapeToClose(onClose);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -245,7 +273,13 @@ export const OverrideModal: React.FC<OverrideModalProps> = ({
 
   return (
     <div className="h-modal-backdrop" onClick={onClose}>
-      <div className="h-modal" onClick={(e) => e.stopPropagation()}>
+      <div
+        className="h-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-label={`Record override (${dealCode})`}
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="h-card-header" style={{ padding: '16px 24px' }}>
           <span className="h-h3">Record override ({dealCode})</span>
           <button
@@ -325,6 +359,7 @@ export const NewDealModal: React.FC<NewDealModalProps> = ({
 }) => {
   const [tab, setTab] = useState<IntakeTab>('spreadsheet');
   const [localBusy, setLocalBusy] = useState<string | null>(null);
+  useEscapeToClose(onClose);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   // Spreadsheet attachment state

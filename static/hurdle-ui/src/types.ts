@@ -147,6 +147,20 @@ export interface BreakevenDriver {
   deltaPerUnitText: string;
 }
 
+export interface PostCloseMilestone {
+  id: string;
+  title: string;
+  category: 'cost_synergy' | 'revenue_synergy' | 'integration' | 'financial_target';
+  promisedAmountM: number;
+  deliveredAmountM: number;
+  targetDate: string;
+  jiraIssueKey?: string;
+  jiraStatusName?: string;
+  status: 'on_track' | 'at_risk' | 'delivered' | 'behind';
+  notes?: string;
+  updatedAt: string;
+}
+
 export interface ThesisMeta {
   id: string;
   code: string;
@@ -163,6 +177,9 @@ export interface ThesisMeta {
   updatedAt: string;
   thresholds: GateThresholds;
   isDemo?: boolean;
+  autoRevertEnabled?: boolean;
+  decisionRecordPageId?: string;
+  postCloseMilestones?: PostCloseMilestone[];
   activeOverride?: CommitteeOverride;
   lastReviewSequence?: number;
 }
