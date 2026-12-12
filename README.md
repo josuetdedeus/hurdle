@@ -14,9 +14,14 @@ Built for Codegeist 2026 in Apps for Specialized Industries (targeting Best Agen
 
 ## Why Hurdle matters
 
-Deal teams track due diligence in Jira and write committee memos in Confluence, while the financial model sits in a static spreadsheet. When an exchange rate moves or a diligence ticket is flagged days before the vote, nobody re-runs the downside numbers in time.
+In corporate development, due diligence tasks live in Jira, the committee memo lives in Confluence, and the financial model lives in a spreadsheet. Nothing connects the three. When a diligence finding changes the numbers days before the committee vote, nobody re-runs the deal case before the approval goes through.
 
-Hurdle puts the check directly inside Jira and Confluence:
+## Who it's for
+
+- **Primary users:** Corporate development and M&A integration teams at software and technology companies that already run diligence workstreams in Jira and Confluence. Atlassian itself works this way: on the *M&A Science* podcast (*"Evolving Your M&A Integration Function"*), Atlassian's M&A integration lead Christina Amiry describes managing their diligence and integration work plan in Jira with Confluence pages linked to each workstream.
+- **Secondary users:** Private equity value-creation teams and integration management offices whose deal execution and post-close tracking already live in Jira.
+
+Hurdle puts the quantitative approval check directly inside the tools these teams already open every day:
 
 - **Enforced Jira approval gate:** A Jira workflow validator stops moving a deal ticket to Approved or Done while the gate is Blocked, returning the exact mathematical and diligence reason inside Jira. Non-deal issues pass untouched. Committees can record a written override tied to the current state, and any input or ticket change revokes it automatically.
 - **What has to be true:** Runs correlated downside scenarios inside Forge and solves the breakeven threshold for each driver in plain English (for example, "Deal fails if USD/MYR rises above 4.56").

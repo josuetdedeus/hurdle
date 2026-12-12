@@ -25,7 +25,12 @@ https://developer.atlassian.com/console/install/86ef8c82-251e-4857-95fa-67837e29
 
 ## What It Does
 
-Corporate development teams, M&A committees, and capital allocation boards track due diligence in Jira and write deal memos in Confluence, while the valuation math lives in static spreadsheets. When an exchange rate moves or a critical Jira diligence ticket is flagged before the committee vote, the memo stays green until someone remembers to re-run the model.
+In corporate development, due diligence tasks live in Jira, the committee memo lives in Confluence, and the valuation model lives in a spreadsheet. Nothing connects the three. When a diligence finding or market shift changes the numbers days before a committee vote, the memo still reads green until someone remembers to re-run the model.
+
+### Who It's For
+
+- **Primary users:** Corporate development and M&A integration teams at software and technology companies that already run diligence in Jira and Confluence. Atlassian itself runs M&A this way: on the *M&A Science* podcast (*"Evolving Your M&A Integration Function"*), Atlassian's M&A integration lead Christina Amiry describes managing their diligence and integration work plan in Jira with Confluence pages linked to each workstream.
+- **Secondary users:** Private equity value-creation teams and integration management offices whose deal workstreams already live in Jira.
 
 Hurdle puts an enforced quantitative approval gate directly inside Jira and Confluence:
 
