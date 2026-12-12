@@ -552,6 +552,122 @@ export async function transitionJiraIssueToDone(
   };
 }
 
+/**
+ * Transitions a Jira issue back to a target status (used by the zero-setup
+ * auto-revert guard when a Blocked deal ticket is moved to Done or Approved).
+ */
+export async function transitionJiraIssueToStatus(
+  issueKey: string,
+  preferredStatusName: string | undefined,
+  client: ProductRequestClient = createDefaultProductClient(),
+): Promise<{ transitioned: boolean; statusName: string; reason?: string }> {
+  try {
+    const listRes = await client.requestJira(
+      route`/rest/api/3/issue/${issueKey}/transitions`,
+      { headers: { Accept: 'application/json' } },
+    );
+    if (!listRes.ok) {
+      return {
+        transitioned: false,
+        statusName: preferredStatusName ?? 'In Review',
+        reason: `Jira returned ${listRes.status} while reading transitions`,
+      };
+    }
+
+    const data = (await listRes.json()) as {
+      transitions?: Array<{
+        id: string;
+        name: string;
+        to?: { name?: string; statusCategory?: { key?: string } };
+      }>;
+    };
+    const transitions = data.transitions ?? [];
+    const nonDone = transitions.filter(
+      (t) => (t.to?.statusCategory?.key ?? '').toLowerCase() !== 'done',
+    );
+    const wanted = (preferredStatusName ?? '').trim().toLowerCase();
+
+    const chosen =
+      (wanted
+        ? nonDone.find(
+            (t) =>
+              (t.to?.name ?? '').toLowerCase() === wanted ||
+              t.name.toLowerCase() === wanted,
+          )
+        : undefined) ??
+      nonDone.find((t) =>
+        ['in review', 'review', 'in progress'].includes(
+          (t.to?.name ?? t.name).toLowerCase(),
+        ),
+      ) ??
+      nonDone.find(
+        (t) => (t.to?.statusCategory?.key ?? '').toLowerCase() === 'indeterminate',
+      ) ??
+      nonDone[0];
+
+    if (!chosen) {
+      return {
+        transitioned: false,
+        statusName: preferredStatusName ?? 'In Review',
+        reason: 'No non-Done return transition is available on this workflow',
+      };
+    }
+
+    const postRes = await client.requestJira(
+      route`/rest/api/3/issue/${issueKey}/transitions`,
+      {
+        method: 'POST',
+        headers: {
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ transition: { id: chosen.id } }),
+      },
+    );
+
+    if (!postRes.ok) {
+      return {
+        transitioned: false,
+        statusName: chosen.to?.name ?? chosen.name,
+        reason: `Jira returned ${postRes.status} while transitioning back`,
+      };
+    }
+
+    return {
+      transitioned: true,
+      statusName: chosen.to?.name ?? chosen.name,
+    };
+  } catch (err) {
+    return {
+      transitioned: false,
+      statusName: preferredStatusName ?? 'In Review',
+      reason: err instanceof Error ? err.message : 'Transition request failed',
+    };
+  }
+}
+
+export function buildAutoRevertAdfComment(params: {
+  reverted: boolean;
+  targetStatus: string;
+  dealCode: string;
+  reason: string;
+}): AdfDocument {
+  const headline = params.reverted
+    ? `Moved back to ${params.targetStatus}. This deal is blocked: ${params.reason} Attach the Hurdle approval gate to stop this before it happens.`
+    : `This deal (${params.dealCode}) is blocked: ${params.reason} Hurdle could not move the ticket back automatically on this workflow. Attach the Hurdle approval gate to stop this transition before it happens.`;
+
+  return {
+    type: 'doc',
+    version: 1,
+    content: [
+      adfParagraph(
+        adfText('Hurdle Auto-Revert Guard: ', [{ type: 'strong' }]),
+        adfText(headline),
+      ),
+    ],
+  };
+}
+
 export async function postJiraComment(
   issueKey: string,
   body: AdfDocument,

@@ -34,14 +34,19 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   onSeedDemo,
   onCreateBlankDeal,
 }) => {
+  const hurdleSpace = confluenceSpaces.find(
+    (s) => /hurdle/i.test(s.name) || /hurdle/i.test(s.key),
+  );
   const [selectedProject, setSelectedProject] = useState(
     defaultProjectKey ?? projects[0]?.key ?? '',
   );
-  const [selectedSpace, setSelectedSpace] = useState(confluenceSpaces[0]?.id ?? '');
-  const [includeConfluence, setIncludeConfluence] = useState(
-    confluenceAvailable && confluenceSpaces.length > 0,
+  const [selectedSpace, setSelectedSpace] = useState(
+    hurdleSpace?.id ?? confluenceSpaces[0]?.id ?? '',
   );
-  const [showOptions, setShowOptions] = useState(false);
+  const [includeConfluence, setIncludeConfluence] = useState(
+    confluenceAvailable && Boolean(hurdleSpace),
+  );
+  const [showOptions, setShowOptions] = useState(projects.length > 1);
 
   return (
     <div className="h-page" style={{ maxWidth: 864, paddingTop: 40 }}>
@@ -107,10 +112,11 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
               <button
                 type="button"
                 className="h-btn-link h-caption"
-                style={{ color: 'rgba(243, 245, 238, 0.78)' }}
+                style={{ color: 'rgba(243, 245, 238, 0.84)' }}
                 onClick={() => setShowOptions((v) => !v)}
               >
-                Target Jira project and Confluence space
+                Demo target: {selectedProject || 'Current Jira project'}
+                {includeConfluence ? ' + Confluence memo' : ' (Jira only)'}
                 {showOptions ? (
                   <NavArrowUp width={16} height={16} strokeWidth={1.5} />
                 ) : (
@@ -177,7 +183,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
                           checked={includeConfluence}
                           onChange={(e) => setIncludeConfluence(e.target.checked)}
                         />
-                        Create linked Confluence memo
+                        Also create a sample Confluence memo (optional; reset removes it cleanly)
                       </label>
                     </div>
                   )}

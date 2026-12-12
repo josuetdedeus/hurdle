@@ -45,6 +45,7 @@ interface PortfolioViewProps {
   onResetDemo: () => void;
   onAskRovo: () => void;
   onToggleTheme: () => void;
+  onToggleAutoRevert?: (enabled: boolean) => void;
 }
 
 export const PortfolioView: React.FC<PortfolioViewProps> = ({
@@ -59,9 +60,19 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({
   onResetDemo,
   onAskRovo,
   onToggleTheme,
+  onToggleAutoRevert,
 }) => {
   const [showSetup, setShowSetup] = useState(!validatorHeartbeat);
+  const [dismissedGuide, setDismissedGuide] = useState(() => {
+    try {
+      return typeof window !== 'undefined' && window.localStorage.getItem('hurdle_quickstart_done') === '1';
+    } catch {
+      return false;
+    }
+  });
   const projectKey = defaultProjectKey ?? deals[0]?.projectKey ?? projects[0]?.key ?? 'KAN';
+  const autoRevertOn = deals.some((d) => d.autoRevertEnabled !== false);
+  const firstBlockedDeal = deals.find((d) => d.gateStatus === 'BLOCKED');
 
   useEffect(() => {
     if (validatorHeartbeat) {
@@ -203,7 +214,107 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({
         </div>
       )}
 
-      {/* Workflow Validator Gate Status (collapsed by default once attached) */}
+      {/* 60-Second Guided First-Run Path */}
+      {hasDemo && !dismissedGuide && (
+        <div
+          className="h-card"
+          style={{ marginBottom: 16, padding: '14px 20px' }}
+        >
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 12,
+              marginBottom: 10,
+              flexWrap: 'wrap',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <span className="h-pill cleared">
+                <span className="h-pill-dot" />
+                60-second walkthrough
+              </span>
+              <span className="h-caption" style={{ color: 'var(--text-subtle)' }}>
+                Try the live approval guard with zero manual setup.
+              </span>
+            </div>
+            <button
+              type="button"
+              className="h-btn h-btn-sm h-btn-subtle"
+              onClick={() => {
+                setDismissedGuide(true);
+                try {
+                  window.localStorage.setItem('hurdle_quickstart_done', '1');
+                } catch {
+                  // ignore storage limits
+                }
+              }}
+            >
+              Dismiss
+            </button>
+          </div>
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))',
+              gap: 10,
+            }}
+          >
+            <div className="h-caption" style={{ color: 'var(--text-subtle)' }}>
+              <strong style={{ color: 'var(--text)' }}>1. Demo loaded</strong>
+              <br />
+              4 public acquisitions built from filings are live in <span className="mono">{projectKey}</span>.
+            </div>
+            <div className="h-caption" style={{ color: 'var(--text-subtle)' }}>
+              <strong style={{ color: 'var(--text)' }}>2. Inspect a blocked deal</strong>
+              <br />
+              {firstBlockedDeal ? (
+                <button
+                  type="button"
+                  className="h-btn-link h-caption"
+                  style={{ padding: 0 }}
+                  onClick={() => onSelectDeal(firstBlockedDeal.id)}
+                >
+                  Open {firstBlockedDeal.code}
+                </button>
+              ) : (
+                'Open any deal in the table below.'
+              )}
+            </div>
+            <div className="h-caption" style={{ color: 'var(--text-subtle)' }}>
+              <strong style={{ color: 'var(--text)' }}>3. Try approving in Jira</strong>
+              <br />
+              {firstBlockedDeal?.icIssueKey ? (
+                <button
+                  type="button"
+                  className="h-btn-link h-caption"
+                  style={{ padding: 0 }}
+                  onClick={() => openJiraIssue(firstBlockedDeal.icIssueKey!)}
+                >
+                  Move {firstBlockedDeal.icIssueKey} to Done to see Hurdle move it back
+                </button>
+              ) : (
+                'Move a blocked ticket to Done to see the guard.'
+              )}
+            </div>
+            <div className="h-caption" style={{ color: 'var(--text-subtle)' }}>
+              <strong style={{ color: 'var(--text)' }}>4. Ask Rovo</strong>
+              <br />
+              <button
+                type="button"
+                className="h-btn-link h-caption"
+                style={{ padding: 0 }}
+                onClick={onAskRovo}
+              >
+                Ask what it takes to clear
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Two-Layer Approval Protection Card */}
       <div className="h-card" style={{ marginBottom: 24 }}>
         <div
           className="h-card-header"
@@ -212,32 +323,58 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({
             borderBottom: showSetup ? '1px solid var(--border)' : 'none',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            <span className={`h-pill ${autoRevertOn ? 'cleared' : 'neutral'}`}>
+              <span className="h-pill-dot" />
+              {autoRevertOn ? 'Auto-revert guard on' : 'Auto-revert paused'}
+            </span>
             <span className={`h-pill ${validatorHeartbeat ? 'cleared' : 'neutral'}`}>
               <span className="h-pill-dot" />
-              {validatorHeartbeat ? 'Gate active' : 'Gate setup'}
+              {validatorHeartbeat ? 'Hard gate active' : 'Hard gate not attached'}
             </span>
             <span className="h-body" style={{ color: 'var(--text)' }}>
               {validatorHeartbeat
-                ? `Approval gate is on for ${projectKey}.`
-                : `Add Hurdle Approval Gate to your ${projectKey} transition into Approved or Done to block failing deals.`}
+                ? `Hard workflow gate and auto-revert guard protect ${projectKey}.`
+                : autoRevertOn
+                  ? `Zero-setup guard moves blocked deals back from Done automatically. Attach the workflow gate to stop transitions before they happen.`
+                  : `Enable auto-revert or attach the Hurdle Approval Gate validator in ${projectKey}.`}
             </span>
           </div>
-          <button
-            className="h-btn h-btn-sm h-btn-subtle"
-            onClick={() => setShowSetup((v) => !v)}
-          >
-            {showSetup ? 'Hide setup' : 'Workflow setup'}
-            {showSetup ? (
-              <NavArrowUp width={16} height={16} strokeWidth={1.5} />
-            ) : (
-              <NavArrowDown width={16} height={16} strokeWidth={1.5} />
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            {onToggleAutoRevert && (
+              <button
+                type="button"
+                className="h-btn h-btn-sm"
+                disabled={busyAction !== null}
+                onClick={() => onToggleAutoRevert(!autoRevertOn)}
+              >
+                {autoRevertOn ? 'Pause auto-revert' : 'Enable auto-revert'}
+              </button>
             )}
-          </button>
+            <button
+              className="h-btn h-btn-sm h-btn-subtle"
+              onClick={() => setShowSetup((v) => !v)}
+            >
+              {showSetup ? 'Hide setup' : 'Hard gate setup'}
+              {showSetup ? (
+                <NavArrowUp width={16} height={16} strokeWidth={1.5} />
+              ) : (
+                <NavArrowDown width={16} height={16} strokeWidth={1.5} />
+              )}
+            </button>
+          </div>
         </div>
 
         {showSetup && (
           <div className="h-card-body" style={{ padding: '16px 24px' }}>
+            <div className="h-caption" style={{ color: 'var(--text-subtle)', marginBottom: 12 }}>
+              <strong>Layer 1 (active now, zero setup):</strong> When a blocked deal ticket is moved
+              to Done or Approved, Hurdle moves it back to its previous status and comments with the
+              blocking reason.{' '}
+              <strong>Layer 2 (hard stop):</strong> Attach the workflow validator below so Jira
+              blocks the click itself (supported on both company-managed and team-managed Jira
+              projects).
+            </div>
             <ul
               className="h-body"
               style={{

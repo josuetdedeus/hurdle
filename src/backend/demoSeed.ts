@@ -262,6 +262,7 @@ export async function seedDemoWorkspace(
                 (s) => s.key.toUpperCase() === input.spaceKey?.toUpperCase(),
               )
             : undefined) ??
+          conf.spaces.find((s) => /hurdle/i.test(s.name) || /hurdle/i.test(s.key)) ??
           conf.spaces.find((s) => s.type === 'global') ??
           conf.spaces[0];
 

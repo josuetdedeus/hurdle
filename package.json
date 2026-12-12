@@ -7,9 +7,9 @@
   "scripts": {
     "build:ui": "npm --prefix static/hurdle-ui run build",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
+    "test": "vitest run --dir src",
     "test:ui": "vitest run --root static/hurdle-ui --config vite.config.ts --mode preview",
-    "test:coverage": "vitest run --coverage --coverage.provider=v8 --coverage.include=\"src/engine/**/*.ts\" --coverage.include=\"src/backend/**/*.ts\" --coverage.include=\"src/rovo/**/*.ts\"",
+    "test:coverage": "vitest run --dir src --coverage --coverage.provider=v8 --coverage.include=\"src/engine/**/*.ts\" --coverage.include=\"src/backend/**/*.ts\" --coverage.include=\"src/rovo/**/*.ts\"",
     "test:watch": "vitest",
     "lint:forge": "forge lint"
   },

@@ -580,5 +580,15 @@ export function createHurdleResolver(
     },
   );
 
+  resolver.define('setAutoRevertGuard', async (req) => {
+    const payload = (req.payload ?? {}) as {
+      thesisId?: string;
+      enabled?: boolean;
+    };
+    const thesisId = payload.thesisId || 'all';
+    const enabled = payload.enabled !== false;
+    return orchestrator.setAutoRevertGuard(thesisId, enabled);
+  });
+
   return resolver;
 }

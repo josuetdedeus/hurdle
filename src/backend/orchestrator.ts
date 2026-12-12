@@ -27,14 +27,13 @@ import type {
 } from '../shared/types';
 import { createAuditSnapshot, verifyAuditChain } from './audit';
 import {
-  buildConfluenceMemoXhtml,
   buildGateFooterCommentHtml,
   getConfluencePage,
   parseConfluenceAssumptionTable,
   postConfluenceFooterComment,
-  updateConfluencePage,
 } from './confluence';
 import {
+  buildAutoRevertAdfComment,
   buildDiligenceDescriptionAdf,
   buildGateTransitionAdfComment,
   classifyJiraIssueState,
@@ -45,6 +44,7 @@ import {
   mergeClassifiedIntoBinding,
   postJiraComment,
   setJiraIssueGateProperty,
+  transitionJiraIssueToStatus,
   type JiraIssueResponse,
   type ProductRequestClient,
 } from './jira';
@@ -79,7 +79,30 @@ export interface JiraTriggerHandleResult {
   commentPosted?: boolean;
   confluenceCommentPosted?: boolean;
   reviewTagged?: boolean;
+  autoReverted?: boolean;
+  revertedToStatus?: string;
+  autoRevertCommentPosted?: boolean;
   reason?: string;
+}
+
+const AUTO_REVERT_COOLDOWN_MS = 20_000;
+
+function isDoneOrApprovalStatus(
+  statusName?: string | null,
+  statusCategoryKey?: string | null,
+): boolean {
+  if ((statusCategoryKey ?? '').toLowerCase() === 'done') return true;
+  const s = (statusName ?? '').trim().toLowerCase();
+  if (!s) return false;
+  return (
+    s === 'done' ||
+    s.includes('approved') ||
+    s.includes('approve') ||
+    s === 'closed' ||
+    s === 'completed' ||
+    s === 'complete' ||
+    s === 'signed'
+  );
 }
 
 export interface ShockCommitOptions {
@@ -254,11 +277,12 @@ export class HurdleOrchestrator {
         staleNodeCount: latest.staleNodeCount,
         updatedAt: meta.updatedAt,
         isDemo: meta.isDemo,
+        autoRevertEnabled: meta.autoRevertEnabled !== false,
         hasActiveOverride,
       });
     }
 
-    // Order flagship MHM-ACQ first, then by updatedAt desc
+    // Order flagship AVGO-VMW first, then by updatedAt desc
     summaries.sort((a, b) => {
       if (a.code === 'AVGO-VMW') return -1;
       if (b.code === 'AVGO-VMW') return 1;
@@ -1314,8 +1338,36 @@ export class HurdleOrchestrator {
   }
 
   /**
+   * Toggles the zero-setup auto-revert guard for one deal or across all deals.
+   */
+  async setAutoRevertGuard(
+    thesisId: string,
+    enabled: boolean,
+  ): Promise<{ ok: boolean; updatedCount: number; autoRevertEnabled: boolean }> {
+    const ids =
+      thesisId === 'all' ? await this.store.listThesisIds() : [thesisId];
+    let updatedCount = 0;
+    const nowIso = new Date(this.nowMs()).toISOString();
+    for (const id of ids) {
+      const meta = await this.store.getMeta(id);
+      if (!meta) continue;
+      await this.store.saveMeta({
+        ...meta,
+        autoRevertEnabled: enabled,
+        updatedAt: nowIso,
+      });
+      updatedCount += 1;
+    }
+    return { ok: true, updatedCount, autoRevertEnabled: enabled };
+  }
+
+  /**
    * Event handler for Forge `avi:jira:updated:issue`.
-   * - On deal IC tickets: if moved into a "Review" status, auto-tags a Committee Review snapshot anchor.
+   * - On deal IC tickets:
+   *   1) Zero-setup auto-revert guard: if moved to Done/Approved while BLOCKED without
+   *      a valid active override and guard is enabled, moves the ticket back to its
+   *      previous status and posts a plain-English explanation comment.
+   *   2) If moved into a "Review" status, auto-tags a Committee Review snapshot anchor.
    * - On bound diligence tickets: recomputes 5,000-trial Cholesky simulation + CRN breakevens,
    *   updates Jira entity property for JQL, appends SHA-256 snapshot, posts plain-English
    *   gate note to Jira IC ticket and Confluence footer comment (never rewriting the memo body).
@@ -1356,18 +1408,145 @@ export class HurdleOrchestrator {
       };
     }
 
-    // Handle IC ticket updates: auto-tag a Committee Review snapshot if moved into Review status,
-    // otherwise ignore to avoid comment feedback loops.
+    // Handle IC ticket updates:
+    // 1. Zero-setup auto-revert guard when moved to Done/Approved while BLOCKED
+    // 2. Auto-tag Committee Review snapshot when moved into Review status
+    // Otherwise ignore to avoid comment feedback loops.
     if (meta.icIssueKey && meta.icIssueKey.toUpperCase() === issueKey) {
       const statusChange = event.changelog?.items?.find(
         (item) => (item.field ?? '').toLowerCase() === 'status',
       );
+      const fromStatus = statusChange?.fromString?.trim() || undefined;
+      const toStatus =
+        statusChange?.toString?.trim() ||
+        event.issue?.fields?.status?.name?.trim() ||
+        undefined;
+      const toCatKey = event.issue?.fields?.status?.statusCategory?.key;
+
+      // Layer 1: Zero-setup auto-revert guard
+      if (
+        statusChange &&
+        isDoneOrApprovalStatus(toStatus, toCatKey) &&
+        !isDoneOrApprovalStatus(fromStatus, undefined)
+      ) {
+        if (meta.autoRevertEnabled === false) {
+          return {
+            handled: true,
+            changed: false,
+            thesisId,
+            issueKey,
+            prevGateStatus: latestPrev.gateStatus,
+            nextGateStatus: latestPrev.gateStatus,
+            autoReverted: false,
+            reason: 'auto_revert_disabled',
+          };
+        }
+
+        const head = previousTrail[previousTrail.length - 1];
+        const hasValidOverride = Boolean(
+          meta.activeOverride &&
+            head &&
+            meta.activeOverride.snapshotHash === head.hash,
+        );
+
+        if (latestPrev.gateStatus === 'BLOCKED' && !hasValidOverride) {
+          const now = this.nowMs();
+          const lastRevertMs = await this.store.getRevertCooldown(issueKey);
+          if (
+            typeof lastRevertMs === 'number' &&
+            now - lastRevertMs < AUTO_REVERT_COOLDOWN_MS
+          ) {
+            return {
+              handled: true,
+              changed: false,
+              thesisId,
+              issueKey,
+              prevGateStatus: latestPrev.gateStatus,
+              nextGateStatus: latestPrev.gateStatus,
+              autoReverted: false,
+              reason: 'auto_revert_cooldown',
+            };
+          }
+
+          // Record cooldown BEFORE transitioning to guarantee zero loop risk
+          await this.store.setRevertCooldown(issueKey, now);
+
+          const revertRes = await transitionJiraIssueToStatus(
+            issueKey,
+            fromStatus ?? 'In Review',
+            this.client,
+          );
+          const primaryReason = extractPrimaryBlocker(meta, graph, latestPrev);
+          const formattedReason = primaryReason.endsWith('.')
+            ? primaryReason
+            : `${primaryReason}.`;
+
+          let autoRevertCommentPosted = false;
+          try {
+            const adf = buildAutoRevertAdfComment({
+              reverted: revertRes.transitioned,
+              targetStatus: revertRes.statusName,
+              dealCode: meta.code,
+              reason: formattedReason,
+            });
+            autoRevertCommentPosted = await postJiraComment(
+              issueKey,
+              adf,
+              this.client,
+            );
+          } catch {
+            autoRevertCommentPosted = false;
+          }
+
+          return {
+            handled: true,
+            changed: revertRes.transitioned,
+            thesisId,
+            issueKey,
+            prevGateStatus: latestPrev.gateStatus,
+            nextGateStatus: latestPrev.gateStatus,
+            autoReverted: revertRes.transitioned,
+            revertedToStatus: revertRes.statusName,
+            autoRevertCommentPosted,
+            reason: revertRes.transitioned
+              ? 'auto_reverted_blocked_deal'
+              : 'auto_revert_transition_unavailable',
+          };
+        }
+
+        return {
+          handled: true,
+          changed: false,
+          thesisId,
+          issueKey,
+          prevGateStatus: latestPrev.gateStatus,
+          nextGateStatus: latestPrev.gateStatus,
+          autoReverted: false,
+          reason: hasValidOverride ? 'approved_with_override' : 'deal_not_blocked',
+        };
+      }
+
       const newStatus = (statusChange?.toString ?? '').toLowerCase();
       if (
         newStatus.includes('review') ||
         newStatus.includes('committee') ||
         newStatus.includes('in progress')
       ) {
+        // Skip auto-tagging a review if we just auto-reverted this ticket
+        const now = this.nowMs();
+        const lastRevertMs = await this.store.getRevertCooldown(issueKey);
+        if (
+          typeof lastRevertMs === 'number' &&
+          now - lastRevertMs < AUTO_REVERT_COOLDOWN_MS
+        ) {
+          return {
+            handled: true,
+            changed: false,
+            thesisId,
+            issueKey,
+            reason: 'ignored_post_revert_event',
+          };
+        }
         await this.markCommitteeReview(
           thesisId,
           `Committee Review (${statusChange?.toString ?? 'Status update'})`,

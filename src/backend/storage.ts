@@ -105,6 +105,8 @@ export const STORAGE_KEYS = {
   issueMap: (issueKey: string) =>
     `map:issue:${sanitizeKeyToken(issueKey.toUpperCase())}`,
   pageMap: (pageId: string) => `map:page:${sanitizeKeyToken(pageId)}`,
+  revertCooldown: (issueKey: string) =>
+    `guard:revert:${sanitizeKeyToken(issueKey.toUpperCase())}`,
 };
 
 function assertSafeValueSize(key: string, value: unknown): void {
@@ -329,6 +331,14 @@ export class HurdleStore {
       STORAGE_KEYS.validatorHeartbeat,
     );
     return hb ?? null;
+  }
+
+  async getRevertCooldown(issueKey: string): Promise<number | undefined> {
+    return this.adapter.get<number>(STORAGE_KEYS.revertCooldown(issueKey));
+  }
+
+  async setRevertCooldown(issueKey: string, timestampMs: number): Promise<void> {
+    await this.adapter.set(STORAGE_KEYS.revertCooldown(issueKey), timestampMs);
   }
 
   async recordValidatorHeartbeat(

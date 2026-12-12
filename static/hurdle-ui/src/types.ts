@@ -393,6 +393,7 @@ export interface ThesisSummaryItem {
   staleNodeCount: number;
   updatedAt: string;
   isDemo?: boolean;
+  autoRevertEnabled?: boolean;
   hasActiveOverride?: boolean;
 }
 

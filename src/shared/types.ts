@@ -181,6 +181,7 @@ export interface ThesisMeta {
   updatedAt: string;
   thresholds: GateThresholds;
   isDemo?: boolean;
+  autoRevertEnabled?: boolean;
   activeOverride?: CommitteeOverride;
   lastReviewSequence?: number;
 }
@@ -428,6 +429,7 @@ export interface ThesisSummaryItem {
   staleNodeCount: number;
   updatedAt: string;
   isDemo?: boolean;
+  autoRevertEnabled?: boolean;
   hasActiveOverride?: boolean;
 }
 

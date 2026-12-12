@@ -245,6 +245,13 @@ export const hurdleApi = {
   ): Promise<{ ok: boolean; bundle: ThesisBundle }> {
     return invoke('commitImportedDeal', payload);
   },
+
+  setAutoRevertGuard(params: {
+    thesisId: string;
+    enabled: boolean;
+  }): Promise<{ ok: boolean; updatedCount: number; autoRevertEnabled: boolean }> {
+    return invoke('setAutoRevertGuard', params);
+  },
 };
 
 export function openJiraIssue(issueKey: string): void {

@@ -657,6 +657,26 @@ export function App() {
             }
           }}
           onToggleTheme={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
+          onToggleAutoRevert={async (enabled) => {
+            setBusyAction('toggleGuard');
+            try {
+              await hurdleApi.setAutoRevertGuard({ thesisId: 'all', enabled });
+              await refreshBootstrap();
+              setNotice({
+                kind: 'cleared',
+                text: enabled
+                  ? 'Auto-revert guard enabled. Blocked deal tickets moved to Done will be returned automatically.'
+                  : 'Auto-revert guard paused. Attach the hard workflow gate to block transitions.',
+              });
+            } catch (err) {
+              setNotice({
+                kind: 'blocked',
+                text: err instanceof Error ? err.message : 'Could not update auto-revert guard.',
+              });
+            } finally {
+              setBusyAction(null);
+            }
+          }}
         />
         {showNewDeal && (
           <NewDealModal
