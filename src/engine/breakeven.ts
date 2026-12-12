@@ -63,7 +63,8 @@ function evaluateCandidateMean(params: {
   const nodeCount = resolvedDrivers.length;
   const shift = candidateMean - baseMeans[driverIdx];
   const targetNode = resolvedDrivers[driverIdx].node;
-  const targetUpsidePct = meta.thresholds.targetUpsidePct;
+  const targetUpsidePct =
+    graph.model.type === 'ma_acquirer' ? 0 : meta.thresholds.targetUpsidePct;
 
   let hits = 0;
   for (let t = 0; t < trials; t++) {

@@ -1,15 +1,26 @@
 import type {
   AssumptionNode,
+  AssumptionUnit,
+  DiligenceImpactLevel,
+  DiligenceImpactRules,
   DriverSnapshot,
   JiraDiligenceState,
   ShockDelta,
 } from '../shared/types';
 
+export const DEFAULT_DILIGENCE_IMPACT_RULES: DiligenceImpactRules = {
+  low: 1.25,
+  medium: 1.5,
+  high: 2.0,
+  staleWideningEnabled: true,
+  staleWideningFactor: 1.15,
+};
+
 export const DILIGENCE_MULTIPLIERS: Record<JiraDiligenceState, number> = {
   verified: 1.0,
-  in_progress: 1.25,
-  overdue: 1.5,
-  flagged: 2.0,
+  in_progress: DEFAULT_DILIGENCE_IMPACT_RULES.low,
+  overdue: DEFAULT_DILIGENCE_IMPACT_RULES.medium,
+  flagged: DEFAULT_DILIGENCE_IMPACT_RULES.high,
 };
 
 export const MAX_VARIANCE_MULTIPLIER = 2.5;
@@ -47,11 +58,31 @@ export function isNodeStale(node: AssumptionNode, nowMs: number): boolean {
   return ageDays > node.ttlDays;
 }
 
+function defaultImpactLevelForState(
+  state: JiraDiligenceState,
+): DiligenceImpactLevel | null {
+  if (state === 'flagged') return 'high';
+  if (state === 'overdue') return 'medium';
+  if (state === 'in_progress') return 'low';
+  return null;
+}
+
+function formatStdDevForUnit(stdDev: number, unit: AssumptionUnit): string {
+  if (unit === 'percent') return `${(stdDev * 100).toFixed(1)}%`;
+  if (unit === 'bps') return `${Math.round(stdDev * 10000)} bps`;
+  if (unit === 'multiple') return `${stdDev.toFixed(2)}x`;
+  if (unit === 'currency') return `$${stdDev.toFixed(2)}`;
+  if (unit === 'fx_rate') return stdDev.toFixed(2);
+  return `${(stdDev * 100).toFixed(1)}%`;
+}
+
 export function resolveDriver(
   node: AssumptionNode,
   shocks: ShockDelta[] = [],
   nowMs: number = Date.now(),
+  diligenceRules?: DiligenceImpactRules,
 ): ResolvedDriver {
+  const rules: DiligenceImpactRules = diligenceRules ?? DEFAULT_DILIGENCE_IMPACT_RULES;
   let value = node.baseValue;
 
   for (const shock of shocks) {
@@ -71,14 +102,24 @@ export function resolveDriver(
   const criticalFlaggedIssueKeys: string[] = [];
   const nonCriticalFlaggedIssueKeys: string[] = [];
   const overdueIssueKeys: string[] = [];
+  const impactReasons: string[] = [];
 
   for (const binding of node.jiraBindings) {
+    const level =
+      binding.impactLevel ?? defaultImpactLevelForState(binding.diligenceState);
+    const ruleMult = level ? rules[level] : 1.0;
     const bindingMult =
-      binding.varianceMultiplier && binding.varianceMultiplier > 0
-        ? binding.varianceMultiplier
-        : DILIGENCE_MULTIPLIERS[binding.diligenceState];
+      binding.impactLevel !== undefined
+        ? ruleMult
+        : binding.varianceMultiplier && binding.varianceMultiplier > 0
+          ? binding.varianceMultiplier
+          : ruleMult;
 
-    varianceMultiplier *= Math.max(1.0, bindingMult);
+    if (bindingMult > 1.0) {
+      varianceMultiplier *= bindingMult;
+      const levelWord = level ?? 'custom';
+      impactReasons.push(`${binding.issueKey} (${levelWord} impact, ${bindingMult.toFixed(2)}x)`);
+    }
 
     if (binding.diligenceState === 'flagged') {
       flaggedIssueKeys.push(binding.issueKey);
@@ -101,8 +142,11 @@ export function resolveDriver(
   }
 
   const stale = isNodeStale(node, nowMs);
-  if (stale) {
-    varianceMultiplier *= STALENESS_VARIANCE_BUMP;
+  if (stale && rules.staleWideningEnabled && rules.staleWideningFactor > 1.0) {
+    varianceMultiplier *= rules.staleWideningFactor;
+    impactReasons.push(
+      `past review window (${rules.staleWideningFactor.toFixed(2)}x)`,
+    );
   }
 
   varianceMultiplier = Math.min(
@@ -113,15 +157,22 @@ export function resolveDriver(
   const shockedValue = clampNodeValue(node, value);
   const effectiveStdDev = Math.max(0, node.stdDev * varianceMultiplier);
 
+  const impactExplanation =
+    impactReasons.length > 0 && node.stdDev > 0
+      ? `${impactReasons.join(', ')}: widened range from +/-${formatStdDevForUnit(node.stdDev, node.unit)} to +/-${formatStdDevForUnit(effectiveStdDev, node.unit)}`
+      : undefined;
+
   const snapshot: DriverSnapshot = {
     key: node.key,
     label: node.label,
     baseValue: node.baseValue,
     shockedValue,
+    baseStdDev: node.stdDev,
     effectiveStdDev,
     varianceMultiplier: Number(varianceMultiplier.toFixed(4)),
     isStale: stale,
     flaggedIssueKeys,
+    impactExplanation,
   };
 
   return {
@@ -141,6 +192,7 @@ export function resolveDrivers(
   nodes: AssumptionNode[],
   shocks: ShockDelta[] = [],
   nowMs: number = Date.now(),
+  diligenceRules?: DiligenceImpactRules,
 ): ResolvedDriver[] {
-  return nodes.map((node) => resolveDriver(node, shocks, nowMs));
+  return nodes.map((node) => resolveDriver(node, shocks, nowMs, diligenceRules));
 }

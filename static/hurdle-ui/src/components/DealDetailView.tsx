@@ -22,9 +22,11 @@ import {
   diligenceLabel,
   formatAssumptionValue,
   formatBreakevenSentence,
+  formatMoneyM,
   formatPct,
   formatShortTimestamp,
   formatShortVerdict,
+  formatSignedMoneyM,
   formatSignedPct,
   formatValuationMetric,
   gateClass,
@@ -137,6 +139,10 @@ export const DealDetailView: React.FC<DealDetailViewProps> = ({
   );
 
   const nodeByKey = new Map(graph.nodes.map((n) => [n.key, n]));
+  const driverSnapByKey = new Map(activeResult.drivers.map((d) => [d.key, d]));
+  const acq = activeResult.acquirerMetrics;
+  const probEst = activeResult.probabilityEstimate;
+  const uncorr = activeResult.uncorrelatedSensitivity;
   const breakevens = activeResult.breakevens ?? [];
   // Keep any driver with a flagged Jira check visible in the default top 4
   const orderedBreakevens = [...breakevens].sort((a, b) => {
@@ -398,17 +404,22 @@ export const DealDetailView: React.FC<DealDetailViewProps> = ({
           <div className="h-metric-grid">
             <div className="h-metric-card">
               <div className="h-metric-value mono">
-                <AnimatedNumber
-                  value={activeResult.pHurdleMet}
-                  format={(v) => formatPct(v, 0)}
-                />
+                {probEst ? (
+                  <span>~{probEst.rounded5Pct}%</span>
+                ) : (
+                  <AnimatedNumber
+                    value={activeResult.pHurdleMet}
+                    format={(v) => formatPct(v, 0)}
+                  />
+                )}
               </div>
-              <div className="h-metric-label">Chance of clearing</div>
+              <div className="h-metric-label">
+                {acq ? 'Chance NPV is positive' : 'Chance of clearing'}
+              </div>
               <div className="h-metric-sub mono">
-                Below {formatPct(meta.thresholds.minHurdleProbability, 0)} blocked ·{' '}
-                {formatPct(meta.thresholds.minHurdleProbability, 0)} to{' '}
-                {formatPct(meta.thresholds.driftHurdleProbability, 0)} at risk ·{' '}
-                {formatPct(meta.thresholds.driftHurdleProbability, 0)}+ clears
+                {probEst
+                  ? `${probEst.bandLowPct}% to ${probEst.bandHighPct}% (model estimate)`
+                  : `Below ${formatPct(meta.thresholds.minHurdleProbability, 0)} blocked · ${formatPct(meta.thresholds.driftHurdleProbability, 0)}+ clears`}
               </div>
             </div>
 
@@ -425,24 +436,95 @@ export const DealDetailView: React.FC<DealDetailViewProps> = ({
                 </span>
               </div>
               <div className="h-metric-sub mono">
-                Limit -{meta.thresholds.maxCvar5LossPct.toFixed(0)}%
+                {acq
+                  ? `${formatSignedMoneyM(acq.cvar5NpvM, acq.currencySymbol)} · limit -${meta.thresholds.maxCvar5LossPct.toFixed(0)}%`
+                  : `Limit -${meta.thresholds.maxCvar5LossPct.toFixed(0)}%`}
               </div>
             </div>
 
             <div className="h-metric-card">
               <div className="h-metric-value mono">
-                <AnimatedNumber
-                  value={activeResult.p50Price}
-                  format={(v) => formatValuationMetric(v, graph.model.type)}
-                />
+                {acq ? (
+                  <span>{formatSignedMoneyM(acq.npvToAcquirerM, acq.currencySymbol)}</span>
+                ) : (
+                  <AnimatedNumber
+                    value={activeResult.p50Price}
+                    format={(v) => formatValuationMetric(v, graph.model.type, graph.model.currencySymbol)}
+                  />
+                )}
               </div>
-              <div className="h-metric-label">Median value</div>
+              <div className="h-metric-label">
+                {acq ? 'NPV to acquirer' : 'Median value'}
+              </div>
               <div className="h-metric-sub mono">
-                {formatSignedPct(activeResult.p50UpsidePct, 1)} vs{' '}
-                {formatValuationMetric(graph.model.currentPrice, graph.model.type)} offer
+                {acq ? (
+                  <>
+                    IRR{' '}
+                    {acq.baseDealIrr !== null
+                      ? `${(acq.baseDealIrr * 100).toFixed(1)}%`
+                      : '--'}{' '}
+                    vs {(acq.hurdleRate * 100).toFixed(1)}% hurdle
+                  </>
+                ) : (
+                  <>
+                    {formatSignedPct(activeResult.p50UpsidePct, 1)} vs{' '}
+                    {formatValuationMetric(graph.model.currentPrice, graph.model.type, graph.model.currencySymbol)} offer
+                  </>
+                )}
               </div>
             </div>
           </div>
+
+          {/* Acquirer Corporate Finance Summary (NPV, IRR, Year-3 ROIC, Synergy Coverage, Optional EPS) */}
+          {acq && (
+            <div className="h-card-subtle" style={{ marginBottom: 20, padding: '14px 20px' }}>
+              <div
+                style={{
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  gap: 20,
+                  justifyContent: 'space-between',
+                  alignItems: 'baseline',
+                  marginBottom: 8,
+                }}
+              >
+                <div className="h-caption">
+                  Total price paid:{' '}
+                  <strong className="mono" style={{ color: 'var(--text)' }}>
+                    {formatMoneyM(acq.totalPricePaidM, acq.currencySymbol)}
+                  </strong>{' '}
+                  (equity {formatMoneyM(acq.equityPurchasePriceM, acq.currencySymbol)}, net debt{' '}
+                  {formatMoneyM(acq.netDebtAssumedM, acq.currencySymbol)}
+                  {acq.transactionFeesM > 0
+                    ? `, fees ${formatMoneyM(acq.transactionFeesM, acq.currencySymbol)}`
+                    : ''}
+                  )
+                </div>
+                <div className="h-caption">
+                  Year-3 ROIC:{' '}
+                  <strong className="mono" style={{ color: 'var(--text)' }}>
+                    {(acq.year3Roic * 100).toFixed(1)}%
+                  </strong>{' '}
+                  vs WACC{' '}
+                  <span className="mono">{(acq.wacc * 100).toFixed(1)}%</span>
+                </div>
+                {acq.epsAccretionY1Pct !== null && (
+                  <div className="h-caption">
+                    EPS impact:{' '}
+                    <strong className="mono" style={{ color: 'var(--text)' }}>
+                      Y1 {formatSignedPct(acq.epsAccretionY1Pct, 1)}
+                      {acq.epsAccretionY2Pct !== null
+                        ? `, Y2 ${formatSignedPct(acq.epsAccretionY2Pct, 1)}`
+                        : ''}
+                    </strong>
+                  </div>
+                )}
+              </div>
+              <div className="h-caption" style={{ color: 'var(--text-subtle)' }}>
+                {acq.synergyCoverageSentence}
+              </div>
+            </div>
+          )}
 
           {/* Single Hero Chart */}
           <OutcomeCurveChart
@@ -471,6 +553,7 @@ export const DealDetailView: React.FC<DealDetailViewProps> = ({
                 <thead>
                   <tr>
                     <th>Condition</th>
+                    <th>Source</th>
                     <th>Threshold</th>
                     <th>Status</th>
                     <th>Jira check</th>
@@ -480,19 +563,45 @@ export const DealDetailView: React.FC<DealDetailViewProps> = ({
                 <tbody>
                   {visibleBreakevens.map((row) => {
                     const node = nodeByKey.get(row.nodeKey);
+                    const driverSnap = driverSnapByKey.get(row.nodeKey);
                     const sentence = formatBreakevenSentence(row);
                     const isMet = row.failureMode !== 'needs_recovery';
                     const thresholdText =
                       row.breakevenValue !== null
                         ? `${row.direction === 'above' ? '>' : '<'} ${formatAssumptionValue(row.breakevenValue, row.unit)}`
                         : '';
+                    const source = node?.source ?? {
+                      kind: 'assumption' as const,
+                      label: 'Assumption',
+                    };
 
                     return (
                       <tr key={row.nodeKey}>
-                        <td style={{ maxWidth: 460 }}>
+                        <td style={{ maxWidth: 420 }}>
                           <div style={{ fontWeight: 500, color: 'var(--text)' }}>
                             {renderSentenceWithMonoNumbers(sentence)}
                           </div>
+                          {driverSnap?.impactExplanation && (
+                            <div
+                              className="h-caption"
+                              style={{ color: 'var(--text-subtle)', marginTop: 3 }}
+                            >
+                              {driverSnap.impactExplanation}
+                            </div>
+                          )}
+                        </td>
+                        <td style={{ whiteSpace: 'nowrap' }}>
+                          <span
+                            className="h-pill neutral"
+                            title={source.citation ?? source.label}
+                            style={
+                              source.kind === 'assumption'
+                                ? { border: '1px dashed var(--border-strong)', background: 'transparent' }
+                                : undefined
+                            }
+                          >
+                            {source.label}
+                          </span>
                         </td>
                         <td className="mono" style={{ fontWeight: 500, whiteSpace: 'nowrap', color: 'var(--text)' }}>
                           {thresholdText}
@@ -585,6 +694,23 @@ export const DealDetailView: React.FC<DealDetailViewProps> = ({
                   <span className="mono">{activeResult.degreesOfFreedom}</span>, Mulberry32 seed{' '}
                   <span className="mono">{activeResult.seed}</span>, Cholesky factor{' '}
                   {activeResult.matrixRepaired ? 'with PSD repair' : 'exact PSD'}).
+                  {probEst && (
+                    <>
+                      {' '}
+                      Exact simulated pass rate:{' '}
+                      <span className="mono" style={{ fontWeight: 600 }}>
+                        {probEst.exactPct.toFixed(1)}%
+                      </span>{' '}
+                      (Monte Carlo SE +/-
+                      <span className="mono">{probEst.standardErrorPct.toFixed(2)}%</span>).
+                    </>
+                  )}
+                  {uncorr && (
+                    <>
+                      {' '}
+                      <strong>Correlations off check:</strong> {uncorr.summarySentence}
+                    </>
+                  )}
                   {fatTailGapPp !== null && (
                     <>
                       {' '}
@@ -598,7 +724,14 @@ export const DealDetailView: React.FC<DealDetailViewProps> = ({
                       </span>
                       .
                     </>
-                  )}{' '}
+                  )}
+                  <div className="h-caption" style={{ color: 'var(--text-subtle)', marginTop: 8 }}>
+                    Industry defaults grounded in Aswath Damodaran, NYU Stern (January 2026 datasets).
+                    Gate band: below {formatPct(meta.thresholds.minHurdleProbability, 0)} Blocked,{' '}
+                    {formatPct(meta.thresholds.minHurdleProbability, 0)} to{' '}
+                    {formatPct(meta.thresholds.driftHurdleProbability, 0)} At risk,{' '}
+                    {formatPct(meta.thresholds.driftHurdleProbability, 0)}+ Clears hurdle.
+                  </div>{' '}
                   Single-driver breakevens solve with Common Random Numbers bisection while holding
                   other inputs fixed.
                 </div>

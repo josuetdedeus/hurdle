@@ -4,7 +4,25 @@ export type AssumptionUnit = 'percent' | 'currency' | 'fx_rate' | 'multiple' | '
 
 export type JiraDiligenceState = 'verified' | 'in_progress' | 'overdue' | 'flagged';
 
-export type ValuationModelType = 'dcf_fx' | 'ev_ebitda_fx' | 'credit_coverage';
+export type DiligenceImpactLevel = 'low' | 'medium' | 'high';
+
+export type InputSourceKind = 'filing' | 'damodaran' | 'analyst' | 'assumption';
+
+export interface InputSource {
+  kind: InputSourceKind;
+  label: string;
+  citation?: string;
+}
+
+export interface DiligenceImpactRules {
+  low: number;
+  medium: number;
+  high: number;
+  staleWideningEnabled: boolean;
+  staleWideningFactor: number;
+}
+
+export type ValuationModelType = 'ma_acquirer' | 'dcf_fx' | 'ev_ebitda_fx' | 'credit_coverage';
 
 export type GateStatus = 'CLEARED' | 'DRIFT' | 'BLOCKED';
 
@@ -24,6 +42,7 @@ export interface JiraBinding {
   statusName: string;
   assigneeName?: string;
   diligenceState: JiraDiligenceState;
+  impactLevel?: DiligenceImpactLevel;
   isCritical: boolean;
   varianceMultiplier: number;
   downsideHaircutPct?: number;
@@ -43,6 +62,7 @@ export interface AssumptionNode {
   minValue?: number;
   maxValue?: number;
   tooltip: string;
+  source?: InputSource;
   lastVerifiedAt: string;
   ttlDays: number;
   jiraBindings: JiraBinding[];
@@ -66,6 +86,29 @@ export interface ValuationModelConfig {
   currencyPair: string;
   reportingCurrency: string;
   localCurrency: string;
+  /** Acquirer M&A corporate finance parameters (used by ma_acquirer and optional on legacy models) */
+  isPublicTarget?: boolean;
+  currencySymbol?: string;
+  industryName?: string;
+  equityPurchasePriceM?: number;
+  netDebtAssumedM?: number;
+  transactionFeesM?: number;
+  runRateCostSynergiesM?: number;
+  runRateRevenueSynergiesM?: number;
+  synergyPhaseIn?: number[];
+  costToAchieveM?: number;
+  taxRate?: number;
+  daPctOfRevenue?: number;
+  capexPctOfRevenue?: number;
+  nwcPctOfDeltaRevenue?: number;
+  hurdleRiskPremium?: number;
+  /** Optional listed acquirer EPS accretion/dilution inputs */
+  acquirerStandaloneEps?: number;
+  acquirerSharesM?: number;
+  newSharesIssuedM?: number;
+  financingDebtM?: number;
+  financingInterestRate?: number;
+  acquirerTaxRate?: number;
 }
 
 export interface GateThresholds {
@@ -74,6 +117,11 @@ export interface GateThresholds {
   driftHurdleProbability: number;
   maxCvar5LossPct: number;
   blockOnCriticalJira: boolean;
+  /** Optional acquirer M&A gate checks */
+  requirePositiveNpv?: boolean;
+  minRoicSpreadBps?: number;
+  minSynergyCoverageRatio?: number;
+  diligenceRules?: DiligenceImpactRules;
 }
 
 export interface GateRuleProof {
@@ -185,10 +233,57 @@ export interface DriverSnapshot {
   label: string;
   baseValue: number;
   shockedValue: number;
+  baseStdDev?: number;
   effectiveStdDev: number;
   varianceMultiplier: number;
   isStale: boolean;
   flaggedIssueKeys: string[];
+  impactExplanation?: string;
+}
+
+export interface ProbabilityEstimate {
+  exactPct: number;
+  rounded5Pct: number;
+  bandLowPct: number;
+  bandHighPct: number;
+  standardErrorPct: number;
+  displayText: string;
+}
+
+export interface AcquirerMetrics {
+  totalPricePaidM: number;
+  equityPurchasePriceM: number;
+  netDebtAssumedM: number;
+  transactionFeesM: number;
+  standaloneValueM: number;
+  pvSynergiesM: number;
+  npvToAcquirerM: number;
+  npvPctOfPrice: number;
+  pNpvPositive: number;
+  pIrrBeatsHurdle: number;
+  baseDealIrr: number | null;
+  p50DealIrr: number | null;
+  wacc: number;
+  hurdleRate: number;
+  year3Roic: number;
+  year3RoicSpreadVsWacc: number;
+  premiumPaidM: number;
+  synergiesNeededM: number;
+  synergyCoverageRatio: number | null;
+  synergyCoverageSentence: string;
+  cvar5NpvM: number;
+  epsAccretionY1Pct: number | null;
+  epsAccretionY2Pct: number | null;
+  isPublicTarget: boolean;
+  currencySymbol: string;
+}
+
+export interface UncorrelatedSensitivity {
+  pHurdleMet: number;
+  pNpvPositive: number;
+  cvar5UpsidePct: number;
+  rounded5Pct: number;
+  summarySentence: string;
 }
 
 export interface SimulationResult {
@@ -211,6 +306,9 @@ export interface SimulationResult {
   p50UpsidePct: number;
   p90UpsidePct: number;
   pHurdleMet: number;
+  probabilityEstimate?: ProbabilityEstimate;
+  acquirerMetrics?: AcquirerMetrics;
+  uncorrelatedSensitivity?: UncorrelatedSensitivity;
   cvar5UpsidePct: number;
   naiveNormalCvar5UpsidePct?: number;
   gateStatus: GateStatus;

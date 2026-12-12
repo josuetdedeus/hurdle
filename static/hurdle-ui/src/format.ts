@@ -43,15 +43,39 @@ export function formatSignedPct(pctValue: number, digits: number = 1): string {
   return `${sign}${pctValue.toFixed(digits)}%`;
 }
 
+export function formatMoneyM(amountM: number, sym: string = '$'): string {
+  if (!Number.isFinite(amountM)) return '--';
+  const sign = amountM < 0 ? '-' : '';
+  const abs = Math.abs(amountM);
+  if (abs >= 1000) {
+    return `${sign}${sym}${(abs / 1000).toFixed(1)}B`;
+  }
+  return `${sign}${sym}${abs.toFixed(0)}M`;
+}
+
+export function formatSignedMoneyM(amountM: number, sym: string = '$'): string {
+  if (!Number.isFinite(amountM)) return '--';
+  const sign = amountM > 0 ? '+' : amountM < 0 ? '-' : '';
+  const abs = Math.abs(amountM);
+  if (abs >= 1000) {
+    return `${sign}${sym}${(abs / 1000).toFixed(1)}B`;
+  }
+  return `${sign}${sym}${abs.toFixed(0)}M`;
+}
+
 export function formatValuationMetric(
   value: number,
   modelType: ValuationModelType,
+  currencySymbol: string = '$',
 ): string {
   if (!Number.isFinite(value)) return '--';
   if (modelType === 'credit_coverage') {
     return `${value.toFixed(2)}x`;
   }
-  return `$${value.toFixed(2)}`;
+  if (modelType === 'ma_acquirer') {
+    return formatSignedMoneyM(value, currencySymbol);
+  }
+  return `${currencySymbol}${value.toFixed(2)}`;
 }
 
 export function gateLabel(status: GateStatus): string {
@@ -122,18 +146,27 @@ export function formatShortVerdict(
   result: SimulationResult,
   graph: ThesisGraph,
 ): string {
-  const pct = formatPct(result.pHurdleMet, 0);
+  const est = result.probabilityEstimate;
+  const pct = est ? `~${est.rounded5Pct}%` : formatPct(result.pHurdleMet, 0);
   const minPct = formatPct(meta.thresholds.minHurdleProbability, 0);
   const targetPct = formatPct(meta.thresholds.driftHurdleProbability, 0);
   const floorPct = `-${Math.abs(meta.thresholds.maxCvar5LossPct).toFixed(0)}%`;
+  const acq = result.acquirerMetrics;
 
   if (result.gateStatus === 'CLEARED') {
-    return `Clears the +${meta.thresholds.targetUpsidePct}% hurdle in ${pct} of scenarios.`;
+    if (acq) {
+      const irrPart =
+        acq.baseDealIrr !== null
+          ? ` (${(acq.baseDealIrr * 100).toFixed(1)}% IRR vs ${(acq.hurdleRate * 100).toFixed(1)}% hurdle)`
+          : '';
+      return `Positive NPV in ${pct} of scenarios${irrPart} (model estimate).`;
+    }
+    return `Clears the +${meta.thresholds.targetUpsidePct}% hurdle in ${pct} of scenarios (model estimate).`;
   }
 
   if (result.gateStatus === 'BLOCKED') {
     if (result.pHurdleMet < meta.thresholds.minHurdleProbability) {
-      return `Blocked: ${pct} chance of clearing, the committee needs ${minPct}.`;
+      return `Blocked: ${pct} chance of ${acq ? 'positive NPV' : 'clearing'}, the committee needs ${minPct}.`;
     }
     if (result.cvar5UpsidePct < -Math.abs(meta.thresholds.maxCvar5LossPct)) {
       return `Blocked: downside case is ${formatSignedPct(result.cvar5UpsidePct, 1)}, worse than the ${floorPct} limit.`;
@@ -149,7 +182,7 @@ export function formatShortVerdict(
 
   // DRIFT (At risk)
   if (result.pHurdleMet < meta.thresholds.driftHurdleProbability) {
-    return `At risk: ${pct} chance of clearing, target is ${targetPct}.`;
+    return `At risk: ${pct} chance of ${acq ? 'positive NPV' : 'clearing'}, target is ${targetPct}.`;
   }
   if (result.cvar5UpsidePct < -Math.abs(meta.thresholds.maxCvar5LossPct) + 3) {
     return `At risk: downside case is ${formatSignedPct(result.cvar5UpsidePct, 1)}, near the ${floorPct} limit.`;

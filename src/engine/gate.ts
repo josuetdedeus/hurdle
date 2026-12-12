@@ -1,4 +1,5 @@
 import type {
+  AcquirerMetrics,
   GateRuleProof,
   GateStatus,
   GateThresholds,
@@ -10,6 +11,7 @@ export interface GateEvaluationInput {
   pHurdleMet: number;
   cvar5UpsidePct: number;
   drivers: ResolvedDriver[];
+  acquirerMetrics?: AcquirerMetrics;
 }
 
 export interface GateEvaluationResult {
@@ -32,7 +34,7 @@ function uniqueKeys(keys: string[]): string[] {
  *   4. Assumption freshness (TTL) and overdue diligence items
  */
 export function evaluateGate(input: GateEvaluationInput): GateEvaluationResult {
-  const { thresholds, pHurdleMet, cvar5UpsidePct, drivers } = input;
+  const { thresholds, pHurdleMet, cvar5UpsidePct, drivers, acquirerMetrics } = input;
 
   const criticalFlagged = uniqueKeys(
     drivers.flatMap((d) => d.criticalFlaggedIssueKeys),
@@ -45,52 +47,100 @@ export function evaluateGate(input: GateEvaluationInput): GateEvaluationResult {
 
   const proofs: GateRuleProof[] = [];
 
-  // Rule 1: Hurdle Probability
+  // Rule 1: Hurdle Probability (NPV > 0 / IRR > Hurdle for ma_acquirer)
   const pPct = pHurdleMet * 100;
   const minPct = thresholds.minHurdleProbability * 100;
   const driftPct = thresholds.driftHurdleProbability * 100;
   let probStatus: 'pass' | 'warn' | 'fail' = 'pass';
-  let probDetail = `Clears IC conviction threshold (>= ${driftPct.toFixed(0)}%) for >= +${thresholds.targetUpsidePct.toFixed(1)}% upside.`;
+  const metricPhrase = acquirerMetrics
+    ? `positive NPV (IRR > ${(acquirerMetrics.hurdleRate * 100).toFixed(1)}% hurdle)`
+    : `+${thresholds.targetUpsidePct.toFixed(1)}% margin`;
+  let probDetail = `Clears committee target (>= ${driftPct.toFixed(0)}%) for ${metricPhrase}.`;
 
   if (pHurdleMet < thresholds.minHurdleProbability) {
     probStatus = 'fail';
-    probDetail = `Breaches minimum IC hurdle probability (${pPct.toFixed(1)}% < ${minPct.toFixed(0)}%). Deal blocked.`;
+    probDetail = `Below committee minimum (${Math.round(pPct)}% < ${minPct.toFixed(0)}%) for ${metricPhrase}. Deal blocked.`;
   } else if (pHurdleMet < thresholds.driftHurdleProbability) {
     probStatus = 'warn';
-    probDetail = `Inside drift zone (${minPct.toFixed(0)}% to ${driftPct.toFixed(0)}%). Review required before shipping.`;
+    probDetail = `Inside At risk band (${minPct.toFixed(0)}% to ${driftPct.toFixed(0)}%). Review required before approval.`;
   }
 
   proofs.push({
     id: 'rule_hurdle_prob',
-    label: `P(Upside >= +${thresholds.targetUpsidePct.toFixed(0)}%)`,
+    label: acquirerMetrics
+      ? 'Chance NPV is positive'
+      : `P(Upside >= +${thresholds.targetUpsidePct.toFixed(0)}%)`,
     status: probStatus,
-    actualText: `${pPct.toFixed(1)}%`,
-    thresholdText: `>= ${driftPct.toFixed(0)}% (Block < ${minPct.toFixed(0)}%)`,
+    actualText: `${Math.round(pPct)}%`,
+    thresholdText: `>= ${driftPct.toFixed(0)}% (Blocked < ${minPct.toFixed(0)}%)`,
     detail: probDetail,
   });
 
-  // Rule 2: CVaR 5% Tail Loss Budget
+  // Rule 2: Downside Case (Worst-5% average / CVaR 5%)
   const cvarFloor = -Math.abs(thresholds.maxCvar5LossPct);
   const cvarWarnFloor = cvarFloor + 3.0;
   let cvarStatus: 'pass' | 'warn' | 'fail' = 'pass';
-  let cvarDetail = `Average loss in worst 5% of scenarios (${cvar5UpsidePct.toFixed(1)}%) is within risk limit (${cvarFloor.toFixed(1)}%).`;
+  let cvarDetail = `Average outcome across worst 5% of scenarios (${cvar5UpsidePct.toFixed(1)}%) stays within committee limit (${cvarFloor.toFixed(1)}%).`;
 
   if (cvar5UpsidePct < cvarFloor) {
     cvarStatus = 'fail';
-    cvarDetail = `Worst-5% tail loss (${cvar5UpsidePct.toFixed(1)}%) breaches IC loss budget (${cvarFloor.toFixed(1)}%).`;
+    cvarDetail = `Downside case (${cvar5UpsidePct.toFixed(1)}%) breaches committee loss limit (${cvarFloor.toFixed(1)}%).`;
   } else if (cvar5UpsidePct < cvarWarnFloor) {
     cvarStatus = 'warn';
-    cvarDetail = `Tail risk (${cvar5UpsidePct.toFixed(1)}%) is within 3 pts of loss limit (${cvarFloor.toFixed(1)}%).`;
+    cvarDetail = `Downside case (${cvar5UpsidePct.toFixed(1)}%) sits within 3 points of loss limit (${cvarFloor.toFixed(1)}%).`;
   }
 
   proofs.push({
     id: 'rule_cvar5',
-    label: 'Tail Risk Budget (CVaR 5%)',
+    label: 'Downside case (worst 5% average)',
     status: cvarStatus,
     actualText: `${cvar5UpsidePct >= 0 ? '+' : ''}${cvar5UpsidePct.toFixed(1)}%`,
     thresholdText: `>= ${cvarFloor.toFixed(1)}%`,
     detail: cvarDetail,
   });
+
+  // Optional Acquirer Rule: Year-3 ROIC vs WACC
+  if (acquirerMetrics && thresholds.minRoicSpreadBps !== undefined) {
+    const spreadBps = Math.round(acquirerMetrics.year3RoicSpreadVsWacc * 10000);
+    const minSpread = thresholds.minRoicSpreadBps;
+    let roicStatus: 'pass' | 'warn' | 'fail' = 'pass';
+    if (spreadBps < minSpread) {
+      roicStatus = spreadBps < minSpread - 100 ? 'fail' : 'warn';
+    }
+    proofs.push({
+      id: 'rule_roic',
+      label: 'Year-3 ROIC vs WACC',
+      status: roicStatus,
+      actualText: `${(acquirerMetrics.year3Roic * 100).toFixed(1)}% vs ${(acquirerMetrics.wacc * 100).toFixed(1)}%`,
+      thresholdText: `>= WACC ${minSpread >= 0 ? '+' : ''}${minSpread} bps`,
+      detail:
+        roicStatus === 'pass'
+          ? `Year-3 deal ROIC (${(acquirerMetrics.year3Roic * 100).toFixed(1)}%) exceeds cost of capital (${(acquirerMetrics.wacc * 100).toFixed(1)}%).`
+          : `Year-3 deal ROIC (${(acquirerMetrics.year3Roic * 100).toFixed(1)}%) trails target spread over WACC (${(acquirerMetrics.wacc * 100).toFixed(1)}%).`,
+    });
+  }
+
+  // Optional Acquirer Rule: Synergy Coverage of Premium Paid
+  if (
+    acquirerMetrics &&
+    thresholds.minSynergyCoverageRatio !== undefined &&
+    acquirerMetrics.premiumPaidM > 0
+  ) {
+    const cov = acquirerMetrics.synergyCoverageRatio ?? 0;
+    const minCov = thresholds.minSynergyCoverageRatio;
+    let synStatus: 'pass' | 'warn' | 'fail' = 'pass';
+    if (cov < minCov) {
+      synStatus = cov < minCov * 0.8 ? 'fail' : 'warn';
+    }
+    proofs.push({
+      id: 'rule_synergy_coverage',
+      label: 'Synergy coverage of premium',
+      status: synStatus,
+      actualText: `${Math.round(cov * 100)}%`,
+      thresholdText: `>= ${Math.round(minCov * 100)}% of premium paid`,
+      detail: acquirerMetrics.synergyCoverageSentence,
+    });
+  }
 
   // Rule 3: Critical Jira Diligence Blockers
   let jiraStatus: 'pass' | 'warn' | 'fail' = 'pass';
@@ -136,13 +186,13 @@ export function evaluateGate(input: GateEvaluationInput): GateEvaluationResult {
 
   proofs.push({
     id: 'rule_freshness',
-    label: 'Evidence Freshness & SLA',
+    label: 'Evidence freshness',
     status: hasFreshnessIssue ? 'warn' : 'pass',
     actualText: hasFreshnessIssue ? freshnessParts.join(', ') : 'All current',
     thresholdText: '0 stale, 0 overdue',
     detail: hasFreshnessIssue
-      ? `Stale or overdue items add a 1.15x-1.50x variance penalty: ${freshnessParts.join(' and ')}.`
-      : 'All assumptions verified within TTL and all Jira diligence checks on schedule.',
+      ? `Items past their review window or due date: ${freshnessParts.join(' and ')}.`
+      : 'All assumptions verified within their review window and all Jira diligence checks on schedule.',
     linkedIssueKeys: overdueIssues.length > 0 ? overdueIssues : undefined,
   });
 

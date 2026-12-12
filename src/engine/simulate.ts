@@ -1,4 +1,5 @@
 import type {
+  AcquirerMetrics,
   HistogramBin,
   SimulationParams,
   SimulationResult,
@@ -8,8 +9,14 @@ import type {
 } from '../shared/types';
 import { computeBreakevens } from './breakeven';
 import { clampNodeValue, resolveDrivers } from './drivers';
-import { buildPlainVerdictSentence, computeNaiveNormalCvar5 } from './explain';
+import {
+  buildPlainVerdictSentence,
+  buildSynergyCoverageSentence,
+  computeNaiveNormalCvar5,
+  computeUncorrelatedSensitivity,
+} from './explain';
 import { evaluateGate } from './gate';
+import { buildHonestProbabilityBand } from './irr';
 import {
   buildCorrelationMatrix,
   createNormalSampler,
@@ -110,7 +117,12 @@ export function runSimulation(
   const seed = params.seed >>> 0;
   const appliedShocks = params.shocks ? [...params.shocks] : [];
 
-  const resolvedDrivers = resolveDrivers(graph.nodes, appliedShocks, nowMs);
+  const resolvedDrivers = resolveDrivers(
+    graph.nodes,
+    appliedShocks,
+    nowMs,
+    meta.thresholds.diligenceRules,
+  );
   const nodeCount = resolvedDrivers.length;
   const nodeKeys = resolvedDrivers.map((d) => d.node.key);
 
@@ -127,7 +139,7 @@ export function runSimulation(
     stdDevs[i] = resolvedDrivers[i].effectiveStdDev;
   }
 
-  const baseEval = evaluateValuation(graph.model, layout, baseValues);
+  const baseEval = evaluateValuation(graph.model, layout, baseValues, true);
 
   // Flatten lower-triangular Cholesky matrix for cache-friendly inner loop
   const flatL = new Float64Array(nodeCount * nodeCount);
@@ -153,8 +165,10 @@ export function runSimulation(
   const z = new Float64Array(nodeCount);
   const drawnValues = new Float64Array(nodeCount);
 
-  const targetUpsidePct = meta.thresholds.targetUpsidePct;
+  const targetUpsidePct =
+    graph.model.type === 'ma_acquirer' ? 0 : meta.thresholds.targetUpsidePct;
   let hurdleHits = 0;
+  let npvPositiveHits = 0;
 
   for (let t = 0; t < trials; t++) {
     for (let i = 0; i < nodeCount; i++) {
@@ -184,6 +198,9 @@ export function runSimulation(
     upsideTrials[t] = pt.upsidePct;
     if (pt.upsidePct >= targetUpsidePct) {
       hurdleHits++;
+    }
+    if (pt.upsidePct > 0) {
+      npvPositiveHits++;
     }
   }
 
@@ -252,11 +269,99 @@ export function runSimulation(
 
   const histogram = buildHistogram(upsideTrials, var5Cutoff, targetUpsidePct);
 
+  let acquirerMetrics: AcquirerMetrics | undefined;
+  if (
+    graph.model.type === 'ma_acquirer' &&
+    baseEval.totalPricePaidM !== undefined &&
+    baseEval.standaloneValueM !== undefined &&
+    baseEval.pvSynergiesM !== undefined &&
+    baseEval.npvToAcquirerM !== undefined
+  ) {
+    const currencySymbol = graph.model.currencySymbol ?? '$';
+    const totalPricePaidM = round2(baseEval.totalPricePaidM);
+    const equityPurchasePriceM = round2(
+      graph.model.equityPurchasePriceM ??
+        graph.model.currentPrice * Math.max(1, graph.model.sharesOutstandingM),
+    );
+    const netDebtAssumedM = round2(
+      graph.model.netDebtAssumedM ?? graph.model.netDebtM ?? 0,
+    );
+    const transactionFeesM = round2(graph.model.transactionFeesM ?? 0);
+    const standaloneValueM = round2(baseEval.standaloneValueM);
+    const pvSynergiesM = round2(baseEval.pvSynergiesM);
+    const npvToAcquirerM = round2(baseEval.npvToAcquirerM);
+    const premiumPaidM = round2(Math.max(0, totalPricePaidM - standaloneValueM));
+    const synergyCoverageRatio =
+      premiumPaidM > 0 ? round4(pvSynergiesM / premiumPaidM) : null;
+    const wacc = round4(baseEval.wacc ?? 0.085);
+    const hurdleRate = round4(baseEval.hurdleRate ?? wacc);
+    const year3Roic = round4(baseEval.year3Roic ?? 0);
+    const pNpvPositive = round4(npvPositiveHits / trials);
+    const cvar5NpvM = round2((cvar5UpsidePct / 100) * totalPricePaidM);
+
+    // Approximate median trial IRR smoothly from p50 NPV shift vs base IRR
+    let p50DealIrr: number | null =
+      baseEval.dealIrr !== null && baseEval.dealIrr !== undefined
+        ? round4(baseEval.dealIrr)
+        : null;
+    if (p50DealIrr !== null && Math.abs(p50UpsidePct - baseEval.upsidePct) > 0.05) {
+      const approxShift = ((p50UpsidePct - baseEval.upsidePct) / 100) / Math.max(3, graph.model.forecastYears || 5);
+      p50DealIrr = round4(p50DealIrr + approxShift);
+    }
+
+    acquirerMetrics = {
+      totalPricePaidM,
+      equityPurchasePriceM,
+      netDebtAssumedM,
+      transactionFeesM,
+      standaloneValueM,
+      pvSynergiesM,
+      npvToAcquirerM,
+      npvPctOfPrice: round2(baseEval.upsidePct),
+      pNpvPositive,
+      pIrrBeatsHurdle: pNpvPositive,
+      baseDealIrr:
+        baseEval.dealIrr !== null && baseEval.dealIrr !== undefined
+          ? round4(baseEval.dealIrr)
+          : null,
+      p50DealIrr,
+      wacc,
+      hurdleRate,
+      year3Roic,
+      year3RoicSpreadVsWacc: round4(year3Roic - wacc),
+      premiumPaidM,
+      synergiesNeededM: premiumPaidM,
+      synergyCoverageRatio,
+      synergyCoverageSentence: buildSynergyCoverageSentence({
+        premiumPaidM,
+        pvSynergiesM,
+        synergyCoverageRatio,
+        currencySymbol,
+      }),
+      cvar5NpvM,
+      epsAccretionY1Pct:
+        baseEval.epsAccretionY1Pct !== null &&
+        baseEval.epsAccretionY1Pct !== undefined
+          ? round2(baseEval.epsAccretionY1Pct)
+          : null,
+      epsAccretionY2Pct:
+        baseEval.epsAccretionY2Pct !== null &&
+        baseEval.epsAccretionY2Pct !== undefined
+          ? round2(baseEval.epsAccretionY2Pct)
+          : null,
+      isPublicTarget: Boolean(graph.model.isPublicTarget),
+      currencySymbol,
+    };
+  }
+
+  const probabilityEstimate = buildHonestProbabilityBand(pHurdleMet, trials);
+
   const gate = evaluateGate({
     thresholds: meta.thresholds,
     pHurdleMet,
     cvar5UpsidePct,
     drivers: resolvedDrivers,
+    acquirerMetrics,
   });
 
   const naiveNormalCvar5UpsidePct = computeNaiveNormalCvar5(
@@ -264,6 +369,15 @@ export function runSimulation(
     resolvedDrivers,
     seed,
     Math.min(trials, 2000),
+  );
+
+  const uncorrelatedSensitivity = computeUncorrelatedSensitivity(
+    meta,
+    graph,
+    resolvedDrivers,
+    df,
+    seed,
+    Math.min(trials, 1500),
   );
 
   const breakevens = computeBreakevens({
@@ -284,6 +398,7 @@ export function runSimulation(
     gateProofs: gate.gateProofs,
     openBlockerCount: gate.openBlockerCount,
     staleNodeCount: gate.staleNodeCount,
+    acquirerMetrics,
   });
 
   const durationMs = round2(performance.now() - startTime);
@@ -308,6 +423,9 @@ export function runSimulation(
     p50UpsidePct,
     p90UpsidePct,
     pHurdleMet,
+    probabilityEstimate,
+    acquirerMetrics,
+    uncorrelatedSensitivity,
     cvar5UpsidePct,
     naiveNormalCvar5UpsidePct,
     gateStatus: gate.gateStatus,
