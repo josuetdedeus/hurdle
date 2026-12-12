@@ -5,6 +5,7 @@ static/hurdle-ui/node_modules/
 # Build outputs
 dist/
 build/
+coverage/
 static/hurdle-ui/dist/
 
 # Logs & OS
