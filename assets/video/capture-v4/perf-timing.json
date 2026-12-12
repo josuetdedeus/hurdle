@@ -1,0 +1,11 @@
+{
+  "measuredAt": "2026-12-12T09:27:01.113Z",
+  "url": "https://one-atlas-zqwo.atlassian.net/jira/software/projects/CD/apps/86ef8c82-251e-4857-95fa-67837e29e99b/b5acaadf-6bfa-4d3f-90d3-6536c0c79c45",
+  "hostDomContentLoadedMs": 1014,
+  "iframeContentVisibleMs": 4728,
+  "portfolioDataRenderedMs": 4733,
+  "iframeInternalTiming": {
+    "domInteractive": 59,
+    "loadEventEnd": 69
+  }
+}

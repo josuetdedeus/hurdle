@@ -31,5 +31,5 @@ Ready-to-paste copy and asset paths for Atlassian Marketplace submission. Free C
 
 - **Does the app store customer data outside Atlassian?** No. All state stays inside `@forge/kvs` within the customer's Atlassian tenant.
 - **Does the app make outbound external network requests?** No. Zero external fetch permissions are declared in `manifest.yml`.
-- **Personal data stored:** Only Atlassian `accountId` strings recorded as audit snapshot actors inside tenant-scoped Forge storage. No email addresses, names, or secrets are stored.
+- **Personal data stored:** None. Hurdle does not persist Atlassian `accountId` strings, email addresses, or user display names in Forge storage. Audit history uses non-personal role references (`Committee reviewer`, `Analyst`, `Jira automation`, `Rovo assistant`).
 - **Privacy policy:** `submission/PRIVACY_POLICY.md`

@@ -51,7 +51,7 @@ Everything below works on any Jira Cloud site with zero manual setup (Confluence
 - **Real public filing cases:** Every demo deal is built from SEC Form 10-K, DEF 14A, and merger announcement filings (Broadcom / VMware, Pfizer / Seagen, Microsoft / Activision Blizzard, and Novo Holdings / Catalent), clearly marked as illustrative cases with zero affiliation.
 - **Grounded industry defaults:** Industry WACC, EBITDA margins, tax rates, and volatility defaults come from Professor Aswath Damodaran's January 2026 NYU Stern datasets (94 US industries bundled locally). Every input shows a source badge (`From filing`, `Industry data, Damodaran Jan 2026`, `Analyst estimate`, or `Assumption`).
 - **Open methodology:** Every equation, correlation choice, diligence impact rule, and limitation is documented in plain English in [docs/METHODOLOGY.md](https://github.com/josuetdedeus/hurdle/blob/main/docs/METHODOLOGY.md), and users can inspect `"Result with correlations off"` inside the app to see how much correlation moves the odds.
-- **Verified by tests:** 41 automated tests pass across the engine, backend, Rovo/MCP layer, and React UI (`91.28%` engine coverage, `86.25%` backend coverage, `88.15%` Rovo coverage), including zero-volatility equivalence, analytical normal distribution verification, Monte Carlo convergence checks, `fast-check` property invariants, 20 Excel `IRR()` reference schedules accurate to `1e-5`, and 5 sample spreadsheet imports. Live Rovo (`qa/rovo-transcript.md`) and live 8/8 Forge MCP (`qa/mcp-transcript.md`) transcripts are checked into the repository.
+- **Verified by tests:** 42 automated tests pass across the engine, backend, Rovo/MCP layer, and React UI (`91.42%` engine coverage, `86.75%` backend coverage, `88.15%` Rovo coverage), including zero-volatility equivalence, analytical normal distribution verification, Monte Carlo convergence checks, `fast-check` property invariants, 20 Excel `IRR()` reference schedules accurate to `1e-5`, and 5 sample spreadsheet imports. Live Rovo (`qa/rovo-transcript.md`) and live 8/8 Forge MCP (`qa/mcp-transcript.md`) transcripts are checked into the repository.
 
 ## How It Uses Atlassian Forge and Rovo
 
@@ -65,6 +65,6 @@ For full module tables, storage partitioning, and technical specifications, see 
 
 ## What's Next
 
-- Expand post-approval tracking so committees can monitor promised synergies and integration milestones against live Jira delivery tickets over 3 years.
-- Add automated Confluence decision record pages written on every approval, block, and committee override.
-- Run structured discovery interviews with corporate development and finance teams (interview guide ready in `research/interviews.md`) to refine default committee thresholds and spreadsheet mappings.
+- Run structured discovery interviews with corporate development and M&A integration teams (interview guide ready in `research/interviews.md`) to tune default committee rules and spreadsheet column patterns.
+- Add board-ready PDF and CSV exports of post-close synergy variance across multi-year integration milestones.
+- Publish Hurdle on the Atlassian Marketplace with multi-currency portfolio rollups and custom role-based committee override approvals.
