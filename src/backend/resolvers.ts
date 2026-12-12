@@ -274,16 +274,6 @@ export function createHurdleResolver(
   );
 
   resolver.define(
-    'pushToConfluence',
-    async ({
-      payload,
-    }): Promise<{ ok: boolean; pageId: string; versionNumber: number }> => {
-      const input = (payload ?? {}) as { thesisId: string };
-      return orchestrator.pushToConfluenceMemo(input.thesisId);
-    },
-  );
-
-  resolver.define(
     'createThesisFromTemplate',
     async ({
       payload,

@@ -10,5 +10,5 @@
     "noEmit": true
   },
   "include": ["src"],
-  "exclude": ["src/preview"]
+  "exclude": ["src/preview", "src/__tests__"]
 }

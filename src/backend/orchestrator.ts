@@ -260,8 +260,8 @@ export class HurdleOrchestrator {
 
     // Order flagship MHM-ACQ first, then by updatedAt desc
     summaries.sort((a, b) => {
-      if (a.code === 'MHM-ACQ') return -1;
-      if (b.code === 'MHM-ACQ') return 1;
+      if (a.code === 'AVGO-VMW') return -1;
+      if (b.code === 'AVGO-VMW') return 1;
       return b.updatedAt.localeCompare(a.updatedAt);
     });
     return summaries;
@@ -1250,37 +1250,6 @@ export class HurdleOrchestrator {
       linkedIssueKeys: Array.from(linkedIssueKeys),
       bundle,
       warnings,
-    };
-  }
-
-  async pushToConfluenceMemo(
-    thesisId: string,
-  ): Promise<{ ok: boolean; pageId: string; versionNumber: number }> {
-    const bundle = await this.store.getBundle(thesisId);
-    if (!bundle) {
-      throw new Error(`Deal "${thesisId}" not found.`);
-    }
-    if (!bundle.meta.confluencePageId) {
-      throw new Error(
-        `Deal "${bundle.meta.code}" has no linked Confluence page.`,
-      );
-    }
-
-    const headHash =
-      bundle.auditTrail[bundle.auditTrail.length - 1]?.hash ?? null;
-    const xhtml = buildConfluenceMemoXhtml(bundle, headHash);
-    const updated = await updateConfluencePage(
-      {
-        pageId: bundle.meta.confluencePageId,
-        storageValue: xhtml,
-        versionMessage: `Hurdle Gate: ${gateLabelWords(bundle.latest.gateStatus)} (${(bundle.latest.pHurdleMet * 100).toFixed(0)}% chance of clearing)`,
-      },
-      this.client,
-    );
-    return {
-      ok: true,
-      pageId: updated.id,
-      versionNumber: updated.versionNumber,
     };
   }
 

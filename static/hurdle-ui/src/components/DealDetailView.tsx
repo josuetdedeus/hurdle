@@ -1181,7 +1181,12 @@ export const DealDetailView: React.FC<DealDetailViewProps> = ({
       {tab === 'history' && (
         <div className="h-card">
           <div className="h-card-header">
-            <div className="h-h3">Audit history</div>
+            <div>
+              <div className="h-h3">Audit history</div>
+              <div className="h-caption" style={{ color: 'var(--text-subtle)', marginTop: 2 }}>
+                Tamper-evident history (cannot be edited)
+              </div>
+            </div>
             <button
               className="h-btn h-btn-sm"
               onClick={onVerifyAudit}
@@ -1190,8 +1195,8 @@ export const DealDetailView: React.FC<DealDetailViewProps> = ({
               <CheckCircle width={16} height={16} strokeWidth={1.5} />
               {auditCheck
                 ? auditCheck.valid
-                  ? 'All snapshots verified'
-                  : 'Verification failed'
+                  ? 'History verified'
+                  : 'Tampering detected'
                 : 'Verify integrity'}
             </button>
           </div>
