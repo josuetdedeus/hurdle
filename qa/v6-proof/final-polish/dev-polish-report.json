@@ -1,0 +1,18 @@
+{
+  "verifiedAt": "2026-12-13T21:58:29.254Z",
+  "devVersion": "4.10.0",
+  "checks": {
+    "headerReworded": true,
+    "noOldHeaderCopy": true,
+    "walkthroughPointsToTdoc": true,
+    "walkthroughNotAdnoc": true,
+    "outerNoDoubleScroll": true,
+    "redundantJiraH1Removed": true
+  },
+  "scrollAudit": {
+    "outerScrollHeight": 730,
+    "outerInnerHeight": 730,
+    "outerScrollable": false,
+    "h1HurdlePresent": false
+  }
+}

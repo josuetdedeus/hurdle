@@ -1,0 +1,20 @@
+{
+  "verifiedAt": "2026-12-13T22:02:48.437Z",
+  "environment": "production",
+  "site": "one-atlas-zqwo.atlassian.net",
+  "checks": {
+    "headerReworded": true,
+    "noOldHeaderCopy": true,
+    "walkthroughPointsToTdoc": true,
+    "walkthroughNotAdnoc": true,
+    "outerNoDoubleScroll": true,
+    "redundantJiraH1Removed": true,
+    "spread2Clears1AtRisk9Blocked": true
+  },
+  "scrollAudit": {
+    "outerScrollHeight": 730,
+    "outerInnerHeight": 730,
+    "outerScrollable": false,
+    "h1HurdlePresent": false
+  }
+}

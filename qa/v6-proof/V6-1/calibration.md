@@ -33,13 +33,13 @@ In v5, Hurdle's 12-deal portfolio showed **1 Clears, 0 At risk, 11 Blocked**. Ru
      - **WACC `stdDev`** (`67–106 bps`): aligns with Damodaran `wacc.html` and FRED 10-year Treasury (`DGS10`) historical volatility (`~100 bps`).
      - **Synergy Realization `stdDev`** (`15%–26%`): aligns with Christofferson, McNish & Sias (*McKinsey Quarterly*, "Where Mergers Go Wrong"), showing ~60% of acquirers achieve most cost synergies while ~25% overestimate by >=25% and ~70% miss revenue synergies.
    - **Why `-25%` 5% Student-t CVaR broke calibration:** Damodaran's Jan 2026 median US industry firm-value volatility (`sigma_V`, `optvar.html`) is **`27.9%`** (even low-volatility Food Processing is **`22%`**). For any acquisition priced near fair value (`NPV = 0% to +10%`) with `sigma_V = 20%`, even a Gaussian 5% CVaR is `-2.063 * 20% = -41.3%` (and Student-t `df = 5` is `-51%`). A `-25%` hard-block limit mathematically blocks almost every fair-value acquisition unless the buyer captures a `+30%` day-1 bargain.
-   - **First-principles committee default rules (decided before re-running the 12 deals):**
+   - **Committee default rules (revised once after the v6 calibration review using published benchmarks, then frozen):**
      - **Chance of clearing (`P(NPV > 0)`):** `< 50%` **Blocked** (median outcome destroys value; fails basic positive-NPV rule, Brealey, Myers & Allen / Koller et al.); `50%` to `70%` **At risk** (positive expected value with material downside dispersion requiring committee review); `>= 70%` **Clears hurdle** (institutional 70%–80% capital-allocation confidence standard).
      - **Catastrophic downside limit (`CVaR 5%`):** `< -50%` of capital deployed **Blocked** (protects acquirer balance sheet against catastrophic write-downs exceeding half the purchase price, e.g. Teladoc `-72%` and HP/Autonomy `-79%`, per Damodaran corporate distress risk and Rockafellar & Uryasev 2000); `-40%` to `-50%` **At risk** (`10 pp` warning buffer); `> -40%` **Pass**.
      - **Uniform `hurdleRiskPremium = 0 bps`:** Per Damodaran's Monte Carlo valuation framework, risk is priced in WACC and simulated explicitly through input distributions rather than double-counted with arbitrary `+50 bps` ad-hoc spreads.
      - **Critical diligence gate:** `0` open `flagged` critical checks (`*Akorn v. Fresenius*`). Open `in_progress` diligence tickets widen uncertainty (`1.25x`) without locking the gate prematurely.
 
-## 3. After-Fix Results (Executed Strictly From the First-Principles Method — Zero Outcome Tuning)
+## 3. After-Fix Results (Revised Once in v6, Then Frozen; Hand-Picked Deals Show Governance Discipline)
 
 Source data: `qa/v6-proof/V6-1/after-calibration.json`.
 

@@ -133,8 +133,15 @@ html[data-color-mode='dark'] {
   box-sizing: border-box;
 }
 
+html {
+  margin: 0;
+  padding: 0;
+  overflow-x: hidden;
+}
+
 body {
   margin: 0;
+  padding: 0;
   background: var(--surface);
   color: var(--text);
   font-family: 'Geist Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
@@ -588,7 +595,18 @@ html[data-color-mode='dark'] .h-hero-band .h-pill {
   margin-top: 4px;
 }
 
-/* Tables (clean hairline alignment, 8px cell rhythm) */
+/* Tables (clean hairline alignment, 8px cell rhythm; single scroll container on desktop) */
+.h-table-wrap {
+  overflow: visible;
+}
+
+@media (max-width: 960px) {
+  .h-table-wrap {
+    overflow-x: auto;
+    overflow-y: visible;
+  }
+}
+
 .h-table {
   width: 100%;
   border-collapse: collapse;

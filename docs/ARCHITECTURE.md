@@ -1,6 +1,6 @@
 # Hurdle Architecture
 
-This document covers the technical design of Hurdle (`v6.0.0` / Forge production `v3.3.0`) inside Atlassian Forge. For the financial equations, valuation assumptions, validation appendix, and limitations, see [docs/METHODOLOGY.md](METHODOLOGY.md).
+This document covers the technical design of Hurdle (`v6.1` / Forge production `v3.4.0`) inside Atlassian Forge. For the financial equations, valuation assumptions, validation appendix, and limitations, see [docs/METHODOLOGY.md](METHODOLOGY.md).
 
 ## Runtime and Zero-Egress Boundary
 

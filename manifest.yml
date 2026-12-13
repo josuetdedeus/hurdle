@@ -5,6 +5,7 @@ modules:
       resolver:
         function: resolver
       title: Hurdle
+      layout: blank
       icon: resource:hurdle-icons;hurdle-app-icon.svg
 
   jira:issuePanel:

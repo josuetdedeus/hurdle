@@ -93,7 +93,10 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({
   });
   const projectKey = defaultProjectKey ?? deals[0]?.projectKey ?? projects[0]?.key ?? 'KAN';
   const autoRevertOn = deals.some((d) => d.autoRevertEnabled !== false);
-  const firstBlockedDeal = deals.find((d) => d.gateStatus === 'BLOCKED');
+  const firstBlockedDeal = deals
+    .filter((d) => d.gateStatus === 'BLOCKED')
+    .slice()
+    .sort((a, b) => a.pHurdleMet - b.pHurdleMet)[0];
 
   useEffect(() => {
     if (validatorHeartbeat) {
@@ -288,7 +291,7 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({
                   {deals.length} active {deals.length === 1 ? 'deal' : 'deals'} in{' '}
                   <span className="mono">{projectKey}</span>.{' '}
                   {blockedCount > 0
-                    ? `${blockedCount} blocked from approval until open checks clear.`
+                    ? `${blockedCount} blocked from approval by the numbers or open checks.`
                     : 'No deals are currently blocked.'}
                 </div>
               </div>
@@ -599,7 +602,7 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({
             Each row replays real public milestones chronologically. Twelve deals illustrate governance discipline and do not prove future predictive accuracy.
           </div>
 
-          <div className="h-card" style={{ overflowX: 'auto' }}>
+          <div className="h-card h-table-wrap">
             <table className="h-table">
               <thead>
                 <tr>
@@ -791,7 +794,7 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({
       )}
 
       {/* Portfolio Deals Table */}
-      <div className="h-card" style={{ overflowX: 'auto' }}>
+      <div className="h-card h-table-wrap">
         <table className="h-table">
           <thead>
             <tr>

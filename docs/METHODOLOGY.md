@@ -227,7 +227,7 @@ Instead of opaque fixed penalties, Hurdle applies committee-configurable impact 
 
 ## 6. Default Committee Rules (Editable)
 
-All gate thresholds are displayed in the app as **Default committee rules (editable)** and can be customized per deal or committee. Default values are set from published capital-budgeting and corporate risk-appetite practice (not tuned to demo outcomes):
+All gate thresholds are displayed in the app as **Default committee rules (editable)** and can be customized per deal or committee. Default values are grounded in published capital-budgeting and corporate risk-appetite practice; they were revised once after a calibration review in v6, then frozen (deals were hand-picked with known outcomes, so the backtest shows governance discipline and does not prove predictive power):
 
 | Rule | Default threshold | Plain-English rationale & source |
 |---|---|---|
@@ -247,7 +247,7 @@ Committees can record a written override tied to the exact snapshot hash. Any ch
 3. **Working capital and tax simplifications:** Operating models use constant effective tax rates and constant D&A/Capex ratios unless overridden by a spreadsheet import.
 4. **No credit-tranche waterfall:** Acquisition financing is modeled as blended debt cost for EPS accretion and unlevered cash flows for deal NPV/IRR; detailed LBO debt sweep schedules (revolver, term loan amortization, cash sweeps) belong in the analyst's Excel workbook and can be imported as summary inputs.
 5. **Model estimates are not forecasts:** Simulated probabilities reflect the committee's stated input ranges and correlations, never a guarantee of future deal performance. Final approval decisions always stay with human reviewers.
-6. **Small-sample backtest caveat:** The 12-deal point-in-time backtest (8 resolved outcomes, 4 early/mixed) illustrates committee discipline on real filings without hindsight tuning. Twelve deals cannot establish statistically significant out-of-sample predictive accuracy.
+6. **Small-sample backtest and calibration caveat:** Committee defaults were revised once after a calibration review in v6, then frozen. The 12 public deals (8 resolved outcomes, 4 early/mixed) were hand-picked with known outcomes, so the backtest shows governance discipline and does not prove predictive power.
 
 ---
 

@@ -158,6 +158,31 @@ describe('Problem 8: UI Component Rendering Suite (All Surfaces, States, Light &
     expect(html).toContain('Broadcom');
     expect(html).toContain('Novo');
     expect(html).toContain('Illustrative cases built from public filings');
+    expect(html).toContain('blocked from approval by the numbers or open checks.');
+    expect(html).not.toContain('until open checks clear');
+
+    // Walkthrough points to the clearest (lowest-chance) blocked deal rather than high-chance CVaR-only blocked deals
+    const adnocPlusTdoc: ThesisSummaryItem[] = [
+      { ...summaryItems[1], id: 'deal-adnoc-cov', code: 'ADNOC-COV', title: 'ADNOC / Covestro', pHurdleMet: 0.66, icIssueKey: 'CD-206' },
+      { ...summaryItems[1], id: 'deal-tdoc-lvgo', code: 'TDOC-LVGO', title: 'Teladoc / Livongo', pHurdleMet: 0.02, icIssueKey: 'CD-233' },
+    ];
+    const wtHtml = renderToStaticMarkup(
+      <PortfolioView
+        deals={adnocPlusTdoc}
+        projects={[{ id: '1', key: 'CD', name: 'Corp Dev' }]}
+        defaultProjectKey="CD"
+        validatorHeartbeat={null}
+        theme="light"
+        busyAction={null}
+        onSelectDeal={noop}
+        onOpenNewDeal={noop}
+        onResetDemo={noop}
+        onAskRovo={noop}
+        onToggleTheme={noop}
+      />,
+    );
+    expect(wtHtml).toContain('Open TDOC-LVGO');
+    expect(wtHtml).not.toContain('Open ADNOC-COV');
     expect(html).not.toMatch(/ringgit|malaysia|MYR|klang|penang/i);
   });
 

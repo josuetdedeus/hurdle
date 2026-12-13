@@ -95,14 +95,25 @@ describe('Phase 8 (v6): Calibration, Zero-Hindsight Timeline Replay, and Economi
     ).toBe('European Commission Phase 2 antitrust risk flagged');
   });
 
-  it('V6-5: Devpost Inspiration uses neutral student/research analyst voice without unconfirmed claims', () => {
+  it('V6-5 & FP: Devpost Inspiration is strictly neutral with no unconfirmed comment, and Methodology + Devpost state v6 calibration honestly', () => {
     const devpost = readFileSync(
       join(process.cwd(), 'submission/DEVPOST_SUBMISSION.md'),
       'utf8',
     );
-    const visibleDevpost = devpost.replace(/<!--[\s\S]*?-->/g, '');
-    expect(visibleDevpost).toContain('finance research analyst');
-    expect(visibleDevpost).not.toContain('whenever teams evaluated a deal');
-    expect(devpost).toContain('<!-- Optional stronger personal phrasing');
+    const methodology = readFileSync(
+      join(process.cwd(), 'docs/METHODOLOGY.md'),
+      'utf8',
+    );
+    expect(devpost).toContain('finance research analyst');
+    expect(devpost).not.toContain('whenever teams evaluated a deal');
+    expect(devpost).not.toContain('Optional stronger personal phrasing');
+    expect(devpost).not.toContain('<!--');
+
+    // Honest calibration disclosure in both Devpost and Methodology
+    expect(devpost).toMatch(/revised once after a calibration review in v6, then frozen/i);
+    expect(devpost).toMatch(/hand-picked with known outcomes/i);
+    expect(methodology).toMatch(/revised once after a calibration review in v6, then frozen/i);
+    expect(methodology).toMatch(/hand-picked with known outcomes/i);
+    expect(methodology).not.toMatch(/before running the 12 deals/i);
   });
 });
