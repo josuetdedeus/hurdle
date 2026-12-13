@@ -1008,5 +1008,40 @@ export function createHurdleResolver(
     return { ok: true, bundle };
   });
 
+  resolver.define('updateGateThresholds', async (req) => {
+    const capabilities = extractCapabilities(req.context as Record<string, unknown>);
+    const payload = (req.payload ?? {}) as {
+      thesisId?: string;
+      minHurdleProbability?: number;
+      driftHurdleProbability?: number;
+      maxCvar5LossPct?: number;
+      minRoicSpreadBps?: number | null;
+    };
+    if (!payload.thesisId) {
+      throw new Error('Missing deal ID.');
+    }
+    const projectKey = await resolveProjectKeyForThesis(
+      payload.thesisId,
+      capabilities.projectKey,
+    );
+    await assertUserJiraPermissions(
+      projectKey,
+      ['EDIT_ISSUES'],
+      'edit committee rules',
+      orchestrator.userClient,
+    );
+    const bundle = await orchestrator.updateGateThresholds(
+      payload.thesisId,
+      {
+        minHurdleProbability: payload.minHurdleProbability,
+        driftHurdleProbability: payload.driftHurdleProbability,
+        maxCvar5LossPct: payload.maxCvar5LossPct,
+        minRoicSpreadBps: payload.minRoicSpreadBps,
+      },
+      extractActor(req.context as Record<string, unknown>),
+    );
+    return { ok: true, bundle };
+  });
+
   return rawResolver;
 }

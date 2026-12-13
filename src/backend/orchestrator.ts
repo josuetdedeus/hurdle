@@ -2059,6 +2059,107 @@ export class HurdleOrchestrator {
     }
   }
 
+  async updateGateThresholds(
+    thesisId: string,
+    patch: {
+      minHurdleProbability?: number;
+      driftHurdleProbability?: number;
+      maxCvar5LossPct?: number;
+      minRoicSpreadBps?: number | null;
+    },
+    actor: string = 'committee',
+  ): Promise<ThesisBundle> {
+    const bundle = await this.getThesisBundle(thesisId);
+    if (!bundle) {
+      throw new Error(`Thesis "${thesisId}" not found.`);
+    }
+    const prev = bundle.meta.thresholds;
+    const minProb =
+      patch.minHurdleProbability !== undefined && Number.isFinite(patch.minHurdleProbability)
+        ? Math.max(0.1, Math.min(0.95, patch.minHurdleProbability))
+        : prev.minHurdleProbability;
+    const driftProb =
+      patch.driftHurdleProbability !== undefined && Number.isFinite(patch.driftHurdleProbability)
+        ? Math.max(minProb, Math.min(0.99, patch.driftHurdleProbability))
+        : Math.max(minProb, prev.driftHurdleProbability);
+    const maxCvar =
+      patch.maxCvar5LossPct !== undefined && Number.isFinite(patch.maxCvar5LossPct)
+        ? Math.max(5, Math.min(80, patch.maxCvar5LossPct))
+        : prev.maxCvar5LossPct;
+    const minRoic =
+      patch.minRoicSpreadBps === null
+        ? undefined
+        : patch.minRoicSpreadBps !== undefined && Number.isFinite(patch.minRoicSpreadBps)
+          ? Math.max(-500, Math.min(1000, patch.minRoicSpreadBps))
+          : prev.minRoicSpreadBps;
+
+    const nowIso = new Date(this.nowMs()).toISOString();
+    const updatedMeta: ThesisMeta = {
+      ...bundle.meta,
+      thresholds: {
+        ...prev,
+        minHurdleProbability: minProb,
+        driftHurdleProbability: driftProb,
+        maxCvar5LossPct: maxCvar,
+        minRoicSpreadBps: minRoic,
+      },
+      activeOverride: undefined,
+      updatedAt: nowIso,
+    };
+
+    const note = `Updated committee rules: Clears >= ${(driftProb * 100).toFixed(0)}%, Blocked < ${(minProb * 100).toFixed(0)}%, CVaR limit -${maxCvar.toFixed(0)}%${minRoic !== undefined ? `, Y3 ROIC spread >= ${minRoic} bps` : ''}`;
+    const nextResult = runSimulation(
+      updatedMeta,
+      bundle.graph,
+      {
+        trials: bundle.latest.trials,
+        degreesOfFreedom: bundle.latest.degreesOfFreedom,
+        seed: bundle.latest.seed,
+        shocks: bundle.latest.appliedShocks,
+        triggerSource: 'manual',
+        actor,
+        note,
+      },
+      this.nowMs(),
+    );
+
+    const previousSnapshot = bundle.auditTrail[bundle.auditTrail.length - 1];
+    const snap = createAuditSnapshot({
+      thesisId,
+      result: nextResult,
+      graph: bundle.graph,
+      previousSnapshot,
+      triggerSource: 'manual',
+      actor,
+      summary: note,
+      timestamp: nowIso,
+    });
+
+    const savedBundle = await this.store.saveBundle(
+      updatedMeta,
+      bundle.graph,
+      nextResult,
+      snap,
+    );
+
+    if (updatedMeta.icIssueKey) {
+      await setJiraIssueGateProperty(
+        updatedMeta.icIssueKey,
+        {
+          gate: gateLabelWords(nextResult.gateStatus),
+          rawStatus: nextResult.gateStatus,
+          chanceOfClearing: Math.round(nextResult.pHurdleMet * 100),
+          cvar5: nextResult.cvar5UpsidePct,
+          openBlockers: nextResult.openBlockerCount,
+          updatedAt: nextResult.computedAt,
+        },
+        this.client,
+      ).catch(() => {});
+    }
+
+    return savedBundle;
+  }
+
   private async tryPostConfluenceFooterNote(params: {
     meta: ThesisMeta;
     result: SimulationResult;

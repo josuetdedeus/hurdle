@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -15,7 +15,7 @@ import {
   SunLight,
   Undo,
 } from 'iconoir-react';
-import { openConfluencePage, openJiraIssue } from '../api';
+import { openConfluencePage, openExternalUrl, openJiraIssue } from '../api';
 import signalBg from '../brand/signal-bg.jpg';
 import {
   DOWNSIDE_CASE_TOOLTIP,
@@ -55,6 +55,7 @@ interface DealDetailViewProps {
   bundle: ThesisBundle;
   activeResult: SimulationResult;
   isPreviewing: boolean;
+  isCalculatingPreview?: boolean;
   presets: MacroShockPreset[];
   shocks: Record<string, ShockDelta>;
   reviewDiff: SnapshotDiffResult | null;
@@ -90,6 +91,12 @@ interface DealDetailViewProps {
     createJiraTicket?: boolean;
   }) => void;
   onSyncMilestones?: () => void;
+  onUpdateThresholds?: (patch: {
+    minHurdleProbability?: number;
+    driftHurdleProbability?: number;
+    maxCvar5LossPct?: number;
+    minRoicSpreadBps?: number | null;
+  }) => void;
 }
 
 type DealTab = 'overview' | 'scenarios' | 'post_close' | 'changes' | 'history';
@@ -114,6 +121,7 @@ export const DealDetailView: React.FC<DealDetailViewProps> = ({
   bundle,
   activeResult,
   isPreviewing,
+  isCalculatingPreview = false,
   presets,
   shocks,
   reviewDiff,
@@ -138,6 +146,7 @@ export const DealDetailView: React.FC<DealDetailViewProps> = ({
   onVerifyAudit,
   onSaveMilestone,
   onSyncMilestones,
+  onUpdateThresholds,
 }) => {
   const [tab, setTab] = useState<DealTab>('overview');
   const [msTitle, setMsTitle] = useState('');
@@ -149,8 +158,76 @@ export const DealDetailView: React.FC<DealDetailViewProps> = ({
   const [msCreateJira, setMsCreateJira] = useState(true);
   const [showMath, setShowMath] = useState(false);
   const [showAllDrivers, setShowAllDrivers] = useState(false);
+  const [editingRules, setEditingRules] = useState(false);
+  const [ruleMinProb, setRuleMinProb] = useState(() =>
+    String(Math.round(bundle.meta.thresholds.minHurdleProbability * 100)),
+  );
+  const [ruleClearProb, setRuleClearProb] = useState(() =>
+    String(Math.round(bundle.meta.thresholds.driftHurdleProbability * 100)),
+  );
+  const [ruleMaxCvar, setRuleMaxCvar] = useState(() =>
+    String(Math.round(bundle.meta.thresholds.maxCvar5LossPct)),
+  );
+  const [ruleMinRoic, setRuleMinRoic] = useState(() =>
+    bundle.meta.thresholds.minRoicSpreadBps !== undefined
+      ? String(bundle.meta.thresholds.minRoicSpreadBps)
+      : '',
+  );
+  const [gateFlipKey, setGateFlipKey] = useState(0);
+  const [flashedBreakevenKeys, setFlashedBreakevenKeys] = useState<string[]>([]);
+  const prevDealIdRef = useRef<string>(bundle.meta.id);
+  const prevGateRef = useRef<string>(activeResult.gateStatus);
+  const prevMetMapRef = useRef<Record<string, boolean>>({});
   const [scenarioNote, setScenarioNote] = useState('');
   const [postComment, setPostComment] = useState(true);
+
+  useEffect(() => {
+    setRuleMinProb(String(Math.round(bundle.meta.thresholds.minHurdleProbability * 100)));
+    setRuleClearProb(String(Math.round(bundle.meta.thresholds.driftHurdleProbability * 100)));
+    setRuleMaxCvar(String(Math.round(bundle.meta.thresholds.maxCvar5LossPct)));
+    setRuleMinRoic(
+      bundle.meta.thresholds.minRoicSpreadBps !== undefined
+        ? String(bundle.meta.thresholds.minRoicSpreadBps)
+        : '',
+    );
+  }, [bundle.meta.id, bundle.meta.thresholds]);
+
+  useEffect(() => {
+    if (prevDealIdRef.current !== bundle.meta.id) {
+      prevDealIdRef.current = bundle.meta.id;
+      prevGateRef.current = activeResult.gateStatus;
+      const map: Record<string, boolean> = {};
+      for (const row of activeResult.breakevens ?? []) {
+        map[row.nodeKey] = row.failureMode !== 'needs_recovery';
+      }
+      prevMetMapRef.current = map;
+      setFlashedBreakevenKeys([]);
+      return;
+    }
+    if (prevGateRef.current !== activeResult.gateStatus) {
+      prevGateRef.current = activeResult.gateStatus;
+      setGateFlipKey((k) => k + 1);
+    }
+    const changed: string[] = [];
+    const nextMap: Record<string, boolean> = {};
+    for (const row of activeResult.breakevens ?? []) {
+      const isMet = row.failureMode !== 'needs_recovery';
+      nextMap[row.nodeKey] = isMet;
+      if (
+        row.nodeKey in prevMetMapRef.current &&
+        prevMetMapRef.current[row.nodeKey] !== isMet
+      ) {
+        changed.push(row.nodeKey);
+      }
+    }
+    prevMetMapRef.current = nextMap;
+    if (changed.length > 0) {
+      setFlashedBreakevenKeys(changed);
+      const t = window.setTimeout(() => setFlashedBreakevenKeys([]), 750);
+      return () => window.clearTimeout(t);
+    }
+    return undefined;
+  }, [bundle.meta.id, activeResult.gateStatus, activeResult.breakevens]);
 
   const { meta, graph, latest, auditTrail } = bundle;
   const headAudit = auditTrail[auditTrail.length - 1];
@@ -335,7 +412,10 @@ export const DealDetailView: React.FC<DealDetailViewProps> = ({
                   <h1 className="h-h1" style={{ margin: 0, color: 'var(--signal-mist)' }}>
                     {cleanTitle}
                   </h1>
-                  <span className={`h-pill ${gClass}`}>
+                  <span
+                    key={`gate-pill-${gateFlipKey}`}
+                    className={`h-pill ${gClass} ${gateFlipKey > 0 ? 'h-gate-flip' : ''}`}
+                  >
                     <span className="h-pill-dot" />
                     {gateLabel(activeResult.gateStatus)}
                   </span>
@@ -345,7 +425,13 @@ export const DealDetailView: React.FC<DealDetailViewProps> = ({
                       Override active
                     </span>
                   )}
-                  {isPreviewing && (
+                  {isCalculatingPreview && (
+                    <span className="h-pill neutral" role="status" aria-live="polite">
+                      <span className="h-spinner-dot" aria-hidden="true" />
+                      Running 5,000 scenarios...
+                    </span>
+                  )}
+                  {!isCalculatingPreview && isPreviewing && (
                     <span className="h-pill neutral">
                       <span className="h-pill-dot" />
                       Shock preview
@@ -353,7 +439,11 @@ export const DealDetailView: React.FC<DealDetailViewProps> = ({
                   )}
                 </div>
 
-                <div className="h-body" style={{ color: 'rgba(243, 245, 238, 0.92)' }}>
+                <div
+                  key={`gate-reason-${gateFlipKey}`}
+                  className={`h-body ${gateFlipKey > 0 ? 'h-reason-reveal' : ''}`}
+                  style={{ color: 'rgba(243, 245, 238, 0.92)' }}
+                >
                   {formatShortVerdict(meta, activeResult, graph)}
                 </div>
               </div>
@@ -652,8 +742,10 @@ export const DealDetailView: React.FC<DealDetailViewProps> = ({
                       label: 'Assumption',
                     };
 
+                    const rowFlashed = flashedBreakevenKeys.includes(row.nodeKey);
+
                     return (
-                      <tr key={row.nodeKey}>
+                      <tr key={row.nodeKey} className={rowFlashed ? 'h-breakeven-alert' : undefined}>
                         <td style={{ maxWidth: 420 }}>
                           <div style={{ fontWeight: 500, color: 'var(--text)' }}>
                             {renderSentenceWithMonoNumbers(sentence)}
@@ -731,6 +823,217 @@ export const DealDetailView: React.FC<DealDetailViewProps> = ({
                   })}
                 </tbody>
               </table>
+            </div>
+          </div>
+
+          {/* Point-in-time Historical Outcome: "What happened next" */}
+          {meta.whatHappenedNext && (
+            <div className="h-card" style={{ marginBottom: 24 }}>
+              <div className="h-card-header" style={{ padding: '14px 24px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                  <div className="h-h3">What happened next</div>
+                  <span className="h-pill neutral">
+                    <span className="h-pill-dot" />
+                    {meta.whatHappenedNext.outcomeLabel} ({meta.whatHappenedNext.dateLabel})
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  className="h-btn h-btn-sm h-btn-subtle"
+                  onClick={() => openExternalUrl(meta.whatHappenedNext!.sourceUrl)}
+                >
+                  {meta.whatHappenedNext.sourceLabel}
+                  <ArrowUpRight width={14} height={14} strokeWidth={1.5} />
+                </button>
+              </div>
+              <div className="h-card-body" style={{ padding: '14px 24px 18px' }}>
+                <div className="h-body" style={{ color: 'var(--text)', marginBottom: 8 }}>
+                  {meta.whatHappenedNext.summary}
+                </div>
+                <div className="h-caption" style={{ color: 'var(--text-subtle)' }}>
+                  <strong>Announcement-date backtest:</strong> {meta.whatHappenedNext.backtestNote}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Default Committee Rules (Editable) */}
+          <div className="h-card" style={{ marginBottom: 24 }}>
+            <div className="h-card-header" style={{ padding: '14px 24px' }}>
+              <div>
+                <div className="h-h3">Default committee rules (editable)</div>
+                <div className="h-caption" style={{ color: 'var(--text-subtle)', marginTop: 2 }}>
+                  Every rule can be changed per deal or committee; changes re-run the gate and record a new snapshot.
+                </div>
+              </div>
+              {onUpdateThresholds && (
+                <button
+                  type="button"
+                  className="h-btn h-btn-sm"
+                  disabled={busyAction !== null}
+                  onClick={() => setEditingRules((v) => !v)}
+                >
+                  <EditPencil width={14} height={14} strokeWidth={1.5} />
+                  {editingRules ? 'Cancel' : 'Edit rules'}
+                </button>
+              )}
+            </div>
+            <div className="h-card-body" style={{ padding: '12px 24px 18px' }}>
+              {editingRules && onUpdateThresholds ? (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))',
+                      gap: 12,
+                    }}
+                  >
+                    <div>
+                      <label htmlFor="rule-min-prob" className="h-label">
+                        Blocked below (%)
+                      </label>
+                      <input
+                        id="rule-min-prob"
+                        type="number"
+                        className="h-input mono"
+                        min={10}
+                        max={95}
+                        value={ruleMinProb}
+                        onChange={(e) => setRuleMinProb(e.target.value)}
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="rule-clear-prob" className="h-label">
+                        Clears at or above (%)
+                      </label>
+                      <input
+                        id="rule-clear-prob"
+                        type="number"
+                        className="h-input mono"
+                        min={15}
+                        max={99}
+                        value={ruleClearProb}
+                        onChange={(e) => setRuleClearProb(e.target.value)}
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="rule-max-cvar" className="h-label">
+                        Downside limit (% loss)
+                      </label>
+                      <input
+                        id="rule-max-cvar"
+                        type="number"
+                        className="h-input mono"
+                        min={5}
+                        max={80}
+                        value={ruleMaxCvar}
+                        onChange={(e) => setRuleMaxCvar(e.target.value)}
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="rule-min-roic" className="h-label">
+                        Min Y3 ROIC spread (bps, optional)
+                      </label>
+                      <input
+                        id="rule-min-roic"
+                        type="number"
+                        className="h-input mono"
+                        placeholder="Off"
+                        value={ruleMinRoic}
+                        onChange={(e) => setRuleMinRoic(e.target.value)}
+                      />
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+                    <button
+                      type="button"
+                      className="h-btn h-btn-sm"
+                      onClick={() => setEditingRules(false)}
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      className="h-btn h-btn-sm h-btn-primary"
+                      disabled={busyAction !== null}
+                      onClick={() => {
+                        const minP = Number(ruleMinProb) / 100;
+                        const clearP = Number(ruleClearProb) / 100;
+                        const maxC = Number(ruleMaxCvar);
+                        const minR = ruleMinRoic.trim() === '' ? null : Number(ruleMinRoic);
+                        onUpdateThresholds({
+                          minHurdleProbability: Number.isFinite(minP) ? minP : undefined,
+                          driftHurdleProbability: Number.isFinite(clearP) ? clearP : undefined,
+                          maxCvar5LossPct: Number.isFinite(maxC) ? maxC : undefined,
+                          minRoicSpreadBps:
+                            minR === null ? null : Number.isFinite(minR) ? minR : undefined,
+                        });
+                        setEditingRules(false);
+                      }}
+                    >
+                      Save rules &amp; re-evaluate
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+                    gap: 14,
+                  }}
+                >
+                  <div>
+                    <div className="h-caption" style={{ fontWeight: 600, color: 'var(--text)' }}>
+                      Chance of clearing:{' '}
+                      <span className="mono">
+                        &ge; {formatPct(meta.thresholds.driftHurdleProbability, 0)}
+                      </span>{' '}
+                      Clears ·{' '}
+                      <span className="mono">
+                        &lt; {formatPct(meta.thresholds.minHurdleProbability, 0)}
+                      </span>{' '}
+                      Blocked
+                    </div>
+                    <div className="h-caption" style={{ color: 'var(--text-subtle)', marginTop: 2 }}>
+                      Requires a clear margin above coin-flip odds so deals earn their hurdle rate under realistic uncertainty (Koller et al., <em>Valuation</em>, Ch. 27).
+                    </div>
+                  </div>
+                  <div>
+                    <div className="h-caption" style={{ fontWeight: 600, color: 'var(--text)' }}>
+                      Downside case limit (CVaR 5%):{' '}
+                      <span className="mono">
+                        -{meta.thresholds.maxCvar5LossPct.toFixed(0)}%
+                      </span>{' '}
+                      of price paid
+                    </div>
+                    <div className="h-caption" style={{ color: 'var(--text-subtle)', marginTop: 2 }}>
+                      Caps average loss across the worst 5% of scenarios to protect acquirer balance-sheet capacity (Rockafellar &amp; Uryasev, 2000).
+                    </div>
+                  </div>
+                  <div>
+                    <div className="h-caption" style={{ fontWeight: 600, color: 'var(--text)' }}>
+                      Critical diligence checks: <span className="mono">0</span> open flagged
+                    </div>
+                    <div className="h-caption" style={{ color: 'var(--text-subtle)', marginTop: 2 }}>
+                      Prevents committee sign-off while a material regulatory, legal, or accounting check remains unresolved (<em>Akorn v. Fresenius</em>, Del. Ch. 2018).
+                    </div>
+                  </div>
+                  <div>
+                    <div className="h-caption" style={{ fontWeight: 600, color: 'var(--text)' }}>
+                      Year-3 ROIC vs WACC:{' '}
+                      <span className="mono">
+                        {meta.thresholds.minRoicSpreadBps !== undefined
+                          ? `>= ${meta.thresholds.minRoicSpreadBps} bps`
+                          : 'Advisory (optional)'}
+                      </span>
+                    </div>
+                    <div className="h-caption" style={{ color: 'var(--text-subtle)', marginTop: 2 }}>
+                      Checks whether operating returns beat cost of capital once integration stabilizes (Koller et al., <em>Valuation</em>).
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 
@@ -937,15 +1240,27 @@ export const DealDetailView: React.FC<DealDetailViewProps> = ({
                 <span className="h-body" style={{ fontWeight: 600, color: 'var(--signal-mist)' }}>
                   Stress scenarios
                 </span>
-                {activeShockList.length > 0 && (
-                  <button
-                    className="h-btn h-btn-sm h-btn-hero-ghost"
-                    onClick={onResetSliders}
-                    style={{ height: 28, padding: '0 8px' }}
+                {isCalculatingPreview ? (
+                  <span
+                    className="h-pill neutral"
+                    role="status"
+                    aria-live="polite"
+                    style={{ background: 'rgba(243, 245, 238, 0.94)', color: '#0F2410' }}
                   >
-                    <Undo width={16} height={16} strokeWidth={1.5} />
-                    Reset
-                  </button>
+                    <span className="h-spinner-dot" aria-hidden="true" />
+                    Running 5,000...
+                  </span>
+                ) : (
+                  activeShockList.length > 0 && (
+                    <button
+                      className="h-btn h-btn-sm h-btn-hero-ghost"
+                      onClick={onResetSliders}
+                      style={{ height: 28, padding: '0 8px' }}
+                    >
+                      <Undo width={16} height={16} strokeWidth={1.5} />
+                      Reset
+                    </button>
+                  )
                 )}
               </GlassSurface>
             </div>

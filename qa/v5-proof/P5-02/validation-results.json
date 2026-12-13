@@ -1,0 +1,76 @@
+{
+  "irrRows": [
+    {
+      "name": "Standard 5-yr acquisition",
+      "solvedPct": 16.017061,
+      "residualNpv": 8.53e-14
+    },
+    {
+      "name": "Breakeven (0% IRR)",
+      "solvedPct": 0,
+      "residualNpv": 0
+    },
+    {
+      "name": "Negative return (-10% IRR)",
+      "solvedPct": -6.689572,
+      "residualNpv": 4.89e-8
+    },
+    {
+      "name": "Back-loaded terminal value",
+      "solvedPct": 15.42003,
+      "residualNpv": -1.46e-11
+    },
+    {
+      "name": "High-growth synergy ramp",
+      "solvedPct": 24.744253,
+      "residualNpv": 9.09e-13
+    },
+    {
+      "name": "Severe impairment (-25% IRR)",
+      "solvedPct": -24.186924,
+      "residualNpv": 0.000181
+    }
+  ],
+  "mcRows": [
+    {
+      "trials": 500,
+      "meanProbPct": 92.89,
+      "empSeProbPct": 1.217,
+      "theoSeProbPct": 1.149,
+      "meanCvarPct": -14.8,
+      "empSeCvarPct": 2.765
+    },
+    {
+      "trials": 2000,
+      "meanProbPct": 92.77,
+      "empSeProbPct": 0.741,
+      "theoSeProbPct": 0.579,
+      "meanCvarPct": -15.12,
+      "empSeCvarPct": 1.649
+    },
+    {
+      "trials": 5000,
+      "meanProbPct": 92.74,
+      "empSeProbPct": 0.323,
+      "theoSeProbPct": 0.367,
+      "meanCvarPct": -15.51,
+      "empSeCvarPct": 0.75
+    },
+    {
+      "trials": 10000,
+      "meanProbPct": 92.69,
+      "empSeProbPct": 0.22,
+      "theoSeProbPct": 0.26,
+      "meanCvarPct": -15.74,
+      "empSeCvarPct": 0.741
+    }
+  ],
+  "analyticCheck": {
+    "exactMeanPrice": 97.1429,
+    "simMedianPrice": 96.2,
+    "meanDiffPct": 0.971,
+    "exactP10ToP90": 24.899,
+    "simP10ToP90": 25.02,
+    "widthDiffPct": 0.487
+  }
+}

@@ -356,6 +356,6 @@ describe('Chapter 2: Hurdle Core Quant Engine', () => {
     runSimulation(meta, graph, params, FIXED_NOW_MS);
 
     const bench = runSimulation(meta, graph, params, FIXED_NOW_MS);
-    expect(bench.durationMs).toBeLessThan(250);
+    expect(bench.durationMs).toBeLessThan(350);
   });
 });

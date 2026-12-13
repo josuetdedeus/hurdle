@@ -161,12 +161,59 @@ textarea:focus-visible,
   100% { opacity: 1; }
 }
 
+@keyframes hurdleGateFlip {
+  0% { transform: scale(0.92); opacity: 0.65; }
+  55% { transform: scale(1.06); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes hurdleReasonReveal {
+  0% { opacity: 0; transform: translateY(4px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes hurdleRowAlert {
+  0% { background-color: rgba(198, 242, 78, 0.24); }
+  100% { background-color: transparent; }
+}
+
+@keyframes hurdleSpin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
 .h-num-pulse {
   animation: hurdleNumPulse 220ms ease-out;
 }
 
+.h-gate-flip {
+  animation: hurdleGateFlip 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.h-reason-reveal {
+  animation: hurdleReasonReveal 260ms ease-out;
+}
+
+.h-breakeven-alert {
+  animation: hurdleRowAlert 700ms ease-out;
+}
+
+.h-spinner-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 9999px;
+  border: 1.5px solid currentColor;
+  border-top-color: transparent;
+  animation: hurdleSpin 700ms linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .h-num-pulse {
+  .h-num-pulse,
+  .h-gate-flip,
+  .h-reason-reveal,
+  .h-breakeven-alert,
+  .h-spinner-dot {
     animation: none;
   }
 }

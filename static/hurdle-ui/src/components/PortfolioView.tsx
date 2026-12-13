@@ -11,6 +11,7 @@ import {
   Trash,
 } from 'iconoir-react';
 import {
+  openExternalUrl,
   openJiraIssue,
   openJiraJql,
   openJiraWorkflowSettings,
@@ -105,10 +106,39 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({
   const blockedCount = deals.filter((d) => d.gateStatus === 'BLOCKED').length;
   const hasDemo = deals.some((d) => d.isDemo);
 
+  const [portfolioTab, setPortfolioTab] = useState<'deals' | 'backtest'>('deals');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'CLEARED' | 'DRIFT' | 'BLOCKED'>('ALL');
   const [regionFilter, setRegionFilter] = useState<string>('ALL');
   const [outcomeFilter, setOutcomeFilter] = useState<string>('ALL');
   const [sortBy, setSortBy] = useState<'default' | 'chance_desc' | 'chance_asc' | 'downside_asc' | 'title'>('default');
+
+  const backtestDeals = deals.filter((d) => Boolean(d.whatHappenedNext));
+  const resolvedBacktest = backtestDeals.filter(
+    (d) => d.whatHappenedNext && d.whatHappenedNext.backtestAlignment !== 'early_to_call',
+  );
+  const hitBlockedCount = resolvedBacktest.filter(
+    (d) => d.whatHappenedNext?.backtestAlignment === 'hit_blocked',
+  ).length;
+  const hitClearedCount = resolvedBacktest.filter(
+    (d) => d.whatHappenedNext?.backtestAlignment === 'hit_cleared',
+  ).length;
+  const falseAlarmCount = resolvedBacktest.filter(
+    (d) => d.whatHappenedNext?.backtestAlignment === 'false_alarm',
+  ).length;
+  const missedBadCount = resolvedBacktest.filter(
+    (d) => d.whatHappenedNext?.backtestAlignment === 'missed_risk',
+  ).length;
+  const earlyCount = backtestDeals.length - resolvedBacktest.length;
+
+  const backtestBadge = (
+    verdict: NonNullable<ThesisSummaryItem['whatHappenedNext']>['backtestAlignment'],
+  ): { label: string; cls: string } => {
+    if (verdict === 'hit_blocked') return { label: 'Warned accurately', cls: 'cleared' };
+    if (verdict === 'hit_cleared') return { label: 'Cleared accurately', cls: 'cleared' };
+    if (verdict === 'false_alarm') return { label: 'False alarm', cls: 'drift' };
+    if (verdict === 'missed_risk') return { label: 'Missed warning', cls: 'blocked' };
+    return { label: 'Too early to call', cls: 'neutral' };
+  };
 
   const availableRegions = Array.from(
     new Set(deals.map((d) => d.region).filter((r): r is NonNullable<typeof r> => Boolean(r))),
@@ -480,6 +510,162 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({
         )}
       </div>
 
+      {/* Portfolio / Backtest View Switcher */}
+      {backtestDeals.length > 0 && (
+        <div className="h-tabs" role="tablist" aria-label="Portfolio views" style={{ marginBottom: 16 }}>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={portfolioTab === 'deals'}
+            className={`h-tab ${portfolioTab === 'deals' ? 'active' : ''}`}
+            onClick={() => setPortfolioTab('deals')}
+          >
+            Active deals ({deals.length})
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={portfolioTab === 'backtest'}
+            className={`h-tab ${portfolioTab === 'backtest' ? 'active' : ''}`}
+            onClick={() => setPortfolioTab('backtest')}
+          >
+            Backtest: What happened next ({backtestDeals.length})
+          </button>
+        </div>
+      )}
+
+      {portfolioTab === 'backtest' && backtestDeals.length > 0 ? (
+        <div role="tabpanel" aria-label="Point-in-time backtest">
+          <div className="h-metric-grid" style={{ marginBottom: 16 }}>
+            <div className="h-metric-card">
+              <div className="h-metric-value mono">
+                {hitBlockedCount} / {hitBlockedCount + missedBadCount}
+              </div>
+              <div className="h-metric-label">Warned before bad outcome</div>
+              <div className="h-metric-sub">
+                Impairments, terminations, or regulator blocks
+              </div>
+            </div>
+            <div className="h-metric-card">
+              <div className="h-metric-value mono">
+                {hitClearedCount + hitBlockedCount} / {resolvedBacktest.length}
+              </div>
+              <div className="h-metric-label">Resolved-deal alignment</div>
+              <div className="h-metric-sub">
+                {hitClearedCount} cleared accurately · {earlyCount} early / mixed
+              </div>
+            </div>
+            <div className="h-metric-card">
+              <div className="h-metric-value mono">{falseAlarmCount}</div>
+              <div className="h-metric-label">False alarms</div>
+              <div className="h-metric-sub">
+                Blocked at announcement, later closed unconditionally
+              </div>
+            </div>
+          </div>
+
+          <div
+            className="h-caption"
+            style={{
+              color: 'var(--text-subtle)',
+              marginBottom: 16,
+              padding: '10px 14px',
+              border: '1px solid var(--border)',
+              borderRadius: 6,
+              background: 'var(--bg-subtle)',
+            }}
+          >
+            <strong>Small-sample caveat (N = {backtestDeals.length} public deals, {resolvedBacktest.length} with resolved outcomes):</strong>{' '}
+            Every case uses announcement-date SEC/regulator filings and announcement-year WACC without hindsight tuning.
+            Conservative gate defaults naturally raise false alarms on high-premium strategic deals that still close.
+            These historical checks test discipline and do not predict future returns.
+          </div>
+
+          <div className="h-card" style={{ overflowX: 'auto' }}>
+            <table className="h-table">
+              <thead>
+                <tr>
+                  <th>Deal</th>
+                  <th>Announcement gate</th>
+                  <th>Chance / Downside</th>
+                  <th>What happened next</th>
+                  <th>Backtest check</th>
+                  <th style={{ textAlign: 'right' }}>Source</th>
+                </tr>
+              </thead>
+              <tbody>
+                {backtestDeals.map((deal) => {
+                  const whn = deal.whatHappenedNext!;
+                  const badge = backtestBadge(whn.backtestAlignment);
+                  return (
+                    <tr
+                      key={deal.id}
+                      tabIndex={0}
+                      onClick={() => onSelectDeal(deal.id)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          onSelectDeal(deal.id);
+                        }
+                      }}
+                      style={{ cursor: 'pointer' }}
+                    >
+                      <td>
+                        <div style={{ fontWeight: 600, color: 'var(--text)' }}>
+                          {deal.title.replace(/\s*\(Acquisition\)$/i, '')}
+                        </div>
+                        <div className="mono h-caption" style={{ color: 'var(--text-subtlest)' }}>
+                          {deal.code}
+                          {deal.region ? ` · ${deal.region}` : ''}
+                          {deal.announcedDate ? ` · ${deal.announcedDate}` : ''}
+                        </div>
+                      </td>
+                      <td style={{ whiteSpace: 'nowrap' }}>
+                        <span className={`h-pill ${gateClass(deal.gateStatus)}`}>
+                          <span className="h-pill-dot" />
+                          {gateLabel(deal.gateStatus)}
+                        </span>
+                      </td>
+                      <td className="mono" style={{ whiteSpace: 'nowrap' }}>
+                        <div style={{ fontWeight: 600 }}>{formatPct(deal.pHurdleMet, 0)}</div>
+                        <div className="h-caption" style={{ color: 'var(--text-subtle)' }}>
+                          {formatSignedPct(deal.cvar5UpsidePct, 1)}
+                        </div>
+                      </td>
+                      <td style={{ maxWidth: 340 }}>
+                        <div style={{ fontWeight: 500, color: 'var(--text)' }}>
+                          {whn.outcomeLabel} ({whn.dateLabel})
+                        </div>
+                        <div className="h-caption" style={{ color: 'var(--text-subtle)', marginTop: 2 }}>
+                          {whn.backtestNote}
+                        </div>
+                      </td>
+                      <td style={{ whiteSpace: 'nowrap' }}>
+                        <span className={`h-pill ${badge.cls}`}>
+                          <span className="h-pill-dot" />
+                          {badge.label}
+                        </span>
+                      </td>
+                      <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }} onClick={(e) => e.stopPropagation()}>
+                        <button
+                          type="button"
+                          className="h-btn h-btn-sm h-btn-subtle"
+                          onClick={() => openExternalUrl(whn.sourceUrl)}
+                          title={whn.sourceLabel}
+                        >
+                          Filing
+                          <ArrowUpRight width={14} height={14} strokeWidth={1.5} />
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : (
+        <>
       {/* Filter & Sort Toolbar (scales cleanly to 12+ international deals) */}
       {deals.length > 1 && (
         <div
@@ -674,6 +860,8 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({
           </tbody>
         </table>
       </div>
+        </>
+      )}
 
       <div className="h-footer">
         <span>All calculations stay inside your Atlassian site.</span>

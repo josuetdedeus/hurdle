@@ -48,6 +48,7 @@ export function App() {
   const [bundle, setBundle] = useState<ThesisBundle | null>(null);
   const [reviewDiff, setReviewDiff] = useState<SnapshotDiffResult | null>(null);
   const [previewResult, setPreviewResult] = useState<SimulationResult | null>(null);
+  const [isCalculatingPreview, setIsCalculatingPreview] = useState(false);
   const [shocks, setShocks] = useState<Record<string, ShockDelta>>({});
   const [auditCheck, setAuditCheck] = useState<AuditVerificationResult | null>(null);
 
@@ -189,18 +190,22 @@ export function App() {
       const list = Object.values(nextShocks).filter((s) => Math.abs(s.delta) > 1e-9);
       if (list.length === 0) {
         setPreviewResult(null);
+        setIsCalculatingPreview(false);
         return;
       }
 
       const seq = ++previewSeqRef.current;
+      setIsCalculatingPreview(true);
       previewTimerRef.current = window.setTimeout(async () => {
         try {
           const res = await hurdleApi.runShockPreview({ thesisId, shocks: list });
           if (seq === previewSeqRef.current) {
             setPreviewResult(res.result);
+            setIsCalculatingPreview(false);
           }
         } catch (err) {
           if (seq === previewSeqRef.current) {
+            setIsCalculatingPreview(false);
             setNotice({
               kind: 'blocked',
               text: err instanceof Error ? err.message : 'Scenario preview failed.',
@@ -231,6 +236,7 @@ export function App() {
 
   const handleResetSliders = () => {
     cancelPendingPreview();
+    setIsCalculatingPreview(false);
     setShocks({});
     setPreviewResult(null);
   };
@@ -832,6 +838,7 @@ export function App() {
           bundle={bundle}
           activeResult={activeResult}
           isPreviewing={previewResult !== null}
+          isCalculatingPreview={isCalculatingPreview}
           presets={bootstrap.macroPresets}
           shocks={shocks}
           reviewDiff={reviewDiff}
@@ -869,6 +876,30 @@ export function App() {
           onResetSliders={handleResetSliders}
           onCommitScenario={handleCommitScenario}
           onVerifyAudit={handleVerifyAudit}
+          onUpdateThresholds={async (patch) => {
+            setBusyAction('updateThresholds');
+            setNotice(null);
+            try {
+              const res = await hurdleApi.updateGateThresholds({
+                thesisId: bundle.meta.id,
+                ...patch,
+              });
+              setBundle(res.bundle);
+              setPreviewResult(null);
+              await refreshBootstrap();
+              setNotice({
+                kind: 'cleared',
+                text: 'Updated committee rules and re-evaluated gate.',
+              });
+            } catch (err) {
+              setNotice({
+                kind: 'blocked',
+                text: err instanceof Error ? err.message : 'Could not update committee rules.',
+              });
+            } finally {
+              setBusyAction(null);
+            }
+          }}
           onSaveMilestone={async (input) => {
             setBusyAction('saveMilestone');
             try {

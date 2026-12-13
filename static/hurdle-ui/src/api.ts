@@ -296,7 +296,26 @@ export const hurdleApi = {
   ): Promise<{ ok: boolean; bundle: ThesisBundle }> {
     return invoke('syncPostCloseMilestones', { thesisId });
   },
+
+  updateGateThresholds(params: {
+    thesisId: string;
+    minHurdleProbability?: number;
+    driftHurdleProbability?: number;
+    maxCvar5LossPct?: number;
+    minRoicSpreadBps?: number | null;
+  }): Promise<{ ok: boolean; bundle: ThesisBundle }> {
+    return invoke('updateGateThresholds', params);
+  },
 };
+
+export function openExternalUrl(url: string): void {
+  if (!/^https?:\/\//i.test(url)) return;
+  router.open(url).catch(() => {
+    if (typeof window !== 'undefined') {
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
+  });
+}
 
 export function openJiraIssue(issueKey: string): void {
   router.open(`/browse/${encodeURIComponent(issueKey)}`).catch(() => {});

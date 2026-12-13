@@ -1,0 +1,19 @@
+[
+  {
+    "step": "backtest-tab",
+    "backtestRows": 12,
+    "hasCaveat": true,
+    "hasWarnedMetric": true,
+    "hasFalseAlarms": true
+  },
+  {
+    "step": "deal-whn-and-rules",
+    "hasWhnCard": true,
+    "hasRulesCard": false,
+    "hasRuleInputs": true
+  },
+  {
+    "step": "scenario-shock-motion",
+    "hasShockPreviewPill": false
+  }
+]
