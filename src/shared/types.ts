@@ -110,6 +110,9 @@ export interface ValuationModelConfig {
   capexPctOfRevenue?: number;
   nwcPctOfDeltaRevenue?: number;
   hurdleRiskPremium?: number;
+  /** Optional starting Year-0 EBITDA margin for pre-profit/ramping targets (ramps linearly to ebitda_margin over marginRampYears). */
+  initialEbitdaMargin?: number;
+  marginRampYears?: number;
   /** Optional listed acquirer EPS accretion/dilution inputs */
   acquirerStandaloneEps?: number;
   acquirerSharesM?: number;

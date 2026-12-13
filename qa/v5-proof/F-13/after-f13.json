@@ -1,0 +1,50 @@
+[
+  {
+    "code": "AVGO-VMW",
+    "gateStatus": "BLOCKED",
+    "pHurdleMet": 0.8178,
+    "cvar5UpsidePct": -25.99,
+    "standaloneValueM": 54465.15,
+    "pvSynergiesM": 28140.74,
+    "npvToAcquirerM": 13205.88,
+    "baseDealIrr": 0.1367,
+    "uncorrPHurdle": 0.8282,
+    "uncorrCvar5": -18.78
+  },
+  {
+    "code": "PFE-SGEN",
+    "gateStatus": "BLOCKED",
+    "pHurdleMet": 0.3818,
+    "cvar5UpsidePct": -58.75,
+    "standaloneValueM": 27837.39,
+    "pvSynergiesM": 11598.66,
+    "npvToAcquirerM": -3913.95,
+    "baseDealIrr": 0.0704,
+    "uncorrPHurdle": 0.3594,
+    "uncorrCvar5": -51.65
+  },
+  {
+    "code": "MSFT-ATVI",
+    "gateStatus": "BLOCKED",
+    "pHurdleMet": 0.6154,
+    "cvar5UpsidePct": -43.84,
+    "standaloneValueM": 63103.4,
+    "pvSynergiesM": 11790.51,
+    "npvToAcquirerM": 5893.91,
+    "baseDealIrr": 0.1047,
+    "uncorrPHurdle": 0.6204,
+    "uncorrCvar5": -35.45
+  },
+  {
+    "code": "NOVO-CTLT",
+    "gateStatus": "BLOCKED",
+    "pHurdleMet": 0.617,
+    "cvar5UpsidePct": -54.6,
+    "standaloneValueM": 13957.17,
+    "pvSynergiesM": 4320.88,
+    "npvToAcquirerM": 1578.05,
+    "baseDealIrr": 0.1008,
+    "uncorrPHurdle": 0.6196,
+    "uncorrCvar5": -49.08
+  }
+]

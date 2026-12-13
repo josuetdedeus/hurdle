@@ -8,11 +8,13 @@ import {
 import {
   biggestRisk,
   checkIcGate,
+  commitMacroShock,
   createDiligenceTask,
   draftIcSummary,
   getThesisState,
   listTheses,
   pathToClear,
+  previewMacroShock,
   runMacroShock,
 } from './rovo/index';
 
@@ -40,6 +42,8 @@ export {
   listTheses,
   checkIcGate,
   runMacroShock,
+  previewMacroShock,
+  commitMacroShock,
   createDiligenceTask,
   pathToClear,
   biggestRisk,

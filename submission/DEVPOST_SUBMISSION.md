@@ -29,7 +29,7 @@ In corporate development, due diligence tasks live in Jira, the committee memo l
 
 ## Who It's For
 
-- **Primary users:** Corporate development and M&A integration teams at software and technology companies already running diligence in Jira and Confluence. Atlassian itself works this way: on the *M&A Science* podcast (*"Evolving Your M&A Integration Function"*), Atlassian's M&A integration lead Christina Amiry describes managing their diligence and integration work plan in Jira with Confluence pages linked to each workstream.
+- **Primary users:** Corporate development and M&A integration teams at software and technology companies already running diligence in Jira and Confluence. On the 2021 *M&A Science* podcast (*"Evolving Your M&A Integration Function"*), former Atlassian Head of M&A Integration Christina Amiry described managing diligence and integration work plans in Jira with Confluence pages linked to each workstream. Published evidence underscores the stakes: SEC filings record multi-billion write-downs when diligence findings or synergy models miss (Teladoc/Livongo $13.4B goodwill impairment in 2022, HP/Autonomy $8.8B, Microsoft/Nokia $7.6B), Delaware Chancery's *Akorn v. Fresenius* (2018) turned on diligence-discovered regulatory failures, and Bain, McKinsey, PwC, and Deloitte M&A studies repeatedly highlight integration and diligence disconnects as primary causes of value loss.
 - **Secondary users:** Private equity value-creation teams and integration management offices whose deal execution and post-close tracking already live in Jira.
 
 ## What Hurdle Does
@@ -65,6 +65,6 @@ For full module tables, storage partitioning, and technical specifications, see 
 
 ## What's Next
 
-- Run structured discovery interviews with corporate development and M&A integration teams (interview guide ready in `research/interviews.md`) to tune default committee rules and spreadsheet column patterns.
+- Expand historical backtest coverage beyond the 12 public cases and add committee threshold calibration presets by sector.
 - Add board-ready PDF and CSV exports of post-close synergy variance across multi-year integration milestones.
 - Publish Hurdle on the Atlassian Marketplace with multi-currency portfolio rollups and custom role-based committee override approvals.

@@ -245,7 +245,13 @@ export function classifyJiraIssueState(
   const fields = issue.fields ?? {};
   const summary = fields.summary ?? issue.key;
   const statusName = fields.status?.name ?? 'To Do';
-  const assigneeName = fields.assignee?.displayName?.trim() || 'Unassigned';
+  const hasAssignee = Boolean(
+    fields.assignee &&
+      (fields.assignee.accountId?.trim() || fields.assignee.displayName?.trim()),
+  );
+  const assigneeName: 'Assigned' | 'Unassigned' = hasAssignee
+    ? 'Assigned'
+    : 'Unassigned';
   const statusCategoryKey = (
     fields.status?.statusCategory?.key ?? ''
   ).toLowerCase();
@@ -298,7 +304,11 @@ export function mergeClassifiedIntoBinding(
   existing: JiraBinding,
   classified: ClassifiedJiraIssue,
 ): { binding: JiraBinding; changed: boolean } {
-  const privacySafeAssignee = classified.assigneeName ? 'Assigned' : 'Unassigned';
+  const normalizedAssignee = (classified.assigneeName ?? '').trim().toLowerCase();
+  const privacySafeAssignee: 'Assigned' | 'Unassigned' =
+    normalizedAssignee && normalizedAssignee !== 'unassigned'
+      ? 'Assigned'
+      : 'Unassigned';
   const changed =
     existing.diligenceState !== classified.diligenceState ||
     existing.statusName !== classified.statusName ||

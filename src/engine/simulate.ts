@@ -161,6 +161,10 @@ export function runSimulation(
     { length: nodeCount },
     () => new Float64Array(trials),
   );
+  const rawNodeSamples: Float64Array[] = Array.from(
+    { length: nodeCount },
+    () => new Float64Array(trials),
+  );
 
   const z = new Float64Array(nodeCount);
   const drawnValues = new Float64Array(nodeCount);
@@ -190,6 +194,7 @@ export function runSimulation(
       const rawDraw = baseValues[i] + stdDevs[i] * corrZ * tScale;
       const clamped = clampNodeValue(resolvedDrivers[i].node, rawDraw);
       drawnValues[i] = clamped;
+      rawNodeSamples[i][t] = rawDraw;
       nodeSamples[i][t] = clamped;
     }
 
@@ -377,7 +382,17 @@ export function runSimulation(
     resolvedDrivers,
     df,
     seed,
-    Math.min(trials, 1500),
+    trials,
+  );
+
+  const quantRuleIds = new Set([
+    'rule_hurdle_prob',
+    'rule_cvar5',
+    'rule_roic',
+    'rule_synergy_coverage',
+  ]);
+  const quantPassesNow = !gate.gateProofs.some(
+    (p) => quantRuleIds.has(p.id) && p.status === 'fail',
   );
 
   const breakevens = computeBreakevens({
@@ -386,8 +401,10 @@ export function runSimulation(
     resolvedDrivers,
     tornado,
     nodeSamples,
+    rawNodeSamples,
     currentPHurdle: pHurdleMet,
     currentCvar5: cvar5UpsidePct,
+    quantPassesOverride: quantPassesNow,
   });
 
   const verdictSentence = buildPlainVerdictSentence({

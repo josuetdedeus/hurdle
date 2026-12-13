@@ -18,7 +18,7 @@ In corporate development, due diligence tasks live in Jira, the committee memo l
 
 ## Who it's for
 
-- **Primary users:** Corporate development and M&A integration teams at software and technology companies that already run diligence workstreams in Jira and Confluence. Atlassian itself works this way: on the *M&A Science* podcast (*"Evolving Your M&A Integration Function"*), Atlassian's M&A integration lead Christina Amiry describes managing their diligence and integration work plan in Jira with Confluence pages linked to each workstream.
+- **Primary users:** Corporate development and M&A integration teams at software and technology companies that already run diligence workstreams in Jira and Confluence. On the 2021 *M&A Science* podcast (*"Evolving Your M&A Integration Function"*), former Atlassian Head of M&A Integration Christina Amiry described managing diligence and integration work plans in Jira with Confluence pages linked to each workstream. Published evidence shows why linking diligence to deal math matters: SEC filings record multi-billion post-close write-downs when diligence risks or synergy assumptions miss (Teladoc/Livongo $13.4B goodwill impairment in 2022, HP/Autonomy $8.8B, Microsoft/Nokia $7.6B); Delaware Chancery's *Akorn v. Fresenius* (2018) decision centered on post-signing regulatory diligence findings; and Bain, McKinsey, PwC, and Deloitte M&A surveys consistently report that incomplete diligence and missed synergy execution drive deal value destruction.
 - **Secondary users:** Private equity value-creation teams and integration management offices whose deal execution and post-close tracking already live in Jira.
 
 ## What Hurdle does

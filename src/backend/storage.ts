@@ -7,14 +7,22 @@ import type {
   ThesisMeta,
   ValidatorHeartbeat,
 } from '../shared/types';
-import { GENESIS_PREV_HASH } from './audit';
+import { computeAuditHash, GENESIS_PREV_HASH } from './audit';
 
 /**
  * Forge KVS enforces a strict 240 KiB (245,760 bytes) maximum per value.
  * We guard at 220 KiB so serialization overhead never triggers platform rejections.
  */
 export const KVS_SAFE_MAX_BYTES = 220 * 1024;
-export const MAX_AUDIT_SNAPSHOTS = 120;
+export const MAX_AUDIT_SNAPSHOTS = 200;
+
+export interface AuditHeadIndex {
+  version: number;
+  anchorPrevHash: string;
+  sequences: number[];
+  headSequence: number;
+  headHash: string;
+}
 
 export interface KvsAdapter {
   get<T>(key: string): Promise<T | undefined>;
@@ -101,6 +109,9 @@ export const STORAGE_KEYS = {
   thesisGraph: (id: string) => `thesis:${sanitizeKeyToken(id)}:graph`,
   thesisLatest: (id: string) => `thesis:${sanitizeKeyToken(id)}:latest`,
   thesisAudit: (id: string) => `thesis:${sanitizeKeyToken(id)}:audit`,
+  thesisAuditHead: (id: string) => `thesis:${sanitizeKeyToken(id)}:audit:head`,
+  thesisAuditEntry: (id: string, sequence: number) =>
+    `thesis:${sanitizeKeyToken(id)}:audit:${sequence}`,
   thesisImportMap: (id: string) => `thesis:${sanitizeKeyToken(id)}:importMap`,
   issueMap: (issueKey: string) =>
     `map:issue:${sanitizeKeyToken(issueKey.toUpperCase())}`,
@@ -188,7 +199,42 @@ export class HurdleStore {
     await this.adapter.set(key, result);
   }
 
+  private readonly auditAppendQueue = new Map<string, Promise<unknown>>();
+
+  private enqueueAuditWrite<T>(thesisId: string, fn: () => Promise<T>): Promise<T> {
+    const prev = this.auditAppendQueue.get(thesisId) ?? Promise.resolve();
+    const next = prev.then(fn, fn);
+    const cleanup = next.finally(() => {
+      if (this.auditAppendQueue.get(thesisId) === cleanup) {
+        this.auditAppendQueue.delete(thesisId);
+      }
+    });
+    this.auditAppendQueue.set(thesisId, cleanup);
+    return next;
+  }
+
   async getAuditLog(thesisId: string): Promise<StoredAuditLog> {
+    const head = await this.adapter.get<AuditHeadIndex>(
+      STORAGE_KEYS.thesisAuditHead(thesisId),
+    );
+    if (head && Array.isArray(head.sequences)) {
+      const entries = await Promise.all(
+        head.sequences.map((seq) =>
+          this.adapter.get<AuditSnapshot>(
+            STORAGE_KEYS.thesisAuditEntry(thesisId, seq),
+          ),
+        ),
+      );
+      const snapshots = entries.filter(
+        (s): s is AuditSnapshot => Boolean(s),
+      );
+      return {
+        anchorPrevHash: head.anchorPrevHash || GENESIS_PREV_HASH,
+        snapshots,
+      };
+    }
+
+    // Legacy monolithic array/object fallback for existing records before migration
     const raw = await this.adapter.get<StoredAuditLog | AuditSnapshot[]>(
       STORAGE_KEYS.thesisAudit(thesisId),
     );
@@ -209,28 +255,113 @@ export class HurdleStore {
     return log.snapshots;
   }
 
+  /**
+   * Appends a snapshot using per-snapshot KVS keys (`thesis:<id>:audit:<seq>`)
+   * plus a versioned head index (`thesis:<id>:audit:head`).
+   * - Never hits the 240 KiB KVS value limit regardless of history length.
+   * - Serializes concurrent writes in-process and re-chains sequence/prevHash/hash
+   *   if the stored head advanced concurrently so SHA-256 links never fork.
+   */
   async appendAuditSnapshot(
     thesisId: string,
     snapshot: AuditSnapshot,
   ): Promise<AuditSnapshot[]> {
-    const log = await this.getAuditLog(thesisId);
-    let nextSnapshots = [...log.snapshots, snapshot];
-    let anchorPrevHash = log.anchorPrevHash;
+    return this.enqueueAuditWrite(thesisId, async () => {
+      for (let attempt = 0; attempt < 4; attempt++) {
+        const existingHead = await this.adapter.get<AuditHeadIndex>(
+          STORAGE_KEYS.thesisAuditHead(thesisId),
+        );
+        const log = await this.getAuditLog(thesisId);
+        const baseVersion = existingHead?.version ?? 0;
 
-    if (nextSnapshots.length > MAX_AUDIT_SNAPSHOTS) {
-      const overflow = nextSnapshots.length - MAX_AUDIT_SNAPSHOTS;
-      anchorPrevHash = nextSnapshots[overflow - 1].hash;
-      nextSnapshots = nextSnapshots.slice(overflow);
-    }
+        // Migrate any legacy monolithic entries to per-snapshot keys once
+        if (!existingHead && log.snapshots.length > 0) {
+          await Promise.all(
+            log.snapshots.map((s) =>
+              this.adapter.set(
+                STORAGE_KEYS.thesisAuditEntry(thesisId, s.sequence),
+                s,
+              ),
+            ),
+          );
+          await this.adapter.delete(STORAGE_KEYS.thesisAudit(thesisId));
+        }
 
-    const updatedLog: StoredAuditLog = {
-      anchorPrevHash,
-      snapshots: nextSnapshots,
-    };
-    const key = STORAGE_KEYS.thesisAudit(thesisId);
-    assertSafeValueSize(key, updatedLog);
-    await this.adapter.set(key, updatedLog);
-    return nextSnapshots;
+        const currentTail = log.snapshots[log.snapshots.length - 1];
+        let toStore: AuditSnapshot = snapshot;
+
+        // If another writer advanced the chain before us, re-chain cleanly off the real head
+        const expectedSeq = currentTail ? currentTail.sequence + 1 : 1;
+        const expectedPrev = currentTail ? currentTail.hash : GENESIS_PREV_HASH;
+        if (
+          toStore.sequence !== expectedSeq ||
+          toStore.prevHash !== expectedPrev
+        ) {
+          const rechainedPayload = {
+            ...toStore,
+            sequence: expectedSeq,
+            prevHash: expectedPrev,
+          };
+          const newHash = computeAuditHash(rechainedPayload);
+          toStore = {
+            ...rechainedPayload,
+            id: `aud-${thesisId}-${expectedSeq}-${newHash.slice(0, 8)}`,
+            hash: newHash,
+          };
+        }
+
+        const entryKey = STORAGE_KEYS.thesisAuditEntry(
+          thesisId,
+          toStore.sequence,
+        );
+        assertSafeValueSize(entryKey, toStore);
+        await this.adapter.set(entryKey, toStore);
+
+        let nextSnapshots = [...log.snapshots, toStore];
+        let anchorPrevHash = log.anchorPrevHash;
+        const removedSeqs: number[] = [];
+
+        if (nextSnapshots.length > MAX_AUDIT_SNAPSHOTS) {
+          const overflow = nextSnapshots.length - MAX_AUDIT_SNAPSHOTS;
+          anchorPrevHash = nextSnapshots[overflow - 1].hash;
+          for (let i = 0; i < overflow; i++) {
+            removedSeqs.push(nextSnapshots[i].sequence);
+          }
+          nextSnapshots = nextSnapshots.slice(overflow);
+        }
+
+        // Check optimistic head version before committing head pointer
+        const latestHeadCheck = await this.adapter.get<AuditHeadIndex>(
+          STORAGE_KEYS.thesisAuditHead(thesisId),
+        );
+        if ((latestHeadCheck?.version ?? 0) !== baseVersion && attempt < 3) {
+          continue;
+        }
+
+        const nextHead: AuditHeadIndex = {
+          version: baseVersion + 1,
+          anchorPrevHash,
+          sequences: nextSnapshots.map((s) => s.sequence),
+          headSequence: toStore.sequence,
+          headHash: toStore.hash,
+        };
+        const headKey = STORAGE_KEYS.thesisAuditHead(thesisId);
+        assertSafeValueSize(headKey, nextHead);
+        await this.adapter.set(headKey, nextHead);
+
+        if (removedSeqs.length > 0) {
+          await Promise.all(
+            removedSeqs.map((seq) =>
+              this.adapter.delete(STORAGE_KEYS.thesisAuditEntry(thesisId, seq)),
+            ),
+          );
+        }
+
+        return nextSnapshots;
+      }
+
+      return this.getAuditTrail(thesisId);
+    });
   }
 
   async getBundle(thesisId: string): Promise<ThesisBundle | undefined> {
@@ -354,9 +485,10 @@ export class HurdleStore {
   }
 
   async deleteThesis(thesisId: string): Promise<void> {
-    const [meta, graph] = await Promise.all([
+    const [meta, graph, auditHead] = await Promise.all([
       this.getMeta(thesisId),
       this.getGraph(thesisId),
+      this.adapter.get<AuditHeadIndex>(STORAGE_KEYS.thesisAuditHead(thesisId)),
     ]);
 
     const issueKeys = new Set<string>();
@@ -371,10 +503,14 @@ export class HurdleStore {
       }
     }
 
+    const auditSeqs = auditHead?.sequences ?? [];
     await Promise.all([
       ...Array.from(issueKeys).map((k) => this.removeIssueMapping(k)),
       ...Array.from(issueKeys).map((k) =>
         this.adapter.delete(STORAGE_KEYS.revertCooldown(k)),
+      ),
+      ...auditSeqs.map((seq) =>
+        this.adapter.delete(STORAGE_KEYS.thesisAuditEntry(thesisId, seq)),
       ),
       meta?.confluencePageId
         ? this.removePageMapping(meta.confluencePageId)
@@ -383,6 +519,7 @@ export class HurdleStore {
       this.adapter.delete(STORAGE_KEYS.thesisGraph(thesisId)),
       this.adapter.delete(STORAGE_KEYS.thesisLatest(thesisId)),
       this.adapter.delete(STORAGE_KEYS.thesisAudit(thesisId)),
+      this.adapter.delete(STORAGE_KEYS.thesisAuditHead(thesisId)),
       this.adapter.delete(STORAGE_KEYS.thesisImportMap(thesisId)),
     ]);
 

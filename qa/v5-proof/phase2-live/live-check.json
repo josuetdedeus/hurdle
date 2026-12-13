@@ -1,0 +1,29 @@
+[
+  {
+    "step": "re-seeded phase 2 cases",
+    "ms": 9732
+  },
+  {
+    "step": "portfolio rows",
+    "rows": [
+      "Broadcom / VMware AVGO-VMW · Software (System & Application) Clears hurdle 90% -20.4% CD-66 Open",
+      "Pfizer / Seagen PFE-SGEN · Drugs (Biotechnology) Blocked 13% -73.0% Chance of clearing below 60% CD-68 Open",
+      "Microsoft / Activision Blizzard MSFT-ATVI · Software (Entertainment) Blocked 95% -18.2% UK CMA cloud gaming flagged CD-69 Open",
+      "Novo Holdings / Catalent (Cross-Border FX) NOVO-CTLT · Drugs (Pharmaceutical) Blocked 17% -86.2% EBITDA margin below 38.1% CD-67 Open"
+    ]
+  },
+  {
+    "step": "avgo overview",
+    "snippet": "Portfolio / AVGO-VMW · CD-66 Ask Hurdle in Rovo Refresh Jira Mark review Broadcom / VMware Clears hurdle Clears hurdle (NPV > 0) in 90% of scenarios (15.0% IRR vs 8.1% hurdle). Illustrative case built from public filings. Not affiliated with or endorsed by the companies. Overview Scenarios Post-close (1) Changes since last review History 90% Chance of clearing (NPV > 0) Model estimate · 85% to 95% range -20.4% Downside case -$14.1B · limit -25% +$22.6B NPV to acquirer IRR 15.0% vs 8.1% hurdle Total price paid: $69.4B (equity $61.0B, net debt $8.0B, fees $400M) Year-3 ROIC: 7.7% vs WACC 8.1% Paying $10.3B over standalone value; risk-adjusted synergies cover 320% ($32.8B). 90% of scenarios cle"
+  },
+  {
+    "step": "avgo post-close (F-15)",
+    "hasFabricated1800": false,
+    "has8500Target": true
+  },
+  {
+    "step": "avgo audit history (F-11)",
+    "verified": true,
+    "snippet": "Portfolio / AVGO-VMW · CD-66 Ask Hurdle in Rovo Refresh Jira Mark review Broadcom / VMware Clears hurdle Clears hurdle (NPV > 0) in 90% of scenarios (15.0% IRR vs 8.1% hurdle). Illustrative case built from public filings. Not affiliated with or endorsed by the companies. Overview Scenarios Post-close (1) Changes since last review History Audit history Tamper-evident history (cannot be edited) History verified Time Gate Chance Downside case Summary 13 Dec, 09:57 Clears hurdle 90% -20.4% Seeded AV"
+  }
+]

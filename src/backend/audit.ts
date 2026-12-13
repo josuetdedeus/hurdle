@@ -12,30 +12,49 @@ import type {
 
 export const GENESIS_PREV_HASH = '0'.repeat(64);
 
+export type SafeActorRole =
+  | 'Analyst'
+  | 'Committee reviewer'
+  | 'Jira automation'
+  | 'Rovo assistant'
+  | 'System';
+
 /**
- * Replaces raw Atlassian accountIds, emails, or UUIDs with non-personal role
- * references before persisting to Forge KVS so Hurdle stores zero personal data.
+ * Replaces any caller identifier, Atlassian accountId, email, or free-text string
+ * with a closed, non-personal role enum before persisting to Forge KVS so Hurdle
+ * stores zero personal data.
  */
-export function sanitizeActorReference(raw?: string): string {
+export function sanitizeActorReference(raw?: string): SafeActorRole {
   const trimmed = (raw ?? '').trim();
   if (!trimmed) return 'Analyst';
   const lower = trimmed.toLowerCase();
-  if (lower.includes('rovo')) return 'Rovo assistant';
-  if (lower.includes('jira') || lower.includes('trigger')) return 'Jira automation';
-  if (lower.includes('committee') || lower.includes('chair')) return 'Committee reviewer';
-  if (lower === 'analyst' || lower === 'demo' || lower === 'system') {
-    return trimmed[0].toUpperCase() + trimmed.slice(1);
+  if (lower.includes('rovo') || lower.includes('mcp') || lower.includes('assistant')) {
+    return 'Rovo assistant';
   }
-  // Atlassian accountIds (e.g. 5f8a...:... or 712020:uuid), UUIDs, or email addresses
   if (
-    trimmed.includes('@') ||
-    trimmed.includes(':') ||
-    /^[0-9a-f-]{16,}$/i.test(trimmed) ||
-    trimmed.length > 24
+    lower.includes('jira') ||
+    lower.includes('trigger') ||
+    lower.includes('automation') ||
+    lower.includes('validator')
+  ) {
+    return 'Jira automation';
+  }
+  if (
+    lower.includes('committee') ||
+    lower.includes('chair') ||
+    lower.includes('override') ||
+    lower.includes('reviewer')
   ) {
     return 'Committee reviewer';
   }
-  return trimmed;
+  if (lower === 'system' || lower === 'demo' || lower.includes('seed')) {
+    return 'System';
+  }
+  if (lower === 'analyst' || lower === 'user') {
+    return 'Analyst';
+  }
+  // Never persist arbitrary strings, names, emails, or accountIds: default to a closed role
+  return 'Committee reviewer';
 }
 
 /**

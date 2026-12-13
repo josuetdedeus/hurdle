@@ -56,8 +56,10 @@ export function computeNaiveNormalCvar5(
 
 /**
  * Computes "Result with correlations off" sensitivity check: same marginal
- * distributions and Student-t degrees of freedom, with all pairwise correlations
- * set to zero (R = I). Shows how much of the verdict depends on correlations.
+ * distributions and Student-t degrees of freedom, with zero pairwise correlations
+ * AND independent per-driver chi-square tail scaling (true independent Student-t
+ * marginals, eliminating shared tail dependence). Uses Common Random Numbers (CRN)
+ * seeded from the active run across the full trial count.
  */
 export function computeUncorrelatedSensitivity(
   meta: ThesisMeta,
@@ -79,8 +81,12 @@ export function computeUncorrelatedSensitivity(
   }
 
   const layout = compileValuationLayout(graph);
-  const rng = createRng((seed ^ 0x517cc1b7) >>> 0);
-  const nextNormal = createNormalSampler(rng);
+  // Common Random Numbers: draw the same standard normal base stream as runSimulation,
+  // while drawing independent per-driver chi-square variables from a separate stream.
+  const zRng = createRng(seed >>> 0);
+  const nextBaseNormal = createNormalSampler(zRng);
+  const chiRng = createRng((seed ^ 0x517cc1b7) >>> 0);
+  const nextChiNormal = createNormalSampler(chiRng);
   const useStudentT = Number.isFinite(df) && df > 2 && df < 1000;
   const varianceScale = studentTVarianceScale(df);
   const drawn = new Float64Array(n);
@@ -92,16 +98,20 @@ export function computeUncorrelatedSensitivity(
   let npvHits = 0;
 
   for (let t = 0; t < trials; t++) {
-    let tScale = 1.0;
-    if (useStudentT) {
-      const chi2 = sampleChiSquare(df, rng, nextNormal);
-      tScale = varianceScale / Math.sqrt(chi2 / df);
-    }
     for (let i = 0; i < n; i++) {
       const d = resolvedDrivers[i];
-      const val = d.shockedValue + d.effectiveStdDev * nextNormal() * tScale;
+      const z = nextBaseNormal();
+      let tScale = 1.0;
+      if (useStudentT) {
+        // Independent chi-square draw per driver -> true independent Student-t marginals
+        const chi2 = sampleChiSquare(df, chiRng, nextChiNormal);
+        tScale = varianceScale / Math.sqrt(chi2 / df);
+      }
+      const val = d.shockedValue + d.effectiveStdDev * z * tScale;
       drawn[i] = clampNodeValue(d.node, val);
     }
+    // Consume one chi2 draw on zRng if Student-t would have drawn on the base stream?
+    // Keep zRng purely aligned on standard normals by keeping separate streams.
     const pt = evaluateValuation(graph.model, layout, drawn);
     upsides[t] = pt.upsidePct;
     if (pt.upsidePct >= targetUpsidePct) hurdleHits++;

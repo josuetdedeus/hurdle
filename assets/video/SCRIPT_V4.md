@@ -19,7 +19,7 @@
 - **Visual (live demo site):** Slow eased push-in on the Hurdle portfolio screen inside Jira (`one-atlas-zqwo.atlassian.net`) showing all 4 public filing acquisitions (`AVGO-VMW`, `PFE-SGEN`, `MSFT-ATVI`, `NOVO-CTLT`) with clean neutral status pills.
 - **On-screen text:** `Jira due diligence · Confluence memos · Spreadsheet models` -> `Connected by one live approval gate`
 - **Voiceover:**
-  > In corporate development, pre-deal checks, called due diligence, live in Jira, committee memos live in Confluence, and deal models live in spreadsheets, with nothing linking them. Corporate development teams, including Atlassian's own team, already run deals in Jira. When checks fail, nobody updates the model before approval.
+  > In corporate development, pre-deal checks, called due diligence, live in Jira, committee memos live in Confluence, and deal models live in spreadsheets, with nothing linking them. Corporate development and integration teams already manage diligence work plans in Jira and Confluence. When checks fail, nobody updates the model before approval.
 
 ### Shot 2: A Real Public Acquisition Case (`0:22 to 0:50`, 28s)
 - **Visual (live demo site):** Click **Broadcom / VMware (`AVGO-VMW`)**. Smooth scroll across **NPV to acquirer (`+$21.1B`)**, **Deal IRR (`16.0%`) vs hurdle (`9.3%`)**, **Price paid (`$69.4B`)**, synergy coverage, input source badges, the outcome curve, and **What has to be true**.

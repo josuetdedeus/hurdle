@@ -35,45 +35,47 @@
     "netDebtAssumedM": 0,
     "netDebtM": 0,
     "transactionFeesM": 350,
-    "baseRevenueM": 2200,
-    "forecastYears": 7,
+    "baseRevenueM": 1962,
+    "forecastYears": 8,
     "baseFxRate": 1.0,
     "currencyPair": "DOMESTIC",
     "reportingCurrency": "USD",
     "localCurrency": "USD",
     "runRateCostSynergiesM": 1000,
-    "runRateRevenueSynergiesM": 1200,
-    "synergyPhaseIn": [0.2, 0.55, 1.0, 1.0, 1.0, 1.0, 1.0],
+    "runRateRevenueSynergiesM": 0,
+    "synergyPhaseIn": [0.2, 0.55, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0],
     "costToAchieveM": 600,
     "taxRate": 0.15,
     "daPctOfRevenue": 0.04,
     "capexPctOfRevenue": 0.05,
     "nwcPctOfDeltaRevenue": 0.08,
     "hurdleRiskPremium": 0.005,
+    "initialEbitdaMargin": -0.25,
+    "marginRampYears": 5,
     "financingDebtM": 31000,
-    "financingInterestRate": 0.051
+    "financingInterestRate": 0.0493
   },
   "drivers": [
     {
       "key": "rev_cagr",
-      "label": "7Y Oncology Revenue CAGR (to 2030)",
+      "label": "8Y Oncology Revenue CAGR (FY22 to 2030)",
       "kind": "operating",
       "unit": "percent",
-      "baseValue": 0.24,
-      "downsideValue": 0.14,
-      "upsideValue": 0.31,
+      "baseValue": 0.226,
+      "downsideValue": 0.13,
+      "upsideValue": 0.29,
       "minValue": 0.0,
       "maxValue": 0.42,
-      "tooltip": "Implied CAGR from ~$2.2B (2023) toward Pfizer's >$10B 2030 risk-adjusted revenue target across ADC portfolio.",
+      "tooltip": "Implied 8-year CAGR from Seagen FY2022 actual revenue ($1,962M) to Pfizer's >$10B risk-adjusted 2030 revenue goal. Revenue synergies are captured inside this trajectory with zero double-counting.",
       "source": {
         "kind": "filing",
         "label": "From filing",
-        "citation": "Pfizer Mar 13, 2023 announcement: >$10B risk-adjusted 2030 revenue goal from ~$2.2B 2023 base"
+        "citation": "Seagen FY2022 Form 10-K ($1,962M revenue) & Pfizer Mar 13, 2023 announcement (>$10B risk-adjusted 2030 revenue target)"
       }
     },
     {
       "key": "ebitda_margin",
-      "label": "Commercial Oncology EBITDA Margin",
+      "label": "Mature Commercial Oncology EBITDA Margin",
       "kind": "operating",
       "unit": "percent",
       "baseValue": 0.3359,
@@ -81,11 +83,11 @@
       "upsideValue": 0.44,
       "minValue": 0.05,
       "maxValue": 0.55,
-      "tooltip": "Mature pharma commercial EBITDA margin as ADC portfolio scales.",
+      "tooltip": "Steady-state commercial pharma EBITDA margin reached by Year 5, ramping linearly from Seagen's FY2022 operating loss (~-25% EBITDA margin due to R&D investment).",
       "source": {
-        "kind": "damodaran",
-        "label": "Industry data, Damodaran Jan 2026",
-        "citation": "NYU Stern margin.html: Drugs (Pharmaceutical), 228 firms, EBITDA/Sales 33.59%"
+        "kind": "analyst",
+        "label": "Analyst estimate",
+        "citation": "Seagen FY2022 10-K operating loss (-$610M) ramping over 5 years toward Damodaran Drugs (Pharmaceutical) mature margin benchmark"
       }
     },
     {
@@ -93,16 +95,16 @@
       "label": "Discount Rate (WACC)",
       "kind": "macro",
       "unit": "percent",
-      "baseValue": 0.0849,
-      "downsideValue": 0.105,
-      "upsideValue": 0.072,
+      "baseValue": 0.0932,
+      "downsideValue": 0.112,
+      "upsideValue": 0.078,
       "minValue": 0.055,
-      "maxValue": 0.15,
-      "tooltip": "Biotechnology cost of capital.",
+      "maxValue": 0.16,
+      "tooltip": "Point-in-time March 2023 Drugs (Biotechnology) industry cost of capital (Damodaran Jan 2023).",
       "source": {
         "kind": "damodaran",
-        "label": "Industry data, Damodaran Jan 2026",
-        "citation": "NYU Stern wacc.html: Drugs (Biotechnology), 496 firms, WACC 8.49%"
+        "label": "Point-in-time Damodaran 2023",
+        "citation": "NYU Stern Jan 2023 wacc.html: Drugs (Biotechnology), WACC 9.32%; Pfizer May 2023 $31B senior notes weighted coupon 4.93% (Form 424B2)"
       }
     },
     {

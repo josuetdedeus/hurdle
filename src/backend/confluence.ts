@@ -349,9 +349,20 @@ export function buildConfluenceMemoXhtml(
     `<strong>${escapeXml(meta.title)} (${escapeXml(meta.code)})</strong> | Sector: ${escapeXml(meta.sector)} | IC Ticket: <code>${escapeXml(meta.icIssueKey ?? 'Unlinked')}</code></p>`,
     '<h2>1. Live Quantitative Verdict</h2>',
     '<table><thead><tr><th>Metric</th><th>Value</th><th>IC Rule</th></tr></thead><tbody>',
-    `<tr><td><strong>P(Hurdle Met)</strong></td><td>${(latest.pHurdleMet * 100).toFixed(1)}%</td><td>&gt;= ${(meta.thresholds.minHurdleProbability * 100).toFixed(0)}% (Drift &lt; ${(meta.thresholds.driftHurdleProbability * 100).toFixed(0)}%)</td></tr>`,
-    `<tr><td><strong>Downside CVaR (5%)</strong></td><td>${latest.cvar5UpsidePct >= 0 ? '+' : ''}${latest.cvar5UpsidePct.toFixed(1)}%</td><td>&gt;= -${meta.thresholds.maxCvar5LossPct.toFixed(0)}%</td></tr>`,
-    `<tr><td><strong>P10 / P50 / P90 Target</strong></td><td>$${latest.p10Price.toFixed(2)} / $${latest.p50Price.toFixed(2)} / $${latest.p90Price.toFixed(2)}</td><td>Current: $${graph.model.currentPrice.toFixed(2)} (Hurdle +${meta.thresholds.targetUpsidePct}%)</td></tr>`,
+    `<tr><td><strong>Chance of Clearing</strong></td><td>${(latest.pHurdleMet * 100).toFixed(1)}%</td><td>&gt;= ${(meta.thresholds.minHurdleProbability * 100).toFixed(0)}% (At risk &lt; ${(meta.thresholds.driftHurdleProbability * 100).toFixed(0)}%)</td></tr>`,
+    `<tr><td><strong>Downside Case (Worst 5% Avg)</strong></td><td>${latest.cvar5UpsidePct >= 0 ? '+' : ''}${latest.cvar5UpsidePct.toFixed(1)}%</td><td>&gt;= -${meta.thresholds.maxCvar5LossPct.toFixed(0)}%</td></tr>`,
+    (() => {
+      const sym = graph.model.currencySymbol ?? '$';
+      const fmtM = (valM: number): string => {
+        const abs = Math.abs(valM);
+        const sign = valM < 0 ? '-' : '';
+        return abs >= 1000 ? `${sign}${sym}${(abs / 1000).toFixed(1)}B` : `${sign}${sym}${abs.toFixed(0)}M`;
+      };
+      if (graph.model.type === 'ma_acquirer' && latest.acquirerMetrics) {
+        return `<tr><td><strong>P10 / P50 / P90 Deal Value</strong></td><td>${fmtM(latest.p10Price)} / ${fmtM(latest.p50Price)} / ${fmtM(latest.p90Price)}</td><td>Price Paid: ${fmtM(latest.acquirerMetrics.totalPricePaidM)} (Positive NPV hurdle)</td></tr>`;
+      }
+      return `<tr><td><strong>P10 / P50 / P90 Target</strong></td><td>${sym}${latest.p10Price.toFixed(2)} / ${sym}${latest.p50Price.toFixed(2)} / ${sym}${latest.p90Price.toFixed(2)}</td><td>Current: ${sym}${graph.model.currentPrice.toFixed(2)} (Hurdle +${meta.thresholds.targetUpsidePct}%)</td></tr>`;
+    })(),
     `<tr><td><strong>Open Jira Blockers</strong></td><td>${latest.openBlockerCount}</td><td>Critical blockers = 0</td></tr>`,
     '</tbody></table>',
     '<h2>2. Assumption Dependency Table (Synced with Hurdle)</h2>',

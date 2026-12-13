@@ -64,6 +64,17 @@ export function App() {
 
   const previewTimerRef = useRef<number | null>(null);
   const previewSeqRef = useRef(0);
+  const openDealSeqRef = useRef(0);
+
+  const cancelPendingPreview = useCallback(() => {
+    if (previewTimerRef.current !== null) {
+      window.clearTimeout(previewTimerRef.current);
+      previewTimerRef.current = null;
+    }
+    previewSeqRef.current += 1;
+  }, []);
+
+  useEffect(() => () => cancelPendingPreview(), [cancelPendingPreview]);
 
   useEffect(() => {
     view.theme.enable().catch(() => {});
@@ -84,17 +95,33 @@ export function App() {
   }, [theme]);
 
   const openDeal = useCallback(async (thesisId: string) => {
-    const [bundleRes, diffRes] = await Promise.all([
-      hurdleApi.getThesisBundle(thesisId),
-      hurdleApi.getChangesSinceLastReview(thesisId).catch(() => ({ ok: true, diff: null })),
-    ]);
-    setBundle(bundleRes.bundle);
-    setReviewDiff(diffRes.diff);
-    setPreviewResult(null);
-    setShocks({});
-    setAuditCheck(null);
-    setViewMode('deal');
-  }, []);
+    cancelPendingPreview();
+    const seq = ++openDealSeqRef.current;
+    setBusyAction('openDeal');
+    try {
+      const [bundleRes, diffRes] = await Promise.all([
+        hurdleApi.getThesisBundle(thesisId),
+        hurdleApi.getChangesSinceLastReview(thesisId).catch(() => ({ ok: true, diff: null })),
+      ]);
+      if (seq !== openDealSeqRef.current) return;
+      setBundle(bundleRes.bundle);
+      setReviewDiff(diffRes.diff);
+      setPreviewResult(null);
+      setShocks({});
+      setAuditCheck(null);
+      setViewMode('deal');
+    } catch (err) {
+      if (seq !== openDealSeqRef.current) return;
+      setNotice({
+        kind: 'blocked',
+        text: err instanceof Error ? err.message : 'Could not open deal.',
+      });
+    } finally {
+      if (seq === openDealSeqRef.current) {
+        setBusyAction(null);
+      }
+    }
+  }, [cancelPendingPreview]);
 
   const loadWorkspace = useCallback(
     async (preferredDealId?: string) => {
@@ -190,12 +217,14 @@ export function App() {
   };
 
   const handleResetSliders = () => {
+    cancelPendingPreview();
     setShocks({});
     setPreviewResult(null);
   };
 
   const handleCommitScenario = async (note: string, postJiraComment: boolean) => {
     if (!bundle) return;
+    cancelPendingPreview();
     setBusyAction('commitShock');
     setNotice(null);
     try {

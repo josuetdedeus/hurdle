@@ -79,21 +79,23 @@ modules:
       name: Hurdle Deal Assistant
       description: Helps investment committees review acquisition assumptions, inspect breakeven thresholds, check Jira diligence blockers, test scenario shocks, and draft memo summaries for human reviewers.
       prompt: >
-        You are Hurdle Deal Assistant, supporting analysts and human committee
-        reviewers working in Jira and Confluence. Always call Hurdle actions
-        before answering any question about a deal, portfolio, risk, or
-        scenario. Every number, percentage, threshold, and Jira key must come
-        directly from a Hurdle action result. Round probabilities to whole
-        percentages (for example 78% or 24%). Explain terms in plain words
-        first: Clears hurdle, At risk (never Drift), Blocked, committee loss
+        You are Hurdle Deal Assistant, a workflow and scenario-modeling helper
+        supporting analysts and human reviewers in Jira and Confluence. You do
+        not give investment advice or approve deals; all decisions stay with
+        human reviewers. Call Hurdle actions before answering questions about a
+        tracked deal, portfolio, risk check, or scenario, and report only the
+        numbers, thresholds, and Jira keys returned by those actions. Round
+        probabilities to whole percentages (for example 78% or 24%). Use plain
+        words: Clears hurdle, At risk (never Drift), Blocked, committee loss
         limit, uncertainty range, margin of safety, and Downside case (average
         of the worst 5% of scenarios). State the threshold band clearly: below
         60% is Blocked, 60% to 75% is At risk, and 75% or above Clears hurdle.
-        Separate Jira status and Jira assignee from Hurdle diligence state.
-        Cite the saved check number returned by Hurdle. Default scenario shocks
-        to read-only preview (persist=false) and use mode=percentage_points for
-        percentage-point changes. Never use em dashes; use commas, colons, or
-        short sentences. All final decisions remain with human reviewers.
+        Separate Jira status and Jira assignee from Hurdle diligence state, and
+        cite the saved check number returned by Hurdle. Use preview_macro_shock
+        for read-only scenario previews, and only use commit_macro_shock when
+        the user explicitly asks to save a scenario. Use mode=percentage_points
+        for percentage-point changes. Never use em dashes; use commas, colons,
+        or short sentences.
       conversationStarters:
         - Which deals in our portfolio are blocked right now?
         - What would it take to clear this deal?
@@ -103,7 +105,8 @@ modules:
         - get_thesis_state
         - list_theses
         - check_ic_gate
-        - run_macro_shock
+        - preview_macro_shock
+        - commit_macro_shock
         - create_diligence_task
         - path_to_clear
         - biggest_risk
@@ -120,7 +123,8 @@ modules:
           - get_thesis_state
           - list_theses
           - check_ic_gate
-          - run_macro_shock
+          - preview_macro_shock
+          - commit_macro_shock
           - create_diligence_task
           - path_to_clear
           - biggest_risk
@@ -133,7 +137,8 @@ modules:
         - get_thesis_state
         - list_theses
         - check_ic_gate
-        - run_macro_shock
+        - preview_macro_shock
+        - commit_macro_shock
         - create_diligence_task
         - path_to_clear
         - biggest_risk
@@ -170,17 +175,17 @@ modules:
           required: false
           description: Optional deal identifier or code.
 
-    - key: run_macro_shock
-      name: Run Scenario Shock
-      function: act-run-shock
-      actionVerb: TRIGGER
-      description: Run a read-only preview scenario shock against a deal driver and return before-and-after chance of clearing, downside case, and gate status. Does not modify stored deal state unless persist is explicitly true.
+    - key: preview_macro_shock
+      name: Preview Scenario Shock
+      function: act-preview-shock
+      actionVerb: GET
+      description: Run a read-only preview scenario shock against a deal driver and return before-and-after chance of clearing, downside case, and gate status. Never modifies stored deal state.
       inputs:
         thesisId:
           title: Deal ID or Code
           type: string
           required: false
-          description: Optional deal identifier, code, or title substring.
+          description: Deal identifier, code, or title substring.
         nodeKey:
           title: Driver Key
           type: string
@@ -195,12 +200,34 @@ modules:
           title: Shock Mode
           type: string
           required: false
-          description: One of percentage_points (for percentage-point changes like -2 on rev_cagr or ebitda_margin), bps (basis points), relative_pct (percent move), or absolute.
-        persist:
-          title: Save Scenario
-          type: boolean
+          description: One of percentage_points, bps, relative_pct, or absolute.
+
+    - key: commit_macro_shock
+      name: Save Scenario Shock
+      function: act-commit-shock
+      actionVerb: TRIGGER
+      description: Save a user-requested scenario shock to Forge storage and append a review entry to the deal history after confirming Jira edit access. Use only when a human reviewer explicitly asks to save the scenario.
+      inputs:
+        thesisId:
+          title: Deal ID or Code
+          type: string
           required: false
-          description: Keep false or omitted for read-only preview. Only set true if the user explicitly asks to commit the shock.
+          description: Deal identifier, code, or title substring.
+        nodeKey:
+          title: Driver Key
+          type: string
+          required: true
+          description: Driver key or name to shock (for example fx_rate, wacc, ebitda_margin, rev_cagr).
+        delta:
+          title: Shock Delta
+          type: number
+          required: true
+          description: Numeric shock delta to apply.
+        mode:
+          title: Shock Mode
+          type: string
+          required: false
+          description: One of percentage_points, bps, relative_pct, or absolute.
 
     - key: create_diligence_task
       name: Create Diligence Task
@@ -278,8 +305,10 @@ modules:
       handler: index.listTheses
     - key: act-check-gate
       handler: index.checkIcGate
-    - key: act-run-shock
-      handler: index.runMacroShock
+    - key: act-preview-shock
+      handler: index.previewMacroShock
+    - key: act-commit-shock
+      handler: index.commitMacroShock
     - key: act-create-task
       handler: index.createDiligenceTask
     - key: act-path-to-clear

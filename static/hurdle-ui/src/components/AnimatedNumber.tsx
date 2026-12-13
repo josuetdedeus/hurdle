@@ -9,8 +9,10 @@ interface AnimatedNumberProps {
 }
 
 /**
- * Smooth 240ms ease-out count-up/down for tabular numeric figures.
- * Respects `prefers-reduced-motion: reduce`.
+ * Snapshot-consistent numeric readout.
+ * Always renders the exact active snapshot value on frame 0 so sibling metrics,
+ * verdict copy, and gate pills never disagree mid-transition, while pulsing
+ * subtly when the underlying snapshot value changes (respecting reduced motion).
  */
 export const AnimatedNumber: React.FC<AnimatedNumberProps> = ({
   value,
@@ -19,15 +21,13 @@ export const AnimatedNumber: React.FC<AnimatedNumberProps> = ({
   className,
   style,
 }) => {
-  const [display, setDisplay] = useState(value);
-  const fromRef = useRef(value);
-  const rafRef = useRef<number | null>(null);
+  const prevRef = useRef(value);
+  const [pulsing, setPulsing] = useState(false);
 
   useEffect(() => {
-    const startVal = fromRef.current;
-    if (!Number.isFinite(value) || !Number.isFinite(startVal) || Math.abs(value - startVal) < 1e-6) {
-      fromRef.current = value;
-      setDisplay(value);
+    const prev = prevRef.current;
+    prevRef.current = value;
+    if (!Number.isFinite(value) || !Number.isFinite(prev) || Math.abs(value - prev) < 1e-6) {
       return;
     }
 
@@ -35,38 +35,22 @@ export const AnimatedNumber: React.FC<AnimatedNumberProps> = ({
       typeof window !== 'undefined' &&
       window.matchMedia &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
     if (reduced) {
-      fromRef.current = value;
-      setDisplay(value);
       return;
     }
 
-    const startTime = performance.now();
-    const tick = (now: number) => {
-      const t = Math.min(1, (now - startTime) / durationMs);
-      // Cubic ease-out
-      const eased = 1 - Math.pow(1 - t, 3);
-      const current = startVal + (value - startVal) * eased;
-      setDisplay(current);
-      if (t < 1) {
-        rafRef.current = requestAnimationFrame(tick);
-      } else {
-        fromRef.current = value;
-        setDisplay(value);
-      }
-    };
-
-    rafRef.current = requestAnimationFrame(tick);
-    return () => {
-      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
-      fromRef.current = value;
-    };
+    setPulsing(true);
+    const timer = window.setTimeout(() => setPulsing(false), Math.max(160, durationMs));
+    return () => window.clearTimeout(timer);
   }, [value, durationMs]);
 
+  const combinedClass = [className, pulsing ? 'h-num-pulse' : '']
+    .filter(Boolean)
+    .join(' ');
+
   return (
-    <span className={className} style={style}>
-      {format(display)}
+    <span className={combinedClass || undefined} style={style}>
+      {format(value)}
     </span>
   );
 };

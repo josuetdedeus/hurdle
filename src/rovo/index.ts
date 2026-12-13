@@ -36,6 +36,20 @@ export async function runMacroShock(
   return defaultHandlers.runMacroShock(payload, context);
 }
 
+export async function previewMacroShock(
+  payload?: Record<string, unknown>,
+  context?: RovoActionContext,
+) {
+  return defaultHandlers.previewMacroShock(payload, context);
+}
+
+export async function commitMacroShock(
+  payload?: Record<string, unknown>,
+  context?: RovoActionContext,
+) {
+  return defaultHandlers.commitMacroShock(payload, context);
+}
+
 export async function createDiligenceTask(
   payload?: Record<string, unknown>,
   context?: RovoActionContext,

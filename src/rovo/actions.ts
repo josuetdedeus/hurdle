@@ -455,6 +455,14 @@ export interface RovoActionHandlers {
     payload?: Record<string, unknown>,
     context?: RovoActionContext,
   ): Promise<Record<string, unknown>>;
+  previewMacroShock(
+    payload?: Record<string, unknown>,
+    context?: RovoActionContext,
+  ): Promise<Record<string, unknown>>;
+  commitMacroShock(
+    payload?: Record<string, unknown>,
+    context?: RovoActionContext,
+  ): Promise<Record<string, unknown>>;
   createDiligenceTask(
     payload?: Record<string, unknown>,
     context?: RovoActionContext,
@@ -1072,6 +1080,14 @@ export function createRovoActionHandlers(
       };
     },
 
+    async previewMacroShock(payload = {}, context) {
+      return this.runMacroShock({ ...payload, persist: false }, context);
+    },
+
+    async commitMacroShock(payload = {}, context) {
+      return this.runMacroShock({ ...payload, persist: true }, context);
+    },
+
     async draftIcSummary(payload = {}, context) {
       const resolved = await resolveThesisStrict(
         orchestrator,
@@ -1096,11 +1112,26 @@ export function createRovoActionHandlers(
             ? 'At risk'
             : 'Blocked';
 
+      const sym = bundle.graph.model.currencySymbol ?? '$';
+      const fmtM = (valM: number): string => {
+        const abs = Math.abs(valM);
+        const sign = valM < 0 ? '-' : '';
+        if (abs >= 1000) return `${sign}${sym}${(abs / 1000).toFixed(1)}B`;
+        return `${sign}${sym}${abs.toFixed(0)}M`;
+      };
+
+      const valuationLine =
+        bundle.graph.model.type === 'ma_acquirer' && latest.acquirerMetrics
+          ? `- **Deal Value vs Price Paid (${fmtM(latest.acquirerMetrics.totalPricePaidM)}):** Median ${fmtM(latest.p50Price)} (${latest.p50UpsidePct >= 0 ? '+' : ''}${latest.p50UpsidePct.toFixed(1)}% NPV/Price), P10 to P90 range ${fmtM(latest.p10Price)} to ${fmtM(latest.p90Price)}.`
+          : bundle.graph.model.type === 'credit_coverage'
+            ? `- **Interest Coverage (Covenant ${bundle.graph.model.currentPrice.toFixed(2)}x):** Median ${latest.p50Price.toFixed(2)}x (${latest.p50UpsidePct >= 0 ? '+' : ''}${latest.p50UpsidePct.toFixed(1)}%), P10 to P90 range ${latest.p10Price.toFixed(2)}x to ${latest.p90Price.toFixed(2)}x.`
+            : `- **Valuation Margin (Offer ${sym}${bundle.graph.model.currentPrice.toFixed(2)}):** Median ${sym}${latest.p50Price.toFixed(2)} (${latest.p50UpsidePct >= 0 ? '+' : ''}${latest.p50UpsidePct.toFixed(1)}%), P10 to P90 range ${sym}${latest.p10Price.toFixed(2)} to ${sym}${latest.p90Price.toFixed(2)}.`;
+
       const markdownDraft = [
         `## Investment Committee Summary: ${bundle.meta.title} (${bundle.meta.code})`,
         `- **Approval Gate Status:** ${gateWord} (Snapshot #${head?.sequence ?? 1}, verified \`${head?.hash.slice(0, 12) ?? 'pending'}\`)`,
         `- **Verdict:** ${latest.verdictSentence}`,
-        `- **Valuation Margin (Offer $${bundle.graph.model.currentPrice.toFixed(2)}):** Median $${latest.p50Price.toFixed(2)} (${latest.p50UpsidePct >= 0 ? '+' : ''}${latest.p50UpsidePct.toFixed(1)}%), P10-P90 range $${latest.p10Price.toFixed(2)} to $${latest.p90Price.toFixed(2)}.`,
+        valuationLine,
         `- **Downside case (average of worst 5% of scenarios):** ${latest.cvar5UpsidePct >= 0 ? '+' : ''}${latest.cvar5UpsidePct.toFixed(1)}% (committee limit: -${bundle.meta.thresholds.maxCvar5LossPct.toFixed(0)}%).`,
         `- **What Has to Be True:**`,
         ...topTruths.map((s) => `  - ${s}`),

@@ -43,8 +43,8 @@
     "synergyPhaseIn": [0.2, 0.55, 0.85, 1.0, 1.0],
     "costToAchieveM": 400,
     "taxRate": 0.21,
-    "daPctOfRevenue": 0.06,
-    "capexPctOfRevenue": 0.08,
+    "daPctOfRevenue": 0.0862,
+    "capexPctOfRevenue": 0.1388,
     "nwcPctOfDeltaRevenue": 0.04,
     "hurdleRiskPremium": 0.005
   },
@@ -76,11 +76,11 @@
       "upsideValue": 0.30,
       "minValue": 0.10,
       "maxValue": 0.40,
-      "tooltip": "Normalized CDMO utilization margin recovering from FY2023 trough of 16.7% ($714M).",
+      "tooltip": "Analyst recovery estimate (24%) from Catalent FY2023 trough of 16.7% ($714M Adjusted EBITDA on $4,280M revenue; FY2023 Capex was $594M or 13.9% of revenue).",
       "source": {
-        "kind": "filing",
-        "label": "From filing",
-        "citation": "Catalent FY2023 Form 10-K: FY2023 Adjusted EBITDA $714M (16.7%); recovery is an analyst estimate"
+        "kind": "analyst",
+        "label": "Analyst estimate",
+        "citation": "Catalent FY2023 Form 10-K reported 16.7% Adjusted EBITDA ($714M) and $594M Capex (13.9%); 24% steady-state margin is an analyst recovery estimate"
       }
     },
     {
@@ -88,16 +88,16 @@
       "label": "Discount Rate (WACC)",
       "kind": "macro",
       "unit": "percent",
-      "baseValue": 0.0785,
+      "baseValue": 0.0783,
       "downsideValue": 0.095,
       "upsideValue": 0.068,
       "minValue": 0.05,
       "maxValue": 0.14,
-      "tooltip": "Pharmaceutical cost of capital.",
+      "tooltip": "Point-in-time February 2024 Drugs (Pharmaceutical) industry cost of capital (Damodaran Jan 2024).",
       "source": {
         "kind": "damodaran",
-        "label": "Industry data, Damodaran Jan 2026",
-        "citation": "NYU Stern wacc.html: Drugs (Pharmaceutical), 228 firms, WACC 7.85%"
+        "label": "Point-in-time Damodaran 2024",
+        "citation": "NYU Stern Jan 2024 wacc.html: Drugs (Pharmaceutical), WACC 7.83% (10Y US Treasury Feb 5, 2024 = 4.16%)"
       }
     },
     {

@@ -37,7 +37,8 @@ function formatDriverNum(value: number, unit: AssumptionUnit): string {
 function evaluateCandidateMean(params: {
   driverIdx: number;
   candidateMean: number;
-  nodeSamples: Float64Array[];
+  rawNodeSamples: Float64Array[];
+  clampedNodeSamples: Float64Array[];
   baseMeans: Float64Array;
   resolvedDrivers: ResolvedDriver[];
   graph: ThesisGraph;
@@ -45,11 +46,17 @@ function evaluateCandidateMean(params: {
   meta: ThesisMeta;
   upsideScratch: Float64Array;
   vectorScratch: Float64Array;
-}): { pHurdle: number; cvar5: number; passes: boolean; reason: 'hurdle_prob' | 'cvar5' | 'pass' } {
+}): {
+  pHurdle: number;
+  cvar5: number;
+  passes: boolean;
+  reason: 'hurdle_prob' | 'cvar5' | 'roic' | 'synergy_coverage' | 'pass';
+} {
   const {
     driverIdx,
     candidateMean,
-    nodeSamples,
+    rawNodeSamples,
+    clampedNodeSamples,
     baseMeans,
     resolvedDrivers,
     graph,
@@ -66,13 +73,51 @@ function evaluateCandidateMean(params: {
   const targetUpsidePct =
     graph.model.type === 'ma_acquirer' ? 0 : meta.thresholds.targetUpsidePct;
 
+  // Check deterministic acquirer gate rules (ROIC spread, synergy coverage) at candidateMean
+  if (
+    graph.model.type === 'ma_acquirer' &&
+    (meta.thresholds.minRoicSpreadBps !== undefined ||
+      meta.thresholds.minSynergyCoverageRatio !== undefined)
+  ) {
+    for (let i = 0; i < nodeCount; i++) {
+      vectorScratch[i] =
+        i === driverIdx ? clampNodeValue(targetNode, candidateMean) : baseMeans[i];
+    }
+    const detPt = evaluateValuation(graph.model, layout, vectorScratch, false);
+    if (
+      meta.thresholds.minRoicSpreadBps !== undefined &&
+      detPt.year3Roic !== undefined &&
+      detPt.wacc !== undefined
+    ) {
+      const spreadBps = Math.round((detPt.year3Roic - detPt.wacc) * 10000);
+      if (spreadBps < meta.thresholds.minRoicSpreadBps - 100) {
+        return { pHurdle: 0, cvar5: 0, passes: false, reason: 'roic' };
+      }
+    }
+    if (
+      meta.thresholds.minSynergyCoverageRatio !== undefined &&
+      detPt.totalPricePaidM !== undefined &&
+      detPt.standaloneValueM !== undefined &&
+      detPt.pvSynergiesM !== undefined
+    ) {
+      const prem = Math.max(0, detPt.totalPricePaidM - detPt.standaloneValueM);
+      if (prem > 0) {
+        const cov = detPt.pvSynergiesM / prem;
+        if (cov < meta.thresholds.minSynergyCoverageRatio * 0.8) {
+          return { pHurdle: 0, cvar5: 0, passes: false, reason: 'synergy_coverage' };
+        }
+      }
+    }
+  }
+
   let hits = 0;
   for (let t = 0; t < trials; t++) {
     for (let i = 0; i < nodeCount; i++) {
       if (i === driverIdx) {
-        vectorScratch[i] = clampNodeValue(targetNode, nodeSamples[i][t] + shift);
+        // Shift the pre-clamp raw draw, then clamp once (no double-clamping distortion)
+        vectorScratch[i] = clampNodeValue(targetNode, rawNodeSamples[i][t] + shift);
       } else {
-        vectorScratch[i] = nodeSamples[i][t];
+        vectorScratch[i] = clampedNodeSamples[i][t];
       }
     }
     const pt = evaluateValuation(graph.model, layout, vectorScratch);
@@ -104,11 +149,9 @@ function evaluateCandidateMean(params: {
 
 /**
  * Computes exact "What has to be true" single-variable breakeven thresholds
- * using Common Random Numbers and 14-step bisection.
- * - If the quantitative rules currently pass, solves for the exact adverse value
- *   where the gate fails (P(Hurdle) < minimum or CVaR 5% breaches limit).
- * - If the quantitative rules currently fail, solves in the favorable direction
- *   to find the exact value needed to clear the hurdle ("What would it take to clear?").
+ * using full-trial Common Random Numbers (pre-clamp raw draws) and 14-step bisection
+ * across each driver's full modeled [minValue, maxValue] bounds, enforcing all active
+ * quantitative gate rules (hurdle probability, CVaR 5%, ROIC spread, synergy coverage).
  */
 export function computeBreakevens(params: {
   meta: ThesisMeta;
@@ -116,8 +159,10 @@ export function computeBreakevens(params: {
   resolvedDrivers: ResolvedDriver[];
   tornado: TornadoSensitivity[];
   nodeSamples: Float64Array[];
+  rawNodeSamples?: Float64Array[];
   currentPHurdle: number;
   currentCvar5: number;
+  quantPassesOverride?: boolean;
 }): BreakevenDriver[] {
   const {
     meta,
@@ -125,8 +170,10 @@ export function computeBreakevens(params: {
     resolvedDrivers,
     tornado,
     nodeSamples,
+    rawNodeSamples,
     currentPHurdle,
     currentCvar5,
+    quantPassesOverride,
   } = params;
 
   const nodeCount = resolvedDrivers.length;
@@ -134,14 +181,8 @@ export function computeBreakevens(params: {
     return [];
   }
 
-  // Use a deterministic subsample (up to 1,200 CRN draws) for sub-40ms total runtime
-  // while preserving exact Common Random Numbers smoothness.
   const fullTrials = nodeSamples[0].length;
-  const sampleCount = Math.min(fullTrials, 1200);
-  const subSamples =
-    sampleCount === fullTrials
-      ? nodeSamples
-      : nodeSamples.map((arr) => arr.subarray(0, sampleCount));
+  const rawSamples = rawNodeSamples ?? nodeSamples;
 
   const layout = compileValuationLayout(graph);
   const baseMeans = new Float64Array(nodeCount);
@@ -149,14 +190,16 @@ export function computeBreakevens(params: {
     baseMeans[i] = resolvedDrivers[i].shockedValue;
   }
 
-  const upsideScratch = new Float64Array(sampleCount);
+  const upsideScratch = new Float64Array(fullTrials);
   const vectorScratch = new Float64Array(nodeCount);
   const tornadoByKey = new Map(tornado.map((t) => [t.nodeKey, t]));
 
   const cvarFloor = -Math.abs(meta.thresholds.maxCvar5LossPct);
   const quantPassesNow =
-    currentPHurdle >= meta.thresholds.minHurdleProbability &&
-    currentCvar5 >= cvarFloor;
+    quantPassesOverride !== undefined
+      ? quantPassesOverride
+      : currentPHurdle >= meta.thresholds.minHurdleProbability &&
+        currentCvar5 >= cvarFloor;
 
   const results: BreakevenDriver[] = [];
 
@@ -185,16 +228,22 @@ export function computeBreakevens(params: {
     // If passing now, search in adverse direction; if failing now, search in favorable direction
     const searchUp = quantPassesNow ? !positiveHelps : positiveHelps;
 
-    const span = Math.max(driver.effectiveStdDev * 6, Math.abs(currentVal) * 0.45, 0.08);
+    // Search the full declared [minValue, maxValue] range whenever defined on the node
+    const fallbackSpan = Math.max(driver.effectiveStdDev * 6, Math.abs(currentVal) * 0.5, 0.1);
     const bound = searchUp
-      ? Math.min(node.maxValue ?? currentVal + span, currentVal + span)
-      : Math.max(node.minValue ?? currentVal - span, currentVal - span);
+      ? node.maxValue !== undefined
+        ? Math.max(currentVal, node.maxValue)
+        : currentVal + fallbackSpan
+      : node.minValue !== undefined
+        ? Math.min(currentVal, node.minValue)
+        : currentVal - fallbackSpan;
 
     const evalAt = (candidateMean: number) =>
       evaluateCandidateMean({
         driverIdx: i,
         candidateMean,
-        nodeSamples: subSamples,
+        rawNodeSamples: rawSamples,
+        clampedNodeSamples: nodeSamples,
         baseMeans,
         resolvedDrivers,
         graph,

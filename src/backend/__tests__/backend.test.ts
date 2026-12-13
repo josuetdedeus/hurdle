@@ -390,7 +390,8 @@ describe('Chapter 3: Atlassian Backbone Verification Suite', () => {
     expect(keys).toContain(STORAGE_KEYS.thesisMeta(meta.id));
     expect(keys).toContain(STORAGE_KEYS.thesisGraph(meta.id));
     expect(keys).toContain(STORAGE_KEYS.thesisLatest(meta.id));
-    expect(keys).toContain(STORAGE_KEYS.thesisAudit(meta.id));
+    expect(keys).toContain(STORAGE_KEYS.thesisAuditHead(meta.id));
+    expect(keys).toContain(STORAGE_KEYS.thesisAuditEntry(meta.id, 1));
 
     // Confirm latest simulation partition stays tiny (< 30 KiB)
     const latestBytes = Buffer.byteLength(JSON.stringify(result), 'utf8');
@@ -493,7 +494,7 @@ describe('Chapter 3: Atlassian Backbone Verification Suite', () => {
     expect(parsed.rows.length).toBe(graph.nodes.length);
 
     const waccRow = parsed.rows.find((r) => r.key === 'wacc');
-    expect(waccRow?.baseValue).toBeCloseTo(0.0934, 4);
+    expect(waccRow?.baseValue).toBeCloseTo(0.0811, 4);
     const synRow = parsed.rows.find((r) => r.key === 'synergy_realization');
     expect(synRow?.linkedIssueKeys).toContain('FIN-2');
 
@@ -665,7 +666,7 @@ describe('Chapter 3: Atlassian Backbone Verification Suite', () => {
 
     // 5. Analyst edits Confluence memo table -> Sync from Confluence updates graph
     const page = state.pages.get(seeded.confluencePageId!)!;
-    page.value = page.value.replace('9.34%', '11.20%');
+    page.value = page.value.replace('8.11%', '11.20%');
     const syncRes = await orchestrator.syncFromConfluenceMemo(
       seeded.bundle.meta.id,
       undefined,

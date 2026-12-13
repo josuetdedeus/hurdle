@@ -431,8 +431,9 @@ export class HurdleOrchestrator {
       auditHash: snap.hash,
     });
     if (decisionPageId && decisionPageId !== nextMeta.decisionRecordPageId) {
+      const freshMeta = (await this.store.getMeta(thesisId)) ?? nextMeta;
       const withPage: ThesisMeta = {
-        ...nextMeta,
+        ...freshMeta,
         decisionRecordPageId: decisionPageId,
       };
       await this.store.saveMeta(withPage);
@@ -523,8 +524,9 @@ export class HurdleOrchestrator {
       overrideReason: trimmed,
     });
     if (decisionPageId && decisionPageId !== nextMeta.decisionRecordPageId) {
+      const freshMeta = (await this.store.getMeta(thesisId)) ?? nextMeta;
       const withPage: ThesisMeta = {
-        ...nextMeta,
+        ...freshMeta,
         decisionRecordPageId: decisionPageId,
       };
       await this.store.saveMeta(withPage);
@@ -578,8 +580,9 @@ export class HurdleOrchestrator {
       auditHash: snap.hash,
     });
     if (decisionPageId && decisionPageId !== nextMeta.decisionRecordPageId) {
+      const freshMeta = (await this.store.getMeta(thesisId)) ?? nextMeta;
       const withPage: ThesisMeta = {
-        ...nextMeta,
+        ...freshMeta,
         decisionRecordPageId: decisionPageId,
       };
       await this.store.saveMeta(withPage);

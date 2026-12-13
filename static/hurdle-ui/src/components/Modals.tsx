@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Download, Page, TableRows, Xmark } from 'iconoir-react';
 import { hurdleApi } from '../api';
 import type { AssumptionNode, ThesisBundle } from '../types';
@@ -461,12 +461,24 @@ export const NewDealModal: React.FC<NewDealModalProps> = ({
     }
   };
 
+  const mountedRef = useRef(true);
+  const asyncSeqRef = useRef(0);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      asyncSeqRef.current += 1;
+    };
+  }, []);
+
   const handleFindAttachments = async () => {
+    const seq = ++asyncSeqRef.current;
     setLocalBusy('list');
     setErrorMsg(null);
     setProposalFilename(null);
     try {
       const res = await hurdleApi.listJiraAttachments(issueKey);
+      if (!mountedRef.current || seq !== asyncSeqRef.current) return;
       setAttachments(res.attachments);
       if (res.attachments.length > 0) {
         setSelectedAttachmentId(res.attachments[0].id);
@@ -477,15 +489,17 @@ export const NewDealModal: React.FC<NewDealModalProps> = ({
         );
       }
     } catch (err) {
+      if (!mountedRef.current || seq !== asyncSeqRef.current) return;
       setErrorMsg(err instanceof Error ? err.message : 'Could not load Jira attachments.');
     } finally {
-      setLocalBusy(null);
+      if (mountedRef.current && seq === asyncSeqRef.current) setLocalBusy(null);
     }
   };
 
   const handleInspectAttachment = async () => {
     const att = attachments.find((a) => a.id === selectedAttachmentId);
     if (!att) return;
+    const seq = ++asyncSeqRef.current;
     setLocalBusy('inspect');
     setErrorMsg(null);
     try {
@@ -493,23 +507,27 @@ export const NewDealModal: React.FC<NewDealModalProps> = ({
         attachmentId: att.id,
         filename: att.filename,
       });
+      if (!mountedRef.current || seq !== asyncSeqRef.current) return;
       loadProposalIntoEditor(
         res.proposal.filename,
         res.proposal.mapped,
         res.proposal.warnings,
       );
     } catch (err) {
+      if (!mountedRef.current || seq !== asyncSeqRef.current) return;
       setErrorMsg(err instanceof Error ? err.message : 'Could not parse spreadsheet.');
     } finally {
-      setLocalBusy(null);
+      if (mountedRef.current && seq === asyncSeqRef.current) setLocalBusy(null);
     }
   };
 
   const handleInspectConfluence = async () => {
+    const seq = ++asyncSeqRef.current;
     setLocalBusy('confluence');
     setErrorMsg(null);
     try {
       const res = await hurdleApi.inspectConfluencePageImport(confluenceRef);
+      if (!mountedRef.current || seq !== asyncSeqRef.current) return;
       setResolvedPageId(res.pageId);
       loadProposalIntoEditor(
         res.pageTitle,
@@ -517,9 +535,10 @@ export const NewDealModal: React.FC<NewDealModalProps> = ({
         res.proposal.warnings,
       );
     } catch (err) {
+      if (!mountedRef.current || seq !== asyncSeqRef.current) return;
       setErrorMsg(err instanceof Error ? err.message : 'Could not read Confluence page.');
     } finally {
-      setLocalBusy(null);
+      if (mountedRef.current && seq === asyncSeqRef.current) setLocalBusy(null);
     }
   };
 

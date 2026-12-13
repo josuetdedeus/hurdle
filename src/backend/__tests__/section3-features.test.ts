@@ -139,8 +139,8 @@ describe('Section 3: Post-Close Tracking, Confluence Decision Record, Zero-PII P
     );
 
     const avgo = (await orchestrator.getThesisBundle('deal-avgo-vmw'))!;
-    // 1. Broadcom / VMware seeded with $8.5B 3-year EBITDA bridge milestones
-    expect(avgo.meta.postCloseMilestones?.length).toBe(3);
+    // 1. Broadcom / VMware seeded with its primary-source disclosed $8.5B 3-year EBITDA milestone (zero fabricated Y1/Y2 numbers)
+    expect(avgo.meta.postCloseMilestones?.length).toBe(1);
     const totalPromised = avgo.meta.postCloseMilestones!.reduce((s, m) => s + m.promisedAmountM, 0);
     expect(totalPromised).toBe(8500);
 

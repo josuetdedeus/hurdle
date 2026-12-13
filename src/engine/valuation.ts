@@ -118,11 +118,17 @@ export function evaluateValuation(
     const wacc = Math.max(0.025, readVal(values, layout.waccIdx, 0.085));
     const hurdleRiskPremium = model.hurdleRiskPremium ?? 0;
     const hurdleRate = Math.max(0.03, wacc + hurdleRiskPremium);
+    // Textbook corporate finance (Koller/McKinsey, Damodaran):
+    // - Standalone operating FCF and standalone terminal value discount at target WACC.
+    // - Incremental synergies discount at hurdleRate (wacc + hurdleRiskPremium).
+    // - Cost synergies do NOT grow forever in perpetuity (0% perpetual growth: FCF_cost / hurdleRate).
+    // - Revenue synergies deduct proportional Capex and NWC reinvestment and grow at termGrowth.
     const termGrowth = Math.min(
-      hurdleRate - 0.015,
+      wacc - 0.015,
       readVal(values, layout.termGrowthIdx, 0.025),
     );
-    const spread = Math.max(0.015, hurdleRate - termGrowth);
+    const standaloneSpread = Math.max(0.015, wacc - termGrowth);
+    const synergyRevSpread = Math.max(0.015, hurdleRate - termGrowth);
 
     const taxRate = Math.max(0, Math.min(0.45, model.taxRate ?? 0.21));
     const daPct = Math.max(0, model.daPctOfRevenue ?? 0.04);
@@ -144,16 +150,25 @@ export function evaluateValuation(
         ? model.synergyPhaseIn
         : [0.25, 0.6, 0.9, 1.0, 1.0];
     const costToAchieveM = Math.max(0, model.costToAchieveM ?? 0);
+    const hasMarginRamp =
+      model.initialEbitdaMargin !== undefined &&
+      Number.isFinite(model.initialEbitdaMargin);
+    const initialMargin = model.initialEbitdaMargin ?? ebitdaMargin;
+    const rampYears = Math.max(1, Math.min(years, model.marginRampYears ?? Math.min(4, years)));
 
     let rev = model.baseRevenueM * customerRetention;
+    let prevRevSyn = 0;
     let pvStandaloneFcf = 0;
     let pvSynergyFcf = 0;
     let lastStandaloneFcf = 0;
-    let lastSteadySynFcf = 0;
+    let lastSteadyCostSynFcf = 0;
+    let lastSteadyRevSynFcf = 0;
     let lastEbitda = 0;
     let lastGrossSynEbitda = 0;
-    let discountFactor = 1;
-    const invStep = 1 / (1 + hurdleRate);
+    let standaloneDf = 1;
+    let synergyDf = 1;
+    const invStandaloneStep = 1 / (1 + wacc);
+    const invSynergyStep = 1 / (1 + hurdleRate);
 
     let y1Ebit = 0;
     let y1Syn = 0;
@@ -170,7 +185,11 @@ export function evaluateValuation(
     for (let t = 1; t <= years; t++) {
       const prevRev = rev;
       rev = rev * (1 + revCagr);
-      const ebitda = rev * ebitdaMargin;
+      const yearMargin = hasMarginRamp
+        ? initialMargin +
+          (ebitdaMargin - initialMargin) * Math.min(1, t / rampYears)
+        : ebitdaMargin;
+      const ebitda = rev * yearMargin;
       const da = rev * daPct;
       const ebit = ebitda - da;
 
@@ -182,17 +201,31 @@ export function evaluateValuation(
           Math.max(0, rev - prevRev) * nwcPct;
 
       const p = phaseIn[Math.min(t - 1, phaseIn.length - 1)] ?? 1.0;
-      const grossSynEbitda =
-        (runRateCostSynM + runRateRevSynM * ebitdaMargin) *
-        p *
-        synergyRealization;
+      const costSynThisYear = runRateCostSynM * p * synergyRealization;
+      const revSynThisYear = runRateRevSynM * p * synergyRealization;
+      const deltaRevSyn = Math.max(0, revSynThisYear - prevRevSyn);
+      prevRevSyn = revSynThisYear;
+
+      const revSynEbitda = revSynThisYear * yearMargin;
+      const revSynDa = revSynThisYear * daPct;
+      const revSynEbit = revSynEbitda - revSynDa;
+      // Revenue synergies carry proportional Capex and incremental NWC reinvestment
+      const revSynFcf =
+        revSynEbit * (1 - taxRate) +
+        revSynDa -
+        revSynThisYear * capexPct -
+        deltaRevSyn * nwcPct;
+
+      const grossSynEbitda = costSynThisYear + revSynEbitda;
       const ctaThisYear =
         t === 1 ? costToAchieveM * 0.6 : t === 2 ? costToAchieveM * 0.4 : 0;
-      const netSynFcf = (grossSynEbitda - ctaThisYear) * (1 - taxRate);
+      const costSynFcf = (costSynThisYear - ctaThisYear) * (1 - taxRate);
+      const netSynFcf = costSynFcf + revSynFcf;
 
-      discountFactor *= invStep;
-      pvStandaloneFcf += standaloneFcf * fxFactor * discountFactor;
-      pvSynergyFcf += netSynFcf * fxFactor * discountFactor;
+      standaloneDf *= invStandaloneStep;
+      synergyDf *= invSynergyStep;
+      pvStandaloneFcf += standaloneFcf * fxFactor * standaloneDf;
+      pvSynergyFcf += netSynFcf * fxFactor * synergyDf;
 
       if (t === 1) {
         y1Ebit = ebit * fxFactor;
@@ -205,7 +238,7 @@ export function evaluateValuation(
         y2Cta = ctaThisYear * fxFactor;
       }
       if (t === y3Target) {
-        y3Nopat = (ebit + grossSynEbitda) * (1 - taxRate) * fxFactor;
+        y3Nopat = (ebit + costSynThisYear + revSynEbit) * (1 - taxRate) * fxFactor;
       }
 
       if (cfSchedule) {
@@ -213,7 +246,12 @@ export function evaluateValuation(
       }
 
       lastStandaloneFcf = standaloneFcf;
-      lastSteadySynFcf = grossSynEbitda * (1 - taxRate);
+      lastSteadyCostSynFcf = costSynThisYear * (1 - taxRate);
+      lastSteadyRevSynFcf =
+        revSynEbit * (1 - taxRate) +
+        revSynDa -
+        revSynThisYear * capexPct -
+        Math.max(0, revSynThisYear * termGrowth) * nwcPct;
       lastEbitda = ebitda;
       lastGrossSynEbitda = grossSynEbitda;
     }
@@ -229,13 +267,16 @@ export function evaluateValuation(
       tvSynergy = lastGrossSynEbitda * exitMultiple * fxFactor;
     } else {
       tvStandalone =
-        ((lastStandaloneFcf * (1 + termGrowth)) / spread) * fxFactor;
-      tvSynergy =
-        ((lastSteadySynFcf * (1 + termGrowth)) / spread) * fxFactor;
+        ((lastStandaloneFcf * (1 + termGrowth)) / standaloneSpread) * fxFactor;
+      // Cost synergies are a flat 0%-growth perpetuity; revenue synergies grow at termGrowth
+      const tvCostSyn = (lastSteadyCostSynFcf / hurdleRate) * fxFactor;
+      const tvRevSyn =
+        ((lastSteadyRevSynFcf * (1 + termGrowth)) / synergyRevSpread) * fxFactor;
+      tvSynergy = tvCostSyn + tvRevSyn;
     }
 
-    const standaloneValueM = pvStandaloneFcf + tvStandalone * discountFactor;
-    const pvSynergiesM = pvSynergyFcf + tvSynergy * discountFactor;
+    const standaloneValueM = pvStandaloneFcf + tvStandalone * standaloneDf;
+    const pvSynergiesM = pvSynergyFcf + tvSynergy * synergyDf;
     const totalValueM = standaloneValueM + pvSynergiesM;
     const npvToAcquirerM = totalValueM - totalPricePaidM;
     const npvPctOfPrice = (npvToAcquirerM / totalPricePaidM) * 100;

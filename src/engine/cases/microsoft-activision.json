@@ -45,9 +45,9 @@
     "runRateRevenueSynergiesM": 1800,
     "synergyPhaseIn": [0.2, 0.5, 0.85, 1.0, 1.0],
     "costToAchieveM": 500,
-    "taxRate": 0.19,
-    "daPctOfRevenue": 0.035,
-    "capexPctOfRevenue": 0.03,
+    "taxRate": 0.15,
+    "daPctOfRevenue": 0.0519,
+    "capexPctOfRevenue": 0.0091,
     "nwcPctOfDeltaRevenue": 0.02,
     "hurdleRiskPremium": 0.005
   },
@@ -74,16 +74,16 @@
       "label": "EBITDA Margin",
       "kind": "operating",
       "unit": "percent",
-      "baseValue": 0.392,
-      "downsideValue": 0.31,
-      "upsideValue": 0.45,
+      "baseValue": 0.4221,
+      "downsideValue": 0.34,
+      "upsideValue": 0.47,
       "minValue": 0.15,
       "maxValue": 0.58,
-      "tooltip": "FY2021 operating income $3,259M (37.0% EBIT margin) plus D&A implies ~39.2% EBITDA margin.",
+      "tooltip": "FY2021 operating income $3,259M (37.0% EBIT margin) plus $457M D&A (5.19% of revenue) equals 42.2% GAAP EBITDA margin; Capex $80M (0.91%) and effective tax rate ~15%.",
       "source": {
         "kind": "filing",
         "label": "From filing",
-        "citation": "Activision Blizzard FY2021 Form 10-K: Operating income $3,259M on $8,803M revenue"
+        "citation": "Activision Blizzard FY2021 Form 10-K: Operating income $3,259M + D&A $457M = $3,716M on $8,803M revenue; Capex $80M; effective tax rate 14.5%"
       }
     },
     {
@@ -91,16 +91,16 @@
       "label": "Discount Rate (WACC)",
       "kind": "macro",
       "unit": "percent",
-      "baseValue": 0.0844,
-      "downsideValue": 0.102,
-      "upsideValue": 0.072,
-      "minValue": 0.055,
+      "baseValue": 0.0731,
+      "downsideValue": 0.092,
+      "upsideValue": 0.062,
+      "minValue": 0.05,
       "maxValue": 0.15,
-      "tooltip": "Industry cost of capital for Software (Entertainment).",
+      "tooltip": "Point-in-time January 2022 Software (Entertainment) industry cost of capital (Damodaran Jan 2022).",
       "source": {
         "kind": "damodaran",
-        "label": "Industry data, Damodaran Jan 2026",
-        "citation": "NYU Stern wacc.html: Software (Entertainment), 77 firms, WACC 8.44%"
+        "label": "Point-in-time Damodaran 2022",
+        "citation": "NYU Stern Jan 2022 wacc.html: Software (Entertainment), WACC 7.31% (10Y US Treasury Jan 18, 2022 = 1.87%)"
       }
     },
     {

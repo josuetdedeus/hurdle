@@ -278,7 +278,8 @@ describe('Chapter 4: Shared Rovo Agent & Forge MCP Server Actions', () => {
 
     const after = shockAbs.after as { pHurdleMetPct: number; gateLabel: string };
     expect(Number.isInteger(after.pHurdleMetPct)).toBe(true);
-    expect(after.pHurdleMetPct).toBeGreaterThan(20);
+    expect(after.pHurdleMetPct).toBeGreaterThan(5);
+    expect(after.pHurdleMetPct).toBeLessThan(25);
 
     // Whole-percent probabilities + plain-English gateLabel + threshold band
     const listRes = await actions.listTheses();
