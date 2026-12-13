@@ -1,0 +1,27 @@
+{
+  "liveProduction": {
+    "loadMs": 5370,
+    "rows": 12,
+    "hasDevTab": false,
+    "hasBacktestTab": true,
+    "hasAcmeDeal": false,
+    "hasMalaysianDeal": false,
+    "hasGuardCollapsed": true,
+    "hasZeroConsolePageError": true
+  },
+  "staticChecks": {
+    "manifestMemoryMB": true,
+    "manifestHasDeleteConfluence": true,
+    "manifestDropsReadComment": true,
+    "manifestZeroExternalEgress": true,
+    "manifestSplitShockVerbs": true,
+    "resolverCount": 29,
+    "docsNoEmDash": true,
+    "docsNoFluffWord": true,
+    "docsNoStaleMinus22Limit": true,
+    "docsNoAddDealMismatch": true,
+    "devpostHasAll7StandardSections": true,
+    "privacyHasDeleteConfluence": true,
+    "methodologyHasValidationAppendix": true
+  }
+}

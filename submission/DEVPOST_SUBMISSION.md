@@ -88,7 +88,7 @@ Works on any Jira Cloud site with zero manual setup (Confluence is optional; Jir
 ## Accomplishments we're proud of
 
 - **Zero-egress institutional quant engine inside Forge:** 5,000 correlated Student-t trials plus Common Random Numbers breakevens run locally inside Forge in under 250 ms, verified by an independent rebuild script across all 12 international deals with a maximum parity difference of **$0.0047M**.
-- **60 automated tests passing across backend, engine, Rovo/MCP, and UI** (`55` backend/engine tests + `5` UI component tests), including Excel `IRR()` parity, Monte Carlo `1/sqrt(N)` convergence, Gaussian analytic checks, `fast-check` monotonicity invariants, 10 adversarial spreadsheet regression files, permission refusal tests, and full 25-resolver integration coverage.
+- **60 automated tests passing across backend, engine, Rovo/MCP, and UI** (`55` backend/engine tests + `5` UI component tests), including Excel `IRR()` parity, Monte Carlo `1/sqrt(N)` convergence, Gaussian analytic checks, `fast-check` monotonicity invariants, 10 adversarial spreadsheet regression files, permission refusal tests, and full 29-resolver backend coverage.
 - **Honest point-in-time backtest inside the product:** Every figure, equation, sensitivity table, and small-sample limitation is visible in the app and documented in `docs/METHODOLOGY.md`.
 
 ---

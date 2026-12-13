@@ -43,7 +43,7 @@ Published evidence shows the cost of that gap:
 ## Documentation
 
 - [docs/METHODOLOGY.md](docs/METHODOLOGY.md): Plain-English financial model, equations, Damodaran Jan 2026 sources, committee rules, limitations, and Section 8 Validation Appendix (IRR parity, Monte Carlo convergence, analytic checks, 12-deal independent rebuild parity `<= 0.0047M`, F-13 method sensitivity, backtest summary).
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): Forge runtime (`512 MB`, `nodejs24.x`, `arm64`), 12 Forge modules, 25 resolvers, `asUser()` security boundary, per-snapshot KVS audit chain, and 60 automated tests.
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): Forge runtime (`512 MB`, `nodejs24.x`, `arm64`), 12 Forge modules, 29 resolvers, `asUser()` security boundary, per-snapshot KVS audit chain, and 60 automated tests.
 - [qa/rovo-transcript.md](qa/rovo-transcript.md) and [qa/mcp-transcript.md](qa/mcp-transcript.md): 25-question Rovo transcript and 9/9 production Forge MCP tool transcript against the 12-deal portfolio.
 - [submission/PRIVACY_POLICY.md](submission/PRIVACY_POLICY.md) and [submission/TERMS_OF_SERVICE.md](submission/TERMS_OF_SERVICE.md).
 

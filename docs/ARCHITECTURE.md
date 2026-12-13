@@ -72,6 +72,6 @@ Pure TypeScript module with zero Atlassian or network dependencies:
 
 ## Verification
 
-- **Automated tests (`npm test`, `npm run test:ui`):** 60 passing tests (`55` backend/engine tests across 14 files + `5` React UI component tests) covering deterministic simulation, Excel `IRR()` parity, analytical Gaussian verification, Monte Carlo convergence, `fast-check` property invariants, 10 adversarial regression spreadsheets, all 25 Forge resolvers, `asUser()` permission refusal, concurrent 10-way audit writes, auto-revert loop safety, all 9 Rovo/MCP tools, and 12 point-in-time international deals.
+- **Automated tests (`npm test`, `npm run test:ui`):** 60 passing tests (`55` backend/engine tests across 14 files + `5` React UI component tests) covering deterministic simulation, Excel `IRR()` parity, analytical Gaussian verification, Monte Carlo convergence, `fast-check` property invariants, 10 adversarial regression spreadsheets, all 29 Forge resolvers, `asUser()` permission refusal, concurrent 10-way audit writes, auto-revert loop safety, all 9 Rovo/MCP tools, and 12 point-in-time international deals.
 - **Independent rebuild verification:** `qa/v5-proof/deals/rebuild-12-deals.ts` independently rebuilds all 12 deals without calling `valuation.ts`; maximum standalone valuation difference is `0.0047M`.
 - **Live Forge verification:** 25-question Rovo transcript (`qa/rovo-transcript.md`), 9/9 Forge MCP tool transcript (`qa/mcp-transcript.md`), and live Forge production (`v3.0.0`) browser verification on `one-atlas-zqwo.atlassian.net`.

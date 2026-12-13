@@ -105,7 +105,7 @@ const ARCH_HTML = `<!DOCTYPE html>
 
   <div class="footer">
     <span><strong>8 minimal Forge scopes:</strong> storage:app · read/write:jira-work · read/write/delete:page:confluence · read:space:confluence · write:comment:confluence</span>
-    <span><strong>Verified:</strong> 60 automated tests (55 backend + 5 UI) · 25 Forge resolvers · Max 12-deal rebuild parity diff: 0.0047M</span>
+    <span><strong>Verified:</strong> 60 automated tests (55 backend + 5 UI) · 29 Forge resolvers · Max 12-deal rebuild parity diff: 0.0047M</span>
   </div>
 </body>
 </html>`;
