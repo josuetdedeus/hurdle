@@ -1,0 +1,37 @@
+[
+  {
+    "step": "prod-seed-12-deals",
+    "ms": 20059,
+    "rows": 12
+  },
+  {
+    "step": "prod-legacy-sweep-reset",
+    "ms": 9014,
+    "resetBanner": "Updated\nRemoved 12 demo deals, 27 Jira tickets.\nDismiss"
+  },
+  {
+    "step": "prod-final-seed-12-deals",
+    "ms": 11314,
+    "rows": 12
+  },
+  {
+    "step": "fullscreen-frame-metrics",
+    "fullScreenOk": true,
+    "box": {
+      "innerWidth": 1681,
+      "clientWidth": 1666,
+      "scrollWidth": 1666
+    }
+  },
+  {
+    "step": "verify-install-link",
+    "installTitle": "Loading https://id.atlassian.com/login/authorize?continue=https%3A%2F%2Fdeveloper.atlassian.com%2Fconsole%2Finstall%2F86ef8c82-251e-4857-95fa-67837e29e99b%3Fsignature%3DAYABeN25nvSx1o7q53K9%252BbsdmzcAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%252Bp%252F3TVP9xHS2BrU5DRRucBCo55seSUadGVNFlBPIKWyQAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDD74yQwuYcDiZ8bZGAIBEIA7Y2O5W3MazOhvVD%252BaKvD87vSUe%252BFwdHnyVWiJ50raVhGVkZYdP7ikngKKXPPZCLd9JPN0LUjAQJe7500AB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgEb7mRDP9ZxE%252FBLoXxfqfyPAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMsNbtS9OvddCp4Ko5AgEQgDv7zzeNZ%252F7C5PGu5QYqi8xMSF2bzOeArMAWknErH6kHO6SIKcLRslgYB6jd824UuHUjfE%252Bos3kpfO2XrQAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%252BKtEGSGT6kdt0QRpkn6D%252FlVEAe00cNrsqABdwWzTe4oOGzMAAAB%252BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAxhiWVCJfriBa5gd3ICARCAO%252FOG9kUgwCARrfvcr%252BdihYLewfGnSJxydW3rOTa%252BG0ZPNa51a3GBlnbdYlf3SLu9bl1aum5PY0N81Q6lAgAAAAAMAAAQAAAAAAAAAAAAAAAAAIPzC7C01R%252F%252Bfb62iFzo6uf%252F%252F%252F%252F%252FAAAAAQAAAAAAAAAAAAAAAQAAADJJ2DF%252F2t3UdUceBHTUXYZ0VEhgoeTJcjvvNX42PVpyoe7%252BG0qv75ZJxQ%252BLSBnePIrS4SFkXutd8Y%252B%252FyHUyscg%252Frl4%253D%26product%3Djira%26product%3Dconfluence&token=eyJraWQiOiJtaWNyb3MvaWQtYXV0aGVudGljYXRpb24vYmZjdjljcDBycHF2c25vNCIsImFsZyI6IlJTMjU2In0.eyJtYXJrZWRWZXJpZmllZCI6ImZhbHNlIiwibG9naW5UeXBlIjoic2Vzc2lvblJlZnJlc2giLCJjb250YWluZXJUeXBlIjoiZ2xvYmFsIiwiaXNzIjoibWljcm9zL2lkLWF1dGhlbnRpY2F0aW9uIiwidXNlcklkIjoiNzEyMDIwOmJmY2MzNDZjLTAyZmQtNDQ0NC1iZGYyLWQxMTRiNGU3YTFiMiIsInRyYW5zYWN0aW9uSWQiOiJhcC1zb3V0aGVhc3QtMnxmMTIyZDFmMy02ZmNlLTRiODAtODYwNS0xODcxNmRmYjhmYjgiLCJpc1NsYWNrQXBwU291cmNlIjoiZmFsc2UiLCJhdWQiOiJsaW5rLXNpZ25hdHVyZS12YWxpZGF0b3IiLCJuYmYiOjE3OTcxNzA5MTIsInNjb3BlIjoiTG9naW4iLCJ2ZXJpZmljYXRpb25UeXBlIjoidmVyaWZ5IiwiZXhwIjoxNzk3MTcxMDMyLCJpYXQiOjE3OTcxNzA5MTIsImp0aSI6IjY3NDk0NjY1LTI4M2UtNGU5OC04NDU1LTFkYWNjNWJlZTljYyIsImhhc2hlZENzcmZUb2tlbiI6IjFmZjQ5MDZlNDdjZjg2YTg2NDQ4MmNiZDE0M2ZhNDQ2M2VhYzNmNjNlNTk0MGVjZTM0YzdmYzA0NDQ3MTMwMjkifQ.T5JwRPv9dWdu0XNqOpqTRuwIPaf-xhKDiy3at46BfcmZzTPl0oMYkMljcCw_NuTR514OFbimWK2aAwA_DiwokfIwkXVKvOKZ80M3kiR4qBsPZktgveniyYxb7mdJi-KU5zjIJf8mFr9xrg0UCP802yq0rK34GYXU2duPI7QIL0sbORuRTZsZtntP8oQVHjGRJqlijLJcDvH9X1n9P5Zvu0UGDEkomw718xTn_JMPp9SQBUM1RfwrFgQd_9PUhVAExOta4NjkR1pNGU89Kfli-BXcbIB0gLU3RiHeCiCKX503Mtn4WvsBZjsKGqIIZo5vhke-bQss1abGzeo5IeKpzQ",
+    "mentionsHurdle": false,
+    "mentionsInstallFlow": false
+  },
+  {
+    "step": "verify-no-legacy-tickets",
+    "noLegacyFound": true,
+    "snippet": "Skip to:\nTop Bar\nSidebar\nMain Content\nExpand sidebar\nSwitch apps and sites\nJira\nPress enter to navigate to advanced search with your text query\nConnect apps\nCreate\nAsk Rovo\nOver 9 Notifications\n9+\nHelp\nSettings\njosuetdedeus@gmail.com\nAll work\nSearch all apps\nS"
+  }
+]
