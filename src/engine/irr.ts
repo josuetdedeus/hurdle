@@ -56,12 +56,15 @@ export function solveIrr(
   }
   if (!hasPositive || !hasNegative) return null;
 
+  const cfScale = Math.max(1, ...cashFlows.map((c) => Math.abs(c)));
+  const npvTol = 1e-10 * cfScale;
+
   // 1. Fast guarded Newton-Raphson around initial guess
   let r = Number.isFinite(guess) && guess > -0.9 ? guess : 0.1;
   for (let iter = 0; iter < 30; iter++) {
     const f = computeNpv(r, cashFlows);
     if (!Number.isFinite(f)) break;
-    if (Math.abs(f) < 1e-7) {
+    if (Math.abs(f) < npvTol) {
       return r;
     }
     const df = computeNpvDerivative(r, cashFlows);
@@ -69,7 +72,7 @@ export function solveIrr(
     const nextR = r - f / df;
     if (!Number.isFinite(nextR) || nextR <= -0.99 || nextR > 10.0) break;
     if (Math.abs(nextR - r) < 1e-9) {
-      if (Math.abs(computeNpv(nextR, cashFlows)) < 1e-4) {
+      if (Math.abs(computeNpv(nextR, cashFlows)) < 1e-4 * cfScale) {
         return nextR;
       }
       break;
@@ -91,8 +94,8 @@ export function solveIrr(
     const b = grid[i + 1];
     const fa = computeNpv(a, cashFlows);
     const fb = computeNpv(b, cashFlows);
-    if (Math.abs(fa) < 1e-7) return a;
-    if (Math.abs(fb) < 1e-7) return b;
+    if (Math.abs(fa) < npvTol) return a;
+    if (Math.abs(fb) < npvTol) return b;
     if (fa * fb < 0) {
       lo = a;
       hi = b;
@@ -108,7 +111,7 @@ export function solveIrr(
   for (let iter = 0; iter < 60; iter++) {
     const mid: number = 0.5 * (low + high);
     const fMid = computeNpv(mid, cashFlows);
-    if (Math.abs(fMid) < 1e-8 || high - low < 1e-9) {
+    if (Math.abs(fMid) < 1e-8 * cfScale || high - low < 1e-9) {
       return mid;
     }
     if (fLo * fMid <= 0) {

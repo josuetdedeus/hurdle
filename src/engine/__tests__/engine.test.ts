@@ -144,9 +144,10 @@ describe('Chapter 2: Hurdle Core Quant Engine', () => {
     expect(baseline.staleNodeCount).toBe(0);
     expect(baseline.acquirerMetrics).toBeDefined();
 
-    // Histogram counts sum exactly to trials
+    // Histogram spans P0.5..P99.5 (99% visible body) without endpoint spike clamping
     const totalCount = baseline.histogram.reduce((acc, b) => acc + b.count, 0);
-    expect(totalCount).toBe(DEFAULT_SIMULATION_TRIALS);
+    expect(totalCount).toBeGreaterThanOrEqual(Math.floor(DEFAULT_SIMULATION_TRIALS * 0.985));
+    expect(totalCount).toBeLessThanOrEqual(DEFAULT_SIMULATION_TRIALS);
     expect(baseline.histogram.length).toBe(50);
 
     // Tornado variance shares sum to ~100%

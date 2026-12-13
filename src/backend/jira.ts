@@ -264,9 +264,19 @@ export function classifyJiraIssueState(
   let diligenceState: JiraDiligenceState = 'in_progress';
   let flaggedReason: string | undefined;
 
+  const isDoneStatus =
+    statusCategoryKey === 'done' ||
+    statusLower === 'done' ||
+    statusLower === 'verified' ||
+    statusLower === 'closed' ||
+    statusLower === 'resolved';
+
   if (hasNativeJiraFlag(fields)) {
     diligenceState = 'flagged';
     flaggedReason = 'Jira native Impediment flag active';
+  } else if (isDoneStatus) {
+    // Moving a diligence ticket to Done/Verified/Resolved overrides any stale text label (e.g. leftover "flagged")
+    diligenceState = 'verified';
   } else if (labels.some((l) => FLAGGED_LABELS.has(l))) {
     diligenceState = 'flagged';
     const matched = labels.find((l) => FLAGGED_LABELS.has(l));
@@ -274,14 +284,6 @@ export function classifyJiraIssueState(
   } else if (FLAGGED_STATUS_TOKENS.some((tok) => statusLower.includes(tok))) {
     diligenceState = 'flagged';
     flaggedReason = `Issue status is "${statusName}"`;
-  } else if (
-    statusCategoryKey === 'done' ||
-    statusLower === 'done' ||
-    statusLower === 'verified' ||
-    statusLower === 'closed' ||
-    statusLower === 'resolved'
-  ) {
-    diligenceState = 'verified';
   } else if (isDueDateOverdue(fields.duedate, nowMs)) {
     diligenceState = 'overdue';
   } else {
@@ -333,29 +335,50 @@ export function mergeClassifiedIntoBinding(
 export async function discoverJiraProjects(
   client: ProductRequestClient = createDefaultProductClient(),
 ): Promise<SiteProject[]> {
-  const res = await client.requestJira(
-    route`/rest/api/3/project/search?maxResults=50&orderBy=name`,
-    { headers: { Accept: 'application/json' } },
-  );
-  if (!res.ok) {
-    throw new Error(
-      `Jira project discovery failed (${res.status} ${res.statusText})`,
+  const projects: SiteProject[] = [];
+  const seenKeys = new Set<string>();
+  let startAt = 0;
+
+  for (let page = 0; page < 5; page++) {
+    const res = await client.requestJira(
+      route`/rest/api/3/project/search?maxResults=50&startAt=${startAt}&orderBy=name`,
+      { headers: { Accept: 'application/json' } },
     );
+    if (!res.ok) {
+      if (page === 0) {
+        throw new Error(
+          `Jira project discovery failed (${res.status} ${res.statusText})`,
+        );
+      }
+      break;
+    }
+    const data = (await res.json()) as {
+      values?: Array<{
+        id: string;
+        key: string;
+        name: string;
+        projectTypeKey?: string;
+      }>;
+      isLast?: boolean;
+      total?: number;
+    };
+    const batch = data.values ?? [];
+    for (const p of batch) {
+      const key = String(p.key);
+      if (seenKeys.has(key)) continue;
+      seenKeys.add(key);
+      projects.push({
+        id: String(p.id),
+        key,
+        name: String(p.name),
+        projectTypeKey: p.projectTypeKey,
+      });
+    }
+    if (data.isLast || batch.length < 50) break;
+    startAt += batch.length;
   }
-  const data = (await res.json()) as {
-    values?: Array<{
-      id: string;
-      key: string;
-      name: string;
-      projectTypeKey?: string;
-    }>;
-  };
-  return (data.values ?? []).map((p) => ({
-    id: String(p.id),
-    key: String(p.key),
-    name: String(p.name),
-    projectTypeKey: p.projectTypeKey,
-  }));
+
+  return projects;
 }
 
 interface JiraIssueTypeCandidate {

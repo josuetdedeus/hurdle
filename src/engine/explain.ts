@@ -338,18 +338,20 @@ export function diffAuditSnapshots(
   for (const key of allDriverKeys) {
     const before = beforeDrivers[key];
     const after = afterDrivers[key];
-    if (
-      before !== undefined &&
-      after !== undefined &&
-      Math.abs(after - before) > 1e-6
-    ) {
+    const changed =
+      (before === undefined && after !== undefined) ||
+      (before !== undefined && after === undefined) ||
+      (before !== undefined &&
+        after !== undefined &&
+        Math.abs(after - before) > 1e-6);
+    if (changed) {
       const node = nodeByKey.get(key);
       driverChanges.push({
         key,
         label: node?.label ?? key,
         unit: node?.unit ?? 'ratio',
-        before,
-        after,
+        before: before ?? 0,
+        after: after ?? 0,
       });
     }
   }

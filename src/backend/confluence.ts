@@ -380,22 +380,42 @@ export async function discoverConfluenceSpaces(
   client: ProductRequestClient = createDefaultProductClient(),
 ): Promise<{ available: boolean; spaces: ConfluenceSpaceInfo[] }> {
   try {
-    const res = await client.requestConfluence(
-      route`/wiki/api/v2/spaces?limit=25&status=current`,
-      { headers: { Accept: 'application/json' } },
-    );
-    if (!res.ok) {
-      return { available: false, spaces: [] };
+    const spaces: ConfluenceSpaceInfo[] = [];
+    const seenIds = new Set<string>();
+    let cursor: string | undefined;
+
+    for (let page = 0; page < 5; page++) {
+      const url = cursor
+        ? route`/wiki/api/v2/spaces?limit=50&status=current&cursor=${cursor}`
+        : route`/wiki/api/v2/spaces?limit=50&status=current`;
+      const res = await client.requestConfluence(url, {
+        headers: { Accept: 'application/json' },
+      });
+      if (!res.ok) {
+        if (page === 0) return { available: false, spaces: [] };
+        break;
+      }
+      const data = (await res.json()) as {
+        results?: Array<{ id: string; key: string; name: string; type?: string }>;
+        _links?: { next?: string };
+      };
+      for (const s of data.results ?? []) {
+        const id = String(s.id);
+        if (seenIds.has(id)) continue;
+        seenIds.add(id);
+        spaces.push({
+          id,
+          key: String(s.key),
+          name: String(s.name),
+          type: s.type,
+        });
+      }
+      const nextLink = data._links?.next;
+      if (!nextLink) break;
+      const cursorMatch = nextLink.match(/[?&]cursor=([^&]+)/);
+      if (!cursorMatch) break;
+      cursor = decodeURIComponent(cursorMatch[1]);
     }
-    const data = (await res.json()) as {
-      results?: Array<{ id: string; key: string; name: string; type?: string }>;
-    };
-    const spaces: ConfluenceSpaceInfo[] = (data.results ?? []).map((s) => ({
-      id: String(s.id),
-      key: String(s.key),
-      name: String(s.name),
-      type: s.type,
-    }));
     return { available: true, spaces };
   } catch {
     // Graceful degradation on Jira-only sites where Confluence is not installed

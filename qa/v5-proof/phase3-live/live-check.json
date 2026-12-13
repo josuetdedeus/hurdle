@@ -1,0 +1,28 @@
+[
+  {
+    "step": "portfolio layout & tokens (F-25)",
+    "metrics": {
+      "scrollWidth": 1647,
+      "clientWidth": 1647,
+      "hasOverflowX": false,
+      "bgSubtle": "#F8F8F8"
+    }
+  },
+  {
+    "step": "new deal guided form (F-23, F-24)",
+    "modalChecks": {
+      "hasDialogRole": true,
+      "hasTablist": true,
+      "hasTaxInput": true
+    }
+  },
+  {
+    "step": "deal detail a11y & width (F-24, F-25)",
+    "dealMetrics": {
+      "hasTabpanel": true,
+      "scrollWidth": 1666,
+      "clientWidth": 1666,
+      "hasOverflowX": false
+    }
+  }
+]

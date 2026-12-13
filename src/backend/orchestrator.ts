@@ -102,13 +102,20 @@ function isDoneOrApprovalStatus(
   statusName?: string | null,
   statusCategoryKey?: string | null,
 ): boolean {
-  if ((statusCategoryKey ?? '').toLowerCase() === 'done') return true;
   const s = (statusName ?? '').trim().toLowerCase();
+  if (
+    s &&
+    /\b(disapproved?|not\s+approved|unapproved|rejected?|declined?|cancel(?:led|ed)?)\b/.test(
+      s,
+    )
+  ) {
+    return false;
+  }
+  if ((statusCategoryKey ?? '').toLowerCase() === 'done') return true;
   if (!s) return false;
   return (
     s === 'done' ||
-    s.includes('approved') ||
-    s.includes('approve') ||
+    /\bapproved?\b/.test(s) ||
     s === 'closed' ||
     s === 'completed' ||
     s === 'complete' ||
@@ -297,11 +304,11 @@ export class HurdleOrchestrator {
       });
     }
 
-    // Order flagship AVGO-VMW first, then by updatedAt desc
+    // Order cleanly by updatedAt desc, then title asc (no hardcoded single-deal pin)
     summaries.sort((a, b) => {
-      if (a.code === 'AVGO-VMW') return -1;
-      if (b.code === 'AVGO-VMW') return 1;
-      return b.updatedAt.localeCompare(a.updatedAt);
+      const timeCmp = b.updatedAt.localeCompare(a.updatedAt);
+      if (timeCmp !== 0) return timeCmp;
+      return a.title.localeCompare(b.title);
     });
     return summaries;
   }
@@ -802,6 +809,9 @@ export class HurdleOrchestrator {
       updatedAt: nowIso,
     };
 
+    const prevLatest = await this.store.getLatestResult(thesisId);
+    const activeShocks = prevLatest?.appliedShocks ?? [];
+
     const result = runSimulation(
       nextMeta,
       nextGraph,
@@ -809,7 +819,7 @@ export class HurdleOrchestrator {
         trials: DEFAULT_SIMULATION_TRIALS,
         degreesOfFreedom: DEFAULT_DEGREES_OF_FREEDOM,
         seed: DEFAULT_SIMULATION_SEED,
-        shocks: [],
+        shocks: activeShocks,
         triggerSource: 'manual',
         actor,
       },
@@ -1276,6 +1286,9 @@ export class HurdleOrchestrator {
       updatedAt: nowIso,
     };
 
+    const prevLatestForSync = await this.store.getLatestResult(thesisId);
+    const activeShocksForSync = prevLatestForSync?.appliedShocks ?? [];
+
     const result = runSimulation(
       nextMeta,
       nextGraph,
@@ -1283,7 +1296,7 @@ export class HurdleOrchestrator {
         trials: DEFAULT_SIMULATION_TRIALS,
         degreesOfFreedom: DEFAULT_DEGREES_OF_FREEDOM,
         seed: DEFAULT_SIMULATION_SEED,
-        shocks: [],
+        shocks: activeShocksForSync,
         triggerSource: 'confluence_sync',
         actor,
       },
@@ -1791,7 +1804,7 @@ export class HurdleOrchestrator {
       {
         gate: gateLabelWords(result.gateStatus),
         rawStatus: result.gateStatus,
-        chanceOfClearing: Math.round(result.pHurdleMet * 1000) / 10,
+        chanceOfClearing: Math.round(result.pHurdleMet * 100),
         cvar5: result.cvar5UpsidePct,
         openBlockers: result.openBlockerCount,
         updatedAt: result.computedAt,

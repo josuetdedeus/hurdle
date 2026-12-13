@@ -412,42 +412,67 @@ export const DealDetailView: React.FC<DealDetailViewProps> = ({
       )}
 
       {/* Navigation Tabs */}
-      <div className="h-tabs" role="tablist" aria-label="Deal sections">
+      <div
+        className="h-tabs"
+        role="tablist"
+        aria-label="Deal sections"
+        onKeyDown={(e) => {
+          const order: DealTab[] = ['overview', 'scenarios', 'post_close', 'changes', 'history'];
+          const idx = order.indexOf(tab);
+          if (e.key === 'ArrowRight') {
+            e.preventDefault();
+            setTab(order[(idx + 1) % order.length]);
+          } else if (e.key === 'ArrowLeft') {
+            e.preventDefault();
+            setTab(order[(idx - 1 + order.length) % order.length]);
+          }
+        }}
+      >
         <button
+          id="tab-overview"
           role="tab"
           aria-selected={tab === 'overview'}
+          aria-controls="panel-overview"
           className={`h-tab ${tab === 'overview' ? 'active' : ''}`}
           onClick={() => setTab('overview')}
         >
           Overview
         </button>
         <button
+          id="tab-scenarios"
           role="tab"
           aria-selected={tab === 'scenarios'}
+          aria-controls="panel-scenarios"
           className={`h-tab ${tab === 'scenarios' ? 'active' : ''}`}
           onClick={() => setTab('scenarios')}
         >
           Scenarios{activeShockList.length > 0 ? ` (${activeShockList.length})` : ''}
         </button>
         <button
+          id="tab-post-close"
           role="tab"
           aria-selected={tab === 'post_close'}
+          aria-controls="panel-post-close"
           className={`h-tab ${tab === 'post_close' ? 'active' : ''}`}
           onClick={() => setTab('post_close')}
         >
           Post-close ({(meta.postCloseMilestones ?? []).length})
         </button>
         <button
+          id="tab-changes"
           role="tab"
           aria-selected={tab === 'changes'}
+          aria-controls="panel-changes"
           className={`h-tab ${tab === 'changes' ? 'active' : ''}`}
           onClick={() => setTab('changes')}
         >
           Changes since last review
         </button>
         <button
+          id="tab-history"
           role="tab"
           aria-selected={tab === 'history'}
+          aria-controls="panel-history"
           className={`h-tab ${tab === 'history' ? 'active' : ''}`}
           onClick={() => setTab('history')}
         >
@@ -457,7 +482,7 @@ export const DealDetailView: React.FC<DealDetailViewProps> = ({
 
       {/* TAB: OVERVIEW */}
       {tab === 'overview' && (
-        <div>
+        <div id="panel-overview" role="tabpanel" aria-labelledby="tab-overview">
           {/* 3 Key Figures (large Geist Mono, plain labels underneath) */}
           <div className="h-metric-grid">
             <div className="h-metric-card">
@@ -1302,6 +1327,7 @@ export const DealDetailView: React.FC<DealDetailViewProps> = ({
                   >
                     <input
                       className="h-input"
+                      aria-label="Milestone title"
                       placeholder="Milestone (e.g. Cloud platform migration)"
                       value={msTitle}
                       onChange={(e) => setMsTitle(e.target.value)}
@@ -1309,6 +1335,7 @@ export const DealDetailView: React.FC<DealDetailViewProps> = ({
                     />
                     <select
                       className="h-select"
+                      aria-label="Milestone category"
                       value={msCategory}
                       onChange={(e) =>
                         setMsCategory(e.target.value as PostCloseMilestone['category'])
@@ -1321,6 +1348,7 @@ export const DealDetailView: React.FC<DealDetailViewProps> = ({
                     </select>
                     <input
                       className="h-input mono"
+                      aria-label="Promised amount in millions"
                       type="number"
                       min="0"
                       placeholder="Promised ($M)"
@@ -1329,6 +1357,7 @@ export const DealDetailView: React.FC<DealDetailViewProps> = ({
                     />
                     <input
                       className="h-input mono"
+                      aria-label="Delivered amount in millions"
                       type="number"
                       min="0"
                       placeholder="Delivered ($M)"
@@ -1337,6 +1366,7 @@ export const DealDetailView: React.FC<DealDetailViewProps> = ({
                     />
                     <input
                       className="h-input"
+                      aria-label="Target timeline"
                       placeholder="Target (Year 1)"
                       value={msTarget}
                       onChange={(e) => setMsTarget(e.target.value)}

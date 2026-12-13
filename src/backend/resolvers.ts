@@ -47,7 +47,7 @@ import {
   type SavedImportMapping,
 } from './spreadsheetImport';
 
-export const APP_VERSION = '3.0.0';
+export const APP_VERSION = '5.0.0';
 
 function extractCapabilities(context: Record<string, unknown>): SiteCapabilities {
   const ext = (context.extension ?? {}) as Record<string, unknown>;

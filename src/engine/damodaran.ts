@@ -78,7 +78,7 @@ export interface DamodaranDriverDefaults {
  * - Annualized firm-value volatility (sigma_V) captures multi-driver asset risk.
  * - Single-driver operating standard deviations are conservative fractions of
  *   industry dispersion bounded to realistic corporate finance ranges:
- *     - WACC std dev: 0.75% (75 bps) for lower-vol sectors up to 1.25% (125 bps) for high-vol sectors.
+ *     - WACC std dev: 0.60% (60 bps) for lower-vol sectors up to 1.25% (125 bps) for high-vol sectors.
  *     - EBITDA margin std dev: clamped 1.5% to 4.5% proportional to firmValueStdDev.
  *     - 5Y Revenue CAGR std dev: clamped 2.0% to 5.5% proportional to firmValueStdDev.
  */

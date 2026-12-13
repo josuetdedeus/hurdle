@@ -52,8 +52,8 @@ function fakeHash(seedStr: string): string {
   return (part(h1) + part(h2) + part(h1 ^ h2) + part(h1 + h2)).repeat(2);
 }
 
-const demoSeeds = createPortfolioDemoDeals('KAN', BASE_ISO);
-const icKeys = ['KAN-12', 'KAN-17', 'KAN-21'];
+const demoSeeds = createPortfolioDemoDeals('CD', BASE_ISO);
+const icKeys = ['CD-12', 'CD-17', 'CD-21', 'CD-25'];
 
 const bundles = new Map<string, ThesisBundle>();
 
@@ -88,6 +88,7 @@ demoSeeds.forEach((seed, idx) => {
       trials: DEFAULT_SIMULATION_TRIALS,
       degreesOfFreedom: DEFAULT_DEGREES_OF_FREEDOM,
       seed: DEFAULT_SIMULATION_SEED,
+      triggerSource: 'manual',
     },
     BASE_TIME,
   );
@@ -108,8 +109,8 @@ demoSeeds.forEach((seed, idx) => {
     sequence: 1,
     prevHash: '0'.repeat(64),
     hash: fakeHash(`${meta.id}-1`),
-    triggerSource: 'committee_review',
-    actor: 'IC Secretariat',
+    triggerSource: 'manual',
+    actor: 'Committee reviewer',
     summary: 'Initial committee baseline after management presentation.',
     gateStatus: idx === 2 ? 'DRIFT' : 'CLEARED',
     pHurdleMet: Math.min(0.95, latest.pHurdleMet + (idx === 2 ? 0.23 : 0.04)),
@@ -133,8 +134,8 @@ demoSeeds.forEach((seed, idx) => {
     sequence: 2,
     prevHash: prevSnap.hash,
     hash: fakeHash(`${meta.id}-2`),
-    triggerSource: idx === 2 ? 'jira_webhook' : 'manual_edit',
-    actor: idx === 2 ? 'Jira Trigger' : 'Josue De Deus',
+    triggerSource: idx === 2 ? 'jira_event' : 'manual',
+    actor: idx === 2 ? 'Jira automation' : 'Analyst',
     summary:
       idx === 2
         ? 'Flagged critical diligence ticket KAN-23 widened insurer renewal variance.'
@@ -193,8 +194,9 @@ function toSummary(bundle: ThesisBundle): ThesisSummaryItem {
     gateStatus: bundle.latest.gateStatus,
     pHurdleMet: bundle.latest.pHurdleMet,
     cvar5UpsidePct: bundle.latest.cvar5UpsidePct,
-    p50UpsidePct: bundle.latest.p50UpsidePct,
+    baseUpsidePct: bundle.latest.baseUpsidePct,
     openBlockerCount: bundle.latest.openBlockerCount,
+    staleNodeCount: bundle.latest.staleNodeCount,
     primaryBlocker,
     hasActiveOverride: Boolean(
       bundle.meta.activeOverride &&
@@ -215,21 +217,21 @@ function resolveModuleAndActive(): {
     case 'empty':
       return { moduleKey: 'hurdle-project-page', empty: true };
     case 'issue-panel':
-      return { moduleKey: 'hurdle-issue-panel', activeThesisId: 'deal-sda-acq' };
+      return { moduleKey: 'hurdle-issue-panel', activeThesisId: 'deal-msft-atvi' };
     case 'issue-panel-cleared':
-      return { moduleKey: 'hurdle-issue-panel', activeThesisId: 'deal-mhm-acq' };
+      return { moduleKey: 'hurdle-issue-panel', activeThesisId: 'deal-avgo-vmw' };
     case 'issue-glance':
-      return { moduleKey: 'hurdle-issue-context', activeThesisId: 'deal-sda-acq' };
+      return { moduleKey: 'hurdle-issue-context', activeThesisId: 'deal-msft-atvi' };
     case 'confluence-macro':
-      return { moduleKey: 'hurdle-memo-macro', activeThesisId: 'deal-mhm-acq' };
+      return { moduleKey: 'hurdle-memo-macro', activeThesisId: 'deal-avgo-vmw' };
     case 'deal-cleared':
     case 'deal-shock':
     case 'deal-show-math':
-      return { moduleKey: 'hurdle-project-page', activeThesisId: 'deal-mhm-acq' };
+      return { moduleKey: 'hurdle-project-page', activeThesisId: 'deal-avgo-vmw' };
     case 'deal-at-risk':
-      return { moduleKey: 'hurdle-project-page', activeThesisId: 'deal-hcl-acq' };
+      return { moduleKey: 'hurdle-project-page', activeThesisId: 'deal-pfe-sgen' };
     case 'deal-blocked':
-      return { moduleKey: 'hurdle-project-page', activeThesisId: 'deal-sda-acq' };
+      return { moduleKey: 'hurdle-project-page', activeThesisId: 'deal-msft-atvi' };
     case 'portfolio':
     default:
       return { moduleKey: 'hurdle-project-page' };
@@ -263,36 +265,41 @@ if (
     case 'getSiteBootstrap': {
       const theses = isEmpty ? [] : Array.from(bundles.values()).map(toSummary);
       const resp: SiteBootstrapResponse = {
+        ok: true,
         capabilities: {
+          hasJira: true,
+          hasConfluence: true,
           moduleKey: cfg.moduleKey,
-          projectKey: 'KAN',
-          issueKey: cfg.activeThesisId === 'deal-sda-acq' ? 'KAN-21' : 'KAN-12',
+          projectKey: 'CD',
+          issueKey: cfg.activeThesisId === 'deal-msft-atvi' ? 'CD-21' : 'CD-12',
         },
         projects: [
-          { id: '10001', key: 'KAN', name: 'ASEAN M&A Pipeline' },
+          { id: '10001', key: 'CD', name: 'Corporate Development' },
           { id: '10002', key: 'IC', name: 'Investment Committee' },
         ],
         confluenceAvailable: true,
         confluenceSpaces: [{ id: '20001', key: 'DEALS', name: 'Deal Memos' }],
         theses,
-        activeThesisId: isEmpty ? undefined : cfg.activeThesisId,
+        activeThesisId: isEmpty ? null : (cfg.activeThesisId ?? null),
         macroPresets: MACRO_SHOCK_PRESETS,
         validatorHeartbeat: {
           lastCheckedAt: BASE_ISO,
-          lastIssueKey: 'KAN-21',
+          lastIssueKey: 'CD-21',
           lastResult: 'blocked',
+          lastMessage: 'Blocked on UK CMA diligence check.',
+          totalChecks: 3,
         },
       };
       return resp;
     }
 
     case 'getThesisBundle': {
-      const id = (payload?.thesisId as string) ?? cfg.activeThesisId ?? 'deal-mhm-acq';
+      const id = (payload?.thesisId as string) ?? cfg.activeThesisId ?? 'deal-avgo-vmw';
       return { ok: true, bundle: bundles.get(id) ?? null };
     }
 
     case 'getChangesSinceLastReview': {
-      const id = (payload?.thesisId as string) ?? 'deal-mhm-acq';
+      const id = (payload?.thesisId as string) ?? 'deal-avgo-vmw';
       const b = bundles.get(id);
       if (!b || b.auditTrail.length < 2) return { ok: true, diff: null };
       const fromSnapshot = b.auditTrail[0];
@@ -306,6 +313,7 @@ if (
             : `${fromSnapshot.gateStatus} to ${toSnapshot.gateStatus}`,
         pHurdleDeltaPp: (toSnapshot.pHurdleMet - fromSnapshot.pHurdleMet) * 100,
         cvar5DeltaPp: toSnapshot.cvar5UpsidePct - fromSnapshot.cvar5UpsidePct,
+        baseUpsideDeltaPct: toSnapshot.baseUpsidePct - fromSnapshot.baseUpsidePct,
         driverChanges: [
           {
             key: b.graph.nodes[0].key,
@@ -316,13 +324,13 @@ if (
           },
         ],
         jiraChanges:
-          id === 'deal-sda-acq'
-            ? [{ issueKey: 'KAN-23', before: 'in_progress', after: 'flagged' }]
+          id === 'deal-msft-atvi'
+            ? [{ issueKey: 'CD-23', before: 'in_progress', after: 'flagged' }]
             : [],
         plainSummary:
-          id === 'deal-sda-acq'
-            ? 'Blocked since Dec 8 IC Review. Flagging KAN-23 cut the chance of clearing the hurdle by 23 percentage points.'
-            : 'Deal remains on track since Dec 8 IC Review with updated FX spot and verified Jira checks.',
+          id === 'deal-msft-atvi'
+            ? 'Blocked since Dec 8 IC Review. Flagging CD-23 blocked approval.'
+            : 'Deal remains on track since Dec 8 IC Review with verified Jira checks.',
       };
       return { ok: true, diff };
     }
@@ -340,6 +348,7 @@ if (
           trials: DEFAULT_SIMULATION_TRIALS,
           degreesOfFreedom: DEFAULT_DEGREES_OF_FREEDOM,
           seed: DEFAULT_SIMULATION_SEED,
+          triggerSource: 'shock_lab',
         },
         BASE_TIME,
       );
@@ -350,13 +359,13 @@ if (
       isEmpty = false;
       return {
         ok: true,
-        thesisId: 'deal-mhm-acq',
+        thesisId: 'deal-avgo-vmw',
         thesisIds: Array.from(bundles.keys()),
-        projectKey: 'KAN',
-        createdIssueKeys: ['KAN-12', 'KAN-17', 'KAN-21'],
+        projectKey: 'CD',
+        createdIssueKeys: ['CD-12', 'CD-17', 'CD-21'],
         confluencePageId: '48291044',
         warnings: [],
-        bundle: bundles.get('deal-mhm-acq')!,
+        bundle: bundles.get('deal-avgo-vmw')!,
       };
     }
 
@@ -365,25 +374,25 @@ if (
       return {
         ok: true,
         removedThesisIds: Array.from(bundles.keys()),
-        deletedIssueKeys: ['KAN-12', 'KAN-17', 'KAN-21'],
+        deletedIssueKeys: ['CD-12', 'CD-17', 'CD-21'],
         deletedConfluencePage: true,
         warnings: [],
       };
     }
 
     case 'refreshJiraBindings': {
-      const thesisId = (payload?.thesisId as string) ?? 'deal-mhm-acq';
+      const thesisId = (payload?.thesisId as string) ?? 'deal-avgo-vmw';
       return { ok: true, changed: false, updatedKeys: [], bundle: bundles.get(thesisId)! };
     }
 
     case 'verifyAuditTrail': {
-      const thesisId = (payload?.thesisId as string) ?? 'deal-mhm-acq';
+      const thesisId = (payload?.thesisId as string) ?? 'deal-avgo-vmw';
       const b = bundles.get(thesisId)!;
-      return { valid: true, totalSnapshots: b.auditTrail.length };
+      return { valid: true, checkedCount: b.auditTrail.length, headHash: b.auditTrail[b.auditTrail.length - 1]?.hash ?? null };
     }
 
     default:
-      return { ok: true, bundle: bundles.get('deal-mhm-acq') };
+      return { ok: true, bundle: bundles.get('deal-avgo-vmw') };
   }
 };
 

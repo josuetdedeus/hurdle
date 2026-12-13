@@ -66,17 +66,19 @@ function buildHistogram(
 
   const width = (maxEdge - minEdge) / HISTOGRAM_BINS;
   const counts = new Int32Array(HISTOGRAM_BINS);
+  let visibleCount = 0;
 
   for (let i = 0; i < n; i++) {
     const val = sortedUpsides[i];
+    // Skip extreme P0.5/P99.5 outliers from edge-bin clamping so endpoints never artificially spike
+    if (val < minEdge || val > maxEdge) continue;
     let binIdx = Math.floor((val - minEdge) / width);
-    if (binIdx < 0) {
-      binIdx = 0;
-    } else if (binIdx >= HISTOGRAM_BINS) {
-      binIdx = HISTOGRAM_BINS - 1;
-    }
+    if (binIdx >= HISTOGRAM_BINS) binIdx = HISTOGRAM_BINS - 1;
+    if (binIdx < 0) binIdx = 0;
     counts[binIdx]++;
+    visibleCount++;
   }
+  const denom = Math.max(1, visibleCount);
 
   const bins: HistogramBin[] = new Array(HISTOGRAM_BINS);
   for (let b = 0; b < HISTOGRAM_BINS; b++) {
@@ -89,7 +91,7 @@ function buildHistogram(
       maxUpsidePct: round2(binMax),
       midUpsidePct: round2(mid),
       count,
-      density: round4(count / n),
+      density: round4(count / denom),
       inCvarTail: mid <= var5Cutoff,
       meetsHurdle: mid >= targetUpsidePct,
     };
@@ -157,6 +159,8 @@ export function runSimulation(
 
   const upsideTrials = new Float64Array(trials);
   const priceTrials = new Float64Array(trials);
+  const npvTrials = new Float64Array(trials);
+  const unsortedUpsides = new Float64Array(trials);
   const nodeSamples: Float64Array[] = Array.from(
     { length: nodeCount },
     () => new Float64Array(trials),
@@ -201,6 +205,8 @@ export function runSimulation(
     const pt = evaluateValuation(graph.model, layout, drawnValues);
     priceTrials[t] = pt.targetPrice;
     upsideTrials[t] = pt.upsidePct;
+    unsortedUpsides[t] = pt.upsidePct;
+    npvTrials[t] = pt.npvToAcquirerM ?? 0;
     if (pt.upsidePct >= targetUpsidePct) {
       hurdleHits++;
     }
@@ -253,6 +259,7 @@ export function runSimulation(
   // Sort outcome arrays for exact quantiles, CVaR 5%, and histogram
   upsideTrials.sort();
   priceTrials.sort();
+  npvTrials.sort();
 
   const p10Price = round2(sortedQuantile(priceTrials, 0.1));
   const p50Price = round2(sortedQuantile(priceTrials, 0.5));
@@ -302,17 +309,33 @@ export function runSimulation(
     const hurdleRate = round4(baseEval.hurdleRate ?? wacc);
     const year3Roic = round4(baseEval.year3Roic ?? 0);
     const pNpvPositive = round4(npvPositiveHits / trials);
-    const cvar5NpvM = round2((cvar5UpsidePct / 100) * totalPricePaidM);
-
-    // Approximate median trial IRR smoothly from p50 NPV shift vs base IRR
-    let p50DealIrr: number | null =
-      baseEval.dealIrr !== null && baseEval.dealIrr !== undefined
-        ? round4(baseEval.dealIrr)
-        : null;
-    if (p50DealIrr !== null && Math.abs(p50UpsidePct - baseEval.upsidePct) > 0.05) {
-      const approxShift = ((p50UpsidePct - baseEval.upsidePct) / 100) / Math.max(3, graph.model.forecastYears || 5);
-      p50DealIrr = round4(p50DealIrr + approxShift);
+    let npvTailSum = 0;
+    for (let i = 0; i < tailCount; i++) {
+      npvTailSum += npvTrials[i];
     }
+    const cvar5NpvM = round2(npvTailSum / tailCount);
+
+    // Solve exact IRR for the median trial (closest trial to p50UpsidePct) rather than an ad-hoc heuristic
+    let medianTrialIdx = 0;
+    let bestDiff = Infinity;
+    for (let t = 0; t < trials; t++) {
+      const diff = Math.abs(unsortedUpsides[t] - p50UpsidePct);
+      if (diff < bestDiff) {
+        bestDiff = diff;
+        medianTrialIdx = t;
+      }
+    }
+    const medianVec = new Float64Array(nodeCount);
+    for (let i = 0; i < nodeCount; i++) {
+      medianVec[i] = nodeSamples[i][medianTrialIdx];
+    }
+    const medianEval = evaluateValuation(graph.model, layout, medianVec, true);
+    const p50DealIrr: number | null =
+      medianEval.dealIrr !== null && medianEval.dealIrr !== undefined
+        ? round4(medianEval.dealIrr)
+        : baseEval.dealIrr !== null && baseEval.dealIrr !== undefined
+          ? round4(baseEval.dealIrr)
+          : null;
 
     acquirerMetrics = {
       totalPricePaidM,

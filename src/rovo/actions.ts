@@ -686,12 +686,12 @@ export function createRovoActionHandlers(
       }
 
       const rawDelta = readNumber(payload.delta);
-      if (rawDelta === undefined) {
+      if (rawDelta === undefined || Math.abs(rawDelta) > 100000) {
         return {
           ok: false,
           code: 'INVALID_DELTA',
           message:
-            'A finite numeric "delta" is required (for example: 6 with mode="relative_pct", or 0.01 with mode="absolute").',
+            'A finite numeric "delta" within +/-100,000 is required (for example: 6 with mode="relative_pct", or 100 with mode="bps").',
         };
       }
 
@@ -743,6 +743,8 @@ export function createRovoActionHandlers(
 
       let after: SimulationResult;
       let auditHashPrefix: string | null = null;
+      let nextSnapshotSeq: number =
+        bundle.auditTrail[bundle.auditTrail.length - 1]?.sequence ?? 1;
 
       if (persist) {
         const perm = await checkUserJiraPermissions(
@@ -770,11 +772,10 @@ export function createRovoActionHandlers(
           },
         );
         after = committed.latest;
-        auditHashPrefix =
-          committed.auditTrail[committed.auditTrail.length - 1]?.hash.slice(
-            0,
-            16,
-          ) ?? null;
+        const committedHead =
+          committed.auditTrail[committed.auditTrail.length - 1];
+        nextSnapshotSeq = committedHead?.sequence ?? nextSnapshotSeq + 1;
+        auditHashPrefix = committedHead?.hash.slice(0, 16) ?? null;
       } else {
         after = await orchestrator.previewShock(bundle.meta.id, [shock], {
           trials: DEFAULT_SIMULATION_TRIALS,
@@ -790,8 +791,7 @@ export function createRovoActionHandlers(
 
       return {
         ok: true,
-        snapshotNumber:
-          (persist ? bundle.auditTrail.length + 1 : bundle.auditTrail[bundle.auditTrail.length - 1]?.sequence) ?? 1,
+        snapshotNumber: nextSnapshotSeq,
         thesisId: bundle.meta.id,
         code: bundle.meta.code,
         persisted: persist,
@@ -891,14 +891,15 @@ export function createRovoActionHandlers(
         };
       }
 
-      const summary = readString(payload.summary);
-      if (!summary) {
+      const rawSummary = readString(payload.summary);
+      if (!rawSummary) {
         return {
           ok: false,
           code: 'MISSING_SUMMARY',
           message: 'A concise Jira diligence task "summary" is required.',
         };
       }
+      const summary = rawSummary.slice(0, 255);
 
       const isCritical = readBoolean(payload.isCritical, false);
       const prevGateStatus = bundle.latest.gateStatus;

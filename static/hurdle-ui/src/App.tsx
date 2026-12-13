@@ -87,6 +87,19 @@ export function App() {
         }
       })
       .catch(() => {});
+
+    // Sync with host theme updates applied by @forge/bridge view.theme.enable()
+    const observer = new MutationObserver(() => {
+      const hostMode = document.documentElement.getAttribute('data-color-mode');
+      if (hostMode === 'light' || hostMode === 'dark') {
+        setTheme((prev) => (prev === hostMode ? prev : hostMode));
+      }
+    });
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-color-mode'],
+    });
+    return () => observer.disconnect();
   }, []);
 
   useEffect(() => {
@@ -557,8 +570,9 @@ export function App() {
   };
 
   useEffect(() => {
-    if (!notice) return;
-    const timer = window.setTimeout(() => setNotice(null), 4000);
+    // Only auto-dismiss non-error notices; keep errors/warnings visible until dismissed (WCAG 2.2 AA)
+    if (!notice || notice.kind === 'blocked') return;
+    const timer = window.setTimeout(() => setNotice(null), 4500);
     return () => window.clearTimeout(timer);
   }, [notice]);
 
@@ -573,11 +587,27 @@ export function App() {
   }
 
   const noticeBanner = notice ? (
-    <div className="h-notice">
+    <div
+      className="h-notice"
+      role={notice.kind === 'blocked' ? 'alert' : 'status'}
+      aria-live={notice.kind === 'blocked' ? 'assertive' : 'polite'}
+    >
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <span className={`h-pill ${notice.kind === 'blocked' ? 'blocked' : 'cleared'}`}>
+        <span
+          className={`h-pill ${
+            notice.kind === 'blocked'
+              ? 'blocked'
+              : notice.kind === 'drift'
+                ? 'drift'
+                : 'cleared'
+          }`}
+        >
           <span className="h-pill-dot" />
-          {notice.kind === 'blocked' ? 'Notice' : 'Updated'}
+          {notice.kind === 'blocked'
+            ? 'Error'
+            : notice.kind === 'drift'
+              ? 'Warning'
+              : 'Updated'}
         </span>
         <span>{notice.text}</span>
       </div>

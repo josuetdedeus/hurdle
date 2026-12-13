@@ -218,7 +218,13 @@ export function evaluateValuation(
 
       const grossSynEbitda = costSynThisYear + revSynEbitda;
       const ctaThisYear =
-        t === 1 ? costToAchieveM * 0.6 : t === 2 ? costToAchieveM * 0.4 : 0;
+        years === 1
+          ? costToAchieveM
+          : t === 1
+            ? costToAchieveM * 0.6
+            : t === 2
+              ? costToAchieveM * 0.4
+              : 0;
       const costSynFcf = (costSynThisYear - ctaThisYear) * (1 - taxRate);
       const netSynFcf = costSynFcf + revSynFcf;
 
@@ -351,14 +357,26 @@ export function evaluateValuation(
     );
     const hasWacc = layout.waccIdx >= 0;
     const wacc = Math.max(0.025, readVal(values, layout.waccIdx, 0.1));
+    const fcfConv =
+      layout.fcfConversionIdx >= 0
+        ? Math.max(0.05, readVal(values, layout.fcfConversionIdx, 0.55))
+        : 0.55;
 
-    const fwdRevenue =
-      model.baseRevenueM * customerRetention * Math.pow(1 + revCagr, years);
-    const fwdEbitda = fwdRevenue * ebitdaMargin;
+    let rev = model.baseRevenueM * customerRetention;
+    let pvInterimFcf = 0;
+    let df = 1;
+    const invStep = hasWacc ? 1 / (1 + wacc) : 1;
+    for (let t = 1; t <= years; t++) {
+      rev = rev * (1 + revCagr);
+      const ebitda = rev * ebitdaMargin;
+      df *= invStep;
+      pvInterimFcf += ebitda * fcfConv * fxFactor * df;
+    }
+
+    const fwdEbitda = rev * ebitdaMargin;
     const exitEv = fwdEbitda * exitMultiple * fxFactor;
-    const discountPow = hasWacc ? Math.max(0, years - 1) : 0;
-    const pvEv =
-      discountPow > 0 ? exitEv / Math.pow(1 + wacc, discountPow) : exitEv;
+    // Discount exit EV by the full forecast horizon `years` plus interim FCFs
+    const pvEv = pvInterimFcf + exitEv * df;
 
     const equityVal = Math.max(0, pvEv - model.netDebtM);
     const shares = Math.max(0.0001, model.sharesOutstandingM);
@@ -384,9 +402,11 @@ export function evaluateValuation(
       (1 + revCagr) *
       ebitdaMargin *
       fxFactor;
-    const totalDebt = Math.max(1, Math.abs(model.netDebtM));
-    const interestExpense = Math.max(0.01, totalDebt * interestRate);
-    const coverageRatio = nextYearEbitda / interestExpense;
+    // Net cash position (netDebtM <= 0) means zero net interest burden, never treat cash as debt
+    const coverageRatio =
+      model.netDebtM <= 0
+        ? 99
+        : nextYearEbitda / Math.max(0.01, model.netDebtM * interestRate);
     const upsidePct =
       model.currentPrice > 0
         ? ((coverageRatio - model.currentPrice) / model.currentPrice) * 100

@@ -425,7 +425,7 @@ describe('Chapter 3: Atlassian Backbone Verification Suite', () => {
         fields: {
           summary: 'Check FX Hedge',
           labels: ['hurdle-diligence', 'Flagged'],
-          status: { name: 'Done', statusCategory: { key: 'done' } },
+          status: { name: 'In Progress', statusCategory: { key: 'indeterminate' } },
         },
       },
       FIXED_NOW,

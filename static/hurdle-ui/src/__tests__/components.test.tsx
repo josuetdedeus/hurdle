@@ -32,7 +32,7 @@ function buildBundleFixture(kind: 'cleared' | 'blocked'): ThesisBundle {
   const latestResult = runSimulation(
     meta,
     graph,
-    { trials: 400, seed: 42, triggerSource: 'manual' },
+    { trials: 400, degreesOfFreedom: 5, seed: 42, triggerSource: 'manual' },
     FIXED_NOW,
   );
   return {
@@ -44,13 +44,16 @@ function buildBundleFixture(kind: 'cleared' | 'blocked'): ThesisBundle {
         id: 'snap-1',
         thesisId: meta.id,
         timestamp: FIXED_ISO,
+        sequence: 1,
         triggerSource: 'manual',
+        actor: 'System',
         gateStatus: latestResult.gateStatus,
         pHurdleMet: latestResult.pHurdleMet,
-        p50UpsidePct: latestResult.p50UpsidePct,
+        baseUpsidePct: latestResult.baseUpsidePct,
         cvar5UpsidePct: latestResult.cvar5UpsidePct,
+        appliedShocks: [],
         summary: 'Initial public filing baseline',
-        prevHash: 'GENESIS',
+        prevHash: '0'.repeat(64),
         hash: 'abc123def456',
       },
     ],
@@ -69,32 +72,38 @@ describe('Problem 8: UI Component Rendering Suite (All Surfaces, States, Light &
       code: clearedBundle.meta.code,
       title: clearedBundle.meta.title,
       sector: clearedBundle.meta.sector,
+      template: clearedBundle.meta.template,
       icIssueKey: clearedBundle.meta.icIssueKey,
       projectKey: 'CD',
       isDemo: true,
       gateStatus: clearedBundle.latest.gateStatus,
       pHurdleMet: clearedBundle.latest.pHurdleMet,
       cvar5UpsidePct: clearedBundle.latest.cvar5UpsidePct,
-      p50UpsidePct: clearedBundle.latest.p50UpsidePct,
+      baseUpsidePct: clearedBundle.latest.baseUpsidePct,
       openBlockerCount: clearedBundle.latest.openBlockerCount,
+      staleNodeCount: clearedBundle.latest.staleNodeCount,
       updatedAt: FIXED_ISO,
-      primaryReason: clearedBundle.latest.plainVerdict ?? 'Clears hurdle',
+      verdictSentence: clearedBundle.latest.verdictSentence,
+      primaryBlocker: '',
     },
     {
       id: blockedBundle.meta.id,
       code: blockedBundle.meta.code,
       title: blockedBundle.meta.title,
       sector: blockedBundle.meta.sector,
+      template: blockedBundle.meta.template,
       icIssueKey: blockedBundle.meta.icIssueKey,
       projectKey: 'CD',
       isDemo: true,
       gateStatus: blockedBundle.latest.gateStatus,
       pHurdleMet: blockedBundle.latest.pHurdleMet,
       cvar5UpsidePct: blockedBundle.latest.cvar5UpsidePct,
-      p50UpsidePct: blockedBundle.latest.p50UpsidePct,
+      baseUpsidePct: blockedBundle.latest.baseUpsidePct,
       openBlockerCount: blockedBundle.latest.openBlockerCount,
+      staleNodeCount: blockedBundle.latest.staleNodeCount,
       updatedAt: FIXED_ISO,
-      primaryReason: blockedBundle.latest.plainVerdict ?? 'Downside case below floor',
+      verdictSentence: blockedBundle.latest.verdictSentence,
+      primaryBlocker: 'Downside case below floor',
     },
   ];
 
@@ -115,7 +124,7 @@ describe('Problem 8: UI Component Rendering Suite (All Surfaces, States, Light &
     // Unrelated Confluence space ("S · Sales") must NOT show by default when unchecked
     expect(emptyHtml).not.toContain('S · Sales');
 
-    const skeletonHtml = renderToStaticMarkup(<SurfaceSkeleton kind="full" />);
+    const skeletonHtml = renderToStaticMarkup(<SurfaceSkeleton surface="hurdle-project-page" />);
     expect(skeletonHtml.length).toBeGreaterThan(50);
 
     const errHtml = renderToStaticMarkup(
@@ -202,6 +211,7 @@ describe('Problem 8: UI Component Rendering Suite (All Surfaces, States, Light &
         bundle={blockedBundle}
         activeResult={blockedBundle.latest}
         busyAction={null}
+        theme="light"
         onSyncJira={noop}
       />,
     );
@@ -213,6 +223,7 @@ describe('Problem 8: UI Component Rendering Suite (All Surfaces, States, Light &
         bundle={clearedBundle}
         activeResult={clearedBundle.latest}
         busyAction={null}
+        theme="light"
         onSyncJira={noop}
         onOpenOverride={noop}
       />,
@@ -224,6 +235,7 @@ describe('Problem 8: UI Component Rendering Suite (All Surfaces, States, Light &
         bundle={clearedBundle}
         activeResult={clearedBundle.latest}
         busyAction={null}
+        theme="light"
         onSyncJira={noop}
         onPullConfluence={noop}
       />,

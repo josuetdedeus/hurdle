@@ -201,7 +201,8 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({
                   Acquisition portfolio
                 </h1>
                 <div className="h-body" style={{ color: 'rgba(243, 245, 238, 0.84)' }}>
-                  {deals.length} active deals in <span className="mono">{projectKey}</span>.{' '}
+                  {deals.length} active {deals.length === 1 ? 'deal' : 'deals'} in{' '}
+                  <span className="mono">{projectKey}</span>.{' '}
                   {blockedCount > 0
                     ? `${blockedCount} blocked from approval until open checks clear.`
                     : 'No deals are currently blocked.'}
@@ -465,7 +466,14 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({
               return (
                 <tr
                   key={deal.id}
+                  tabIndex={0}
                   onClick={() => onSelectDeal(deal.id)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      onSelectDeal(deal.id);
+                    }
+                  }}
                   style={{ cursor: 'pointer' }}
                 >
                   <td>

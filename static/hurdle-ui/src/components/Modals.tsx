@@ -3,6 +3,65 @@ import { Download, Page, TableRows, Xmark } from 'iconoir-react';
 import { hurdleApi } from '../api';
 import type { AssumptionNode, ThesisBundle } from '../types';
 
+function parseFinite(raw: string | undefined, fallback: number): number {
+  if (raw === undefined || raw.trim() === '') return fallback;
+  const n = Number(raw);
+  return Number.isFinite(n) ? n : fallback;
+}
+
+/**
+ * WCAG 2.2 AA modal dialog hook: handles Escape to close, traps Tab focus inside
+ * the dialog container, and restores focus to the triggering element on unmount.
+ */
+function useModalFocusTrap(
+  containerRef: React.RefObject<HTMLDivElement | null>,
+  onClose: () => void,
+): void {
+  useEffect(() => {
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    const root = containerRef.current;
+    const getFocusable = () =>
+      root
+        ? Array.from(
+            root.querySelectorAll<HTMLElement>(
+              'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+            ),
+          )
+        : [];
+
+    const initial = getFocusable();
+    if (initial.length > 0 && root && !root.contains(document.activeElement)) {
+      initial[0].focus();
+    }
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+        return;
+      }
+      if (e.key === 'Tab') {
+        const focusable = getFocusable();
+        if (focusable.length === 0) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      previouslyFocused?.focus?.();
+    };
+  }, [containerRef, onClose]);
+}
+
 function useEscapeToClose(onClose: () => void): void {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -39,13 +98,15 @@ export const EditNodeModal: React.FC<EditNodeModalProps> = ({
 }) => {
   const isPct = node.unit === 'percent';
   const mult = isPct ? 100 : 1;
+  const decimals = isPct ? 2 : node.unit === 'fx_rate' ? 4 : 3;
 
-  const [baseStr, setBaseStr] = useState(String(Number((node.baseValue * mult).toFixed(4))));
-  const [downStr, setDownStr] = useState(String(Number((node.downsideValue * mult).toFixed(4))));
-  const [upStr, setUpStr] = useState(String(Number((node.upsideValue * mult).toFixed(4))));
-  const [stdStr, setStdStr] = useState(String(Number((node.stdDev * mult).toFixed(4))));
+  const [baseStr, setBaseStr] = useState(String(Number((node.baseValue * mult).toFixed(decimals))));
+  const [downStr, setDownStr] = useState(String(Number((node.downsideValue * mult).toFixed(decimals))));
+  const [upStr, setUpStr] = useState(String(Number((node.upsideValue * mult).toFixed(decimals))));
+  const [stdStr, setStdStr] = useState(String(Number((node.stdDev * mult).toFixed(decimals))));
   const [ttlStr, setTtlStr] = useState(String(node.ttlDays));
-  useEscapeToClose(onClose);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  useModalFocusTrap(dialogRef, onClose);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -63,6 +124,7 @@ export const EditNodeModal: React.FC<EditNodeModalProps> = ({
   return (
     <div className="h-modal-backdrop" onClick={onClose}>
       <div
+        ref={dialogRef}
         className="h-modal"
         role="dialog"
         aria-modal="true"
@@ -611,18 +673,18 @@ export const NewDealModal: React.FC<NewDealModalProps> = ({
         dealCode: dealCode.trim().toUpperCase(),
         industryName,
         currencySymbol: currencySymbol || '$',
-        equityPurchasePriceM: Number(equityPriceM) || 1000,
-        netDebtAssumedM: Number(netDebtM) || 0,
-        baseRevenueM: Number(baseRevenueM) || 300,
-        revCagr: (Number(revCagrPct) || 10) / 100,
-        ebitdaMargin: (Number(ebitdaMarginPct) || 25) / 100,
-        wacc: (Number(waccPct) || 9) / 100,
+        equityPurchasePriceM: parseFinite(equityPriceM, 1000),
+        netDebtAssumedM: parseFinite(netDebtM, 0),
+        baseRevenueM: parseFinite(baseRevenueM, 300),
+        revCagr: parseFinite(revCagrPct, 10) / 100,
+        ebitdaMargin: parseFinite(ebitdaMarginPct, 25) / 100,
+        wacc: parseFinite(waccPct, 9) / 100,
         hurdleRiskPremium: 0.01,
-        runRateCostSynergiesM: Number(costSynM) || 0,
-        runRateRevenueSynergiesM: Number(revSynM) || 0,
-        costToAchieveM: Number(ctaM) || 0,
-        capexPctOfRevenue: (Number(capexPct) || 4) / 100,
-        taxRate: (Number(taxRatePct) || 21) / 100,
+        runRateCostSynergiesM: parseFinite(costSynM, 0),
+        runRateRevenueSynergiesM: parseFinite(revSynM, 0),
+        costToAchieveM: parseFinite(ctaM, 0),
+        capexPctOfRevenue: parseFinite(capexPct, 4) / 100,
+        taxRate: parseFinite(taxRatePct, 21) / 100,
         termGrowth: 0.03,
       });
       onImported?.(res.bundle);
@@ -634,11 +696,17 @@ export const NewDealModal: React.FC<NewDealModalProps> = ({
   };
 
   const isWorking = busy || localBusy !== null;
+  const newDealDialogRef = useRef<HTMLDivElement | null>(null);
+  useModalFocusTrap(newDealDialogRef, onClose);
 
   return (
     <div className="h-modal-backdrop" onClick={onClose}>
       <div
+        ref={newDealDialogRef}
         className="h-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-label={`Add acquisition deal in ${projectKey}`}
         style={{ maxWidth: 680, width: '94vw' }}
         onClick={(e) => e.stopPropagation()}
       >
@@ -656,10 +724,13 @@ export const NewDealModal: React.FC<NewDealModalProps> = ({
 
         <div className="h-card-body" style={{ maxHeight: '78vh', overflowY: 'auto' }}>
           {/* 3 Intake Tabs */}
-          <div className="h-tabs" style={{ marginBottom: 16 }}>
+          <div className="h-tabs" role="tablist" aria-label="Deal intake method" style={{ marginBottom: 16 }}>
             <button
               type="button"
+              role="tab"
+              aria-selected={tab === 'spreadsheet'}
               className={`h-tab ${tab === 'spreadsheet' ? 'active' : ''}`}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
               onClick={() => {
                 setTab('spreadsheet');
                 setProposalFilename(null);
@@ -671,7 +742,10 @@ export const NewDealModal: React.FC<NewDealModalProps> = ({
             </button>
             <button
               type="button"
+              role="tab"
+              aria-selected={tab === 'confluence'}
               className={`h-tab ${tab === 'confluence' ? 'active' : ''}`}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
               onClick={() => {
                 setTab('confluence');
                 setProposalFilename(null);
@@ -683,6 +757,8 @@ export const NewDealModal: React.FC<NewDealModalProps> = ({
             </button>
             <button
               type="button"
+              role="tab"
+              aria-selected={tab === 'guided'}
               className={`h-tab ${tab === 'guided' ? 'active' : ''}`}
               onClick={() => {
                 setTab('guided');
@@ -694,7 +770,7 @@ export const NewDealModal: React.FC<NewDealModalProps> = ({
           </div>
 
           {errorMsg && (
-            <div className="h-notice" style={{ marginBottom: 12 }}>
+            <div className="h-notice" role="alert" style={{ marginBottom: 12 }}>
               <span>{errorMsg}</span>
             </div>
           )}
@@ -897,9 +973,10 @@ export const NewDealModal: React.FC<NewDealModalProps> = ({
                   />
                 </div>
                 <div className="h-field">
-                  <label>Industry (Damodaran Jan 2026)</label>
+                  <label htmlFor="guided-industry">Industry (Damodaran Jan 2026)</label>
                   <select
-                    className="h-input"
+                    id="guided-industry"
+                    className="h-select"
                     value={industryName}
                     onChange={(e) => setIndustryName(e.target.value)}
                   >
@@ -1014,13 +1091,27 @@ export const NewDealModal: React.FC<NewDealModalProps> = ({
                   />
                 </div>
                 <div className="h-field">
-                  <label>Capex (% of revenue)</label>
+                  <label htmlFor="guided-capex">Capex (% of revenue)</label>
                   <input
+                    id="guided-capex"
                     className="h-input mono"
                     type="number"
                     step="any"
                     value={capexPct}
                     onChange={(e) => setCapexPct(e.target.value)}
+                  />
+                </div>
+                <div className="h-field">
+                  <label htmlFor="guided-tax">Effective tax rate (%)</label>
+                  <input
+                    id="guided-tax"
+                    className="h-input mono"
+                    type="number"
+                    step="any"
+                    min="0"
+                    max="60"
+                    value={taxRatePct}
+                    onChange={(e) => setTaxRatePct(e.target.value)}
                   />
                 </div>
               </div>

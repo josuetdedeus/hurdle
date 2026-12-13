@@ -43,8 +43,10 @@
 :root,
 [data-theme='light'],
 html[data-color-mode='light'] {
+  color-scheme: light;
   --surface: var(--ds-surface, #FFFFFF);
   --surface-sunken: var(--ds-surface-sunken, #F3F5EE);
+  --bg-subtle: var(--surface-sunken);
   --surface-raised: var(--ds-surface-raised, #FFFFFF);
   --surface-hovered: var(--ds-surface-hovered, #ECEFE6);
 
@@ -83,17 +85,19 @@ html[data-color-mode='light'] {
 
 [data-theme='dark'],
 html[data-color-mode='dark'] {
+  color-scheme: dark;
   --surface: var(--ds-surface, #161A16);
   --surface-sunken: var(--ds-surface-sunken, #1D231B);
+  --bg-subtle: var(--surface-sunken);
   --surface-raised: var(--ds-surface-raised, #1F261D);
   --surface-hovered: var(--ds-surface-hovered, #26301F);
 
-  --border: var(--ds-border, rgba(243, 245, 238, 0.12));
-  --border-strong: rgba(243, 245, 238, 0.24);
+  --border: var(--ds-border, rgba(243, 245, 238, 0.14));
+  --border-strong: rgba(243, 245, 238, 0.26);
 
   --text: var(--ds-text, #F3F5EE);
-  --text-subtle: var(--ds-text-subtle, #B7C1B2);
-  --text-subtlest: var(--ds-text-subtlest, #8F9B8B);
+  --text-subtle: var(--ds-text-subtle, #C3CEC0);
+  --text-subtlest: var(--ds-text-subtlest, #A3B09F);
 
   --brand: #C6F24E;
   --brand-hover: #D4F774;
@@ -137,8 +141,34 @@ body {
   font-size: var(--fs-14);
   font-weight: 400;
   line-height: 1.5;
+  overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+@keyframes hurdleNumPulse {
+  0% { opacity: 0.72; }
+  100% { opacity: 1; }
+}
+
+.h-num-pulse {
+  animation: hurdleNumPulse 220ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .h-num-pulse {
+    animation: none;
+  }
 }
 
 button,
@@ -162,11 +192,12 @@ textarea {
 .h-body { font-size: var(--fs-14); font-weight: 400; line-height: 1.5; }
 .h-caption { font-size: var(--fs-12); font-weight: 400; line-height: 1.45; }
 
-/* Page Containers (8px Grid) */
+/* Page Containers (8px Grid, responsive inside Jira project iframe without right clipping) */
 .h-page {
-  max-width: 1184px;
+  width: 100%;
+  max-width: min(1184px, 100%);
   margin: 0 auto;
-  padding: 24px 32px 48px;
+  padding: 16px 20px 40px;
 }
 
 .h-panel {

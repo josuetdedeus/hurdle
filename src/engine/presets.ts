@@ -114,7 +114,7 @@ export const MACRO_SHOCK_PRESETS: MacroShockPreset[] = [
     label: 'Cross-Border FX Shock (+8% FX)',
     shortLabel: 'FX +8%',
     description:
-      'One-year 2-sigma G10 currency move translating foreign-currency target cash flows back to reporting currency.',
+      'One-year ~1-sigma G10 currency move (+8% FX) translating foreign-currency target cash flows back to reporting currency.',
     shocks: [{ nodeKey: 'fx_rate', delta: 8, mode: 'relative_pct' }],
   },
 ];
@@ -126,15 +126,21 @@ function stdDevFromDamodaranOrRange(
   upside: number,
   industryName: string,
 ): number {
+  // Preserve explicit case P5-to-P95 ranges (~3.29 sigma) whenever downside & upside are supplied
+  const span = Math.abs(upside - downside);
+  if (Number.isFinite(span) && span > 1e-6) {
+    if (key === 'term_growth') {
+      return Number(Math.max(0.002, Math.min(0.006, span / 3.29)).toFixed(4));
+    }
+    const minFloor = unit === 'percent' ? 0.004 : unit === 'fx_rate' ? 0.01 : 0.02;
+    return Number(Math.max(minFloor, span / 3.29).toFixed(4));
+  }
   const damo = buildDamodaranDefaults(industryName);
   if (key === 'wacc') return damo.waccStdDev;
   if (key === 'ebitda_margin') return damo.ebitdaMarginStdDev;
   if (key === 'rev_cagr') return damo.revenueCagrStdDev;
   if (key === 'term_growth') return 0.003;
-  if (key === 'fx_rate') return Number((Math.abs(upside - downside) / 3.29).toFixed(4));
-  // P5 to P95 span (~3.29 sigma) for ratio/synergy drivers
-  const span = Math.abs(upside - downside);
-  return Number(Math.max(unit === 'percent' ? 0.01 : 0.04, span / 3.29).toFixed(4));
+  return unit === 'percent' ? 0.02 : 0.08;
 }
 
 function buildDealFromPublicCase(

@@ -1,202 +1,57 @@
-export type AssumptionKind = 'macro' | 'operating' | 'valuation' | 'binary_catalyst';
-export type AssumptionUnit = 'percent' | 'currency' | 'fx_rate' | 'multiple' | 'bps' | 'ratio';
-export type JiraDiligenceState = 'verified' | 'in_progress' | 'overdue' | 'flagged';
-export type DiligenceImpactLevel = 'low' | 'medium' | 'high';
-export type InputSourceKind = 'filing' | 'damodaran' | 'analyst' | 'assumption';
+/**
+ * Single shared domain type re-exports from `src/shared/types.ts` (F-29).
+ * Prevents any schema drift between the Forge backend, quant engine, and Custom UI.
+ */
+export type {
+  AcquirerMetrics,
+  AssumptionKind,
+  AssumptionNode,
+  AssumptionUnit,
+  AuditSnapshot,
+  AuditVerificationResult,
+  BreakevenDriver,
+  CommitteeOverride,
+  ConfluenceSpaceInfo,
+  CorrelationEntry,
+  DiligenceImpactLevel,
+  DiligenceImpactRules,
+  GateRuleProof,
+  GateStatus,
+  GateThresholds,
+  HistogramBin,
+  InputSource,
+  InputSourceKind,
+  JiraBinding,
+  JiraDiligenceState,
+  PostCloseMilestone,
+  ProbabilityEstimate,
+  ShockDelta,
+  SimulationParams,
+  SimulationResult,
+  SiteCapabilities,
+  SiteProject,
+  SnapshotDiffResult,
+  ThesisBundle,
+  ThesisGraph,
+  ThesisMeta,
+  ThesisSummaryItem,
+  TornadoSensitivity,
+  TriggerSource,
+  UncorrelatedSensitivity,
+  ValuationModelConfig,
+  ValuationModelType,
+  ValidatorHeartbeat,
+} from '../../../src/shared/types';
 
-export interface InputSource {
-  kind: InputSourceKind;
-  label: string;
-  citation?: string;
-}
-
-export interface DiligenceImpactRules {
-  low: number;
-  medium: number;
-  high: number;
-  staleWideningEnabled: boolean;
-  staleWideningFactor: number;
-}
-
-export type ValuationModelType = 'ma_acquirer' | 'dcf_fx' | 'ev_ebitda_fx' | 'credit_coverage';
-export type GateStatus = 'CLEARED' | 'DRIFT' | 'BLOCKED';
-
-export interface JiraBinding {
-  issueKey: string;
-  summary: string;
-  statusName: string;
-  assigneeName?: string;
-  diligenceState: JiraDiligenceState;
-  impactLevel?: DiligenceImpactLevel;
-  isCritical: boolean;
-  varianceMultiplier: number;
-  downsideHaircutPct?: number;
-  updatedAt: string;
-}
-
-export interface AssumptionNode {
-  id: string;
-  key: string;
-  label: string;
-  kind: AssumptionKind;
-  unit: AssumptionUnit;
-  baseValue: number;
-  downsideValue: number;
-  upsideValue: number;
-  stdDev: number;
-  minValue?: number;
-  maxValue?: number;
-  tooltip: string;
-  source?: InputSource;
-  lastVerifiedAt: string;
-  ttlDays: number;
-  jiraBindings: JiraBinding[];
-}
-
-export interface CorrelationEntry {
-  fromKey: string;
-  toKey: string;
-  rho: number;
-  rationale: string;
-}
-
-export interface ValuationModelConfig {
-  type: ValuationModelType;
-  currentPrice: number;
-  sharesOutstandingM: number;
-  netDebtM: number;
-  baseRevenueM: number;
-  forecastYears: number;
-  baseFxRate: number;
-  currencyPair: string;
-  reportingCurrency: string;
-  localCurrency: string;
-  isPublicTarget?: boolean;
-  currencySymbol?: string;
-  industryName?: string;
-  equityPurchasePriceM?: number;
-  netDebtAssumedM?: number;
-  transactionFeesM?: number;
-  runRateCostSynergiesM?: number;
-  runRateRevenueSynergiesM?: number;
-  synergyPhaseIn?: number[];
-  costToAchieveM?: number;
-  taxRate?: number;
-  daPctOfRevenue?: number;
-  capexPctOfRevenue?: number;
-  nwcPctOfDeltaRevenue?: number;
-  hurdleRiskPremium?: number;
-  acquirerStandaloneEps?: number;
-  acquirerSharesM?: number;
-  newSharesIssuedM?: number;
-  financingDebtM?: number;
-  financingInterestRate?: number;
-  acquirerTaxRate?: number;
-}
-
-export interface GateThresholds {
-  targetUpsidePct: number;
-  minHurdleProbability: number;
-  driftHurdleProbability: number;
-  maxCvar5LossPct: number;
-  blockOnCriticalJira: boolean;
-  requirePositiveNpv?: boolean;
-  minRoicSpreadBps?: number;
-  minSynergyCoverageRatio?: number;
-  diligenceRules?: DiligenceImpactRules;
-}
-
-export interface GateRuleProof {
-  id: string;
-  label: string;
-  status: 'pass' | 'warn' | 'fail';
-  actualText: string;
-  thresholdText: string;
-  detail: string;
-  linkedIssueKeys?: string[];
-}
-
-export interface CommitteeOverride {
-  snapshotSequence: number;
-  snapshotHash: string;
-  reason: string;
-  actor: string;
-  recordedAt: string;
-}
-
-export interface ValidatorHeartbeat {
-  lastCheckedAt: string;
-  lastIssueKey: string;
-  lastResult: 'allowed' | 'blocked' | 'override_allowed' | 'passthrough';
-  lastMessage: string;
-  totalChecks: number;
-}
-
-export interface BreakevenDriver {
-  nodeKey: string;
-  label: string;
-  unit: AssumptionUnit;
-  currentValue: number;
-  breakevenValue: number | null;
-  direction: 'above' | 'below' | 'none';
-  headroomPct: number | null;
-  failureMode: 'hurdle_prob' | 'cvar5' | 'needs_recovery' | 'resilient';
-  plainSentence: string;
-  varianceSharePct: number;
-  rankCorrelation: number;
-  deltaPerUnitText: string;
-}
-
-export interface PostCloseMilestone {
-  id: string;
-  title: string;
-  category: 'cost_synergy' | 'revenue_synergy' | 'integration' | 'financial_target';
-  promisedAmountM: number;
-  deliveredAmountM: number;
-  targetDate: string;
-  jiraIssueKey?: string;
-  jiraStatusName?: string;
-  status: 'on_track' | 'at_risk' | 'delivered' | 'behind';
-  notes?: string;
-  updatedAt: string;
-}
-
-export interface ThesisMeta {
-  id: string;
-  code: string;
-  title: string;
-  sector: string;
-  dealDescription?: string;
-  disclaimer?: string;
-  template: ValuationModelType;
-  projectKey: string;
-  icIssueKey?: string;
-  confluencePageId?: string;
-  confluenceSpaceKey?: string;
-  createdAt: string;
-  updatedAt: string;
-  thresholds: GateThresholds;
-  isDemo?: boolean;
-  autoRevertEnabled?: boolean;
-  decisionRecordPageId?: string;
-  postCloseMilestones?: PostCloseMilestone[];
-  activeOverride?: CommitteeOverride;
-  lastReviewSequence?: number;
-}
-
-export interface ThesisGraph {
-  thesisId: string;
-  model: ValuationModelConfig;
-  nodes: AssumptionNode[];
-  correlations: CorrelationEntry[];
-  updatedAt: string;
-}
-
-export interface ShockDelta {
-  nodeKey: string;
-  delta: number;
-  mode: 'absolute' | 'relative_pct';
-}
+import type {
+  ConfluenceSpaceInfo,
+  ShockDelta,
+  SiteCapabilities,
+  SiteProject,
+  ThesisBundle,
+  ThesisSummaryItem,
+  ValidatorHeartbeat,
+} from '../../../src/shared/types';
 
 export interface MacroShockPreset {
   id: string;
@@ -204,229 +59,6 @@ export interface MacroShockPreset {
   shortLabel: string;
   description: string;
   shocks: ShockDelta[];
-}
-
-export interface HistogramBin {
-  minUpsidePct: number;
-  maxUpsidePct: number;
-  midUpsidePct: number;
-  count: number;
-  density: number;
-  inCvarTail: boolean;
-  meetsHurdle: boolean;
-}
-
-export interface TornadoSensitivity {
-  nodeKey: string;
-  label: string;
-  varianceSharePct: number;
-  rankCorrelation: number;
-  downsideImpactPct: number;
-  upsideImpactPct: number;
-  deltaPerUnitText: string;
-}
-
-export interface DriverSnapshot {
-  key: string;
-  label: string;
-  baseValue: number;
-  shockedValue: number;
-  baseStdDev?: number;
-  effectiveStdDev: number;
-  varianceMultiplier: number;
-  isStale: boolean;
-  flaggedIssueKeys: string[];
-  impactExplanation?: string;
-}
-
-export interface ProbabilityEstimate {
-  exactPct: number;
-  rounded5Pct: number;
-  bandLowPct: number;
-  bandHighPct: number;
-  standardErrorPct: number;
-  displayText: string;
-}
-
-export interface AcquirerMetrics {
-  totalPricePaidM: number;
-  equityPurchasePriceM: number;
-  netDebtAssumedM: number;
-  transactionFeesM: number;
-  standaloneValueM: number;
-  pvSynergiesM: number;
-  npvToAcquirerM: number;
-  npvPctOfPrice: number;
-  pNpvPositive: number;
-  pIrrBeatsHurdle: number;
-  baseDealIrr: number | null;
-  p50DealIrr: number | null;
-  wacc: number;
-  hurdleRate: number;
-  year3Roic: number;
-  year3RoicSpreadVsWacc: number;
-  premiumPaidM: number;
-  synergiesNeededM: number;
-  synergyCoverageRatio: number | null;
-  synergyCoverageSentence: string;
-  cvar5NpvM: number;
-  epsAccretionY1Pct: number | null;
-  epsAccretionY2Pct: number | null;
-  isPublicTarget: boolean;
-  currencySymbol: string;
-}
-
-export interface UncorrelatedSensitivity {
-  pHurdleMet: number;
-  pNpvPositive: number;
-  cvar5UpsidePct: number;
-  rounded5Pct: number;
-  summarySentence: string;
-}
-
-export interface SimulationResult {
-  thesisId: string;
-  computedAt: string;
-  durationMs: number;
-  trials: number;
-  degreesOfFreedom: number;
-  seed: number;
-  matrixRepaired: boolean;
-  choleskyLower: number[][];
-  correlationMatrix: number[][];
-  nodeKeys: string[];
-  baseTargetPrice: number;
-  baseUpsidePct: number;
-  p10Price: number;
-  p50Price: number;
-  p90Price: number;
-  p10UpsidePct: number;
-  p50UpsidePct: number;
-  p90UpsidePct: number;
-  pHurdleMet: number;
-  probabilityEstimate?: ProbabilityEstimate;
-  acquirerMetrics?: AcquirerMetrics;
-  uncorrelatedSensitivity?: UncorrelatedSensitivity;
-  cvar5UpsidePct: number;
-  naiveNormalCvar5UpsidePct?: number;
-  gateStatus: GateStatus;
-  verdictSentence?: string;
-  gateProofs: GateRuleProof[];
-  histogram: HistogramBin[];
-  tornado: TornadoSensitivity[];
-  breakevens?: BreakevenDriver[];
-  drivers: DriverSnapshot[];
-  openBlockerCount: number;
-  staleNodeCount: number;
-  appliedShocks: ShockDelta[];
-}
-
-export interface AuditSnapshot {
-  id: string;
-  thesisId: string;
-  timestamp: string;
-  sequence: number;
-  prevHash: string;
-  hash: string;
-  triggerSource: string;
-  actor: string;
-  summary: string;
-  gateStatus: GateStatus;
-  prevGateStatus?: GateStatus;
-  pHurdleMet: number;
-  cvar5UpsidePct: number;
-  baseUpsidePct: number;
-  appliedShocks: ShockDelta[];
-  isCommitteeReview?: boolean;
-  reviewLabel?: string;
-  driverValues?: Record<string, number>;
-  jiraStates?: Record<string, JiraDiligenceState>;
-  openBlockerKeys?: string[];
-}
-
-export interface SnapshotDiffResult {
-  fromSnapshot: AuditSnapshot;
-  toSnapshot: AuditSnapshot;
-  pHurdleDeltaPp: number;
-  cvar5DeltaPp: number;
-  baseUpsideDeltaPct: number;
-  gateTransition: string;
-  driverChanges: Array<{
-    key: string;
-    label: string;
-    unit: AssumptionUnit;
-    before: number;
-    after: number;
-  }>;
-  jiraChanges: Array<{
-    issueKey: string;
-    before?: JiraDiligenceState;
-    after?: JiraDiligenceState;
-  }>;
-  plainSummary: string;
-}
-
-export interface SiteCapabilities {
-  hasJira: boolean;
-  hasConfluence: boolean;
-  moduleKey: string;
-  projectKey?: string;
-  issueKey?: string;
-  contentId?: string;
-  spaceKey?: string;
-}
-
-export interface SiteProject {
-  id: string;
-  key: string;
-  name: string;
-  projectTypeKey?: string;
-}
-
-export interface ConfluenceSpaceInfo {
-  id: string;
-  key: string;
-  name: string;
-  type?: string;
-}
-
-export interface ThesisSummaryItem {
-  id: string;
-  code: string;
-  title: string;
-  sector: string;
-  template: ValuationModelType;
-  projectKey: string;
-  icIssueKey?: string;
-  confluencePageId?: string;
-  confluenceSpaceKey?: string;
-  gateStatus: GateStatus;
-  verdictSentence?: string;
-  primaryBlocker?: string;
-  pHurdleMet: number;
-  cvar5UpsidePct: number;
-  baseUpsidePct: number;
-  openBlockerCount: number;
-  staleNodeCount: number;
-  updatedAt: string;
-  isDemo?: boolean;
-  autoRevertEnabled?: boolean;
-  hasActiveOverride?: boolean;
-}
-
-export interface ThesisBundle {
-  meta: ThesisMeta;
-  graph: ThesisGraph;
-  latest: SimulationResult;
-  auditTrail: AuditSnapshot[];
-}
-
-export interface AuditVerificationResult {
-  valid: boolean;
-  checkedCount: number;
-  headHash: string | null;
-  brokenAtSequence?: number;
-  reason?: string;
 }
 
 export interface SiteBootstrapResponse {
