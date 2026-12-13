@@ -208,7 +208,7 @@ describe('Problem 8: Full Forge Resolver Contract & Integration Tests', () => {
 
     // 3. listTheses & getThesisBundle
     const listed = (await call('listTheses')) as unknown[];
-    expect(listed.length).toBe(4);
+    expect(listed.length).toBe(12);
     const fetched = (await call('getThesisBundle', { thesisId: dealId })) as {
       ok: boolean;
       bundle: { meta: { id: string } };
@@ -329,6 +329,6 @@ describe('Problem 8: Full Forge Resolver Contract & Integration Tests', () => {
       removedThesisIds: string[];
     };
     expect(reset.ok).toBe(true);
-    expect(reset.removedThesisIds).toHaveLength(4);
+    expect(reset.removedThesisIds).toHaveLength(12);
   });
 });

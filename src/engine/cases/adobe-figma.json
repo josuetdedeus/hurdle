@@ -1,0 +1,189 @@
+{
+  "id": "deal-adbe-figma",
+  "code": "ADBE-FIGMA",
+  "title": "Adobe / Figma",
+  "sector": "Software (System & Application)",
+  "region": "North America",
+  "disclaimer": "Illustrative case built from public filings. Not affiliated with or endorsed by the companies.",
+  "announcedDate": "2022-09-15",
+  "closedDate": "Terminated 2023-12-18",
+  "whatHappenedNext": {
+    "outcomeCategory": "blocked_or_terminated",
+    "outcomeLabel": "Terminated (antitrust)",
+    "dateLabel": "Terminated Dec 2023",
+    "summary": "Mutually terminated December 18, 2023 after UK CMA and European Commission antitrust objections over overlap with Adobe XD and Photoshop/Illustrator. Adobe paid Figma a $1.0B cash reverse termination fee.",
+    "sourceUrl": "https://www.sec.gov/edgar/browse/?CIK=0000796343",
+    "sourceLabel": "Adobe Inc. Form 8-K (SEC EDGAR)",
+    "backtestAlignment": "hit_blocked",
+    "backtestNote": "Point-in-time gate blocked on both 50x ARR valuation math and the critical UK CMA / EC horizontal antitrust diligence blocker."
+  },
+  "dealDescription": "Proposed cash-and-stock acquisition at ~$20.0B (~50x Figma's ~$400M 2022 ARR) with $1.0B reverse termination fee. Illustrative case built from Adobe September 15, 2022 Form 8-K and investor presentation. Not affiliated with or endorsed by the companies.",
+  "filings": [
+    {
+      "document": "Adobe / Figma Merger Agreement & Form 8-K",
+      "date": "2022-09-15",
+      "facts": "~$20.0B cash-and-stock consideration (~50/50 split); ~$400M Figma 2022 ARR (~90% gross margin, >150% net dollar retention); $1.0B reverse termination fee."
+    },
+    {
+      "document": "Adobe Form 8-K Termination Filing",
+      "date": "2023-12-18",
+      "facts": "Mutual termination after UK CMA provisional findings and EC Statement of Objections; $1.0B cash fee paid to Figma."
+    }
+  ],
+  "model": {
+    "type": "ma_acquirer",
+    "isPublicTarget": false,
+    "currencySymbol": "$",
+    "industryName": "Software (System & Application)",
+    "currentPrice": 0,
+    "sharesOutstandingM": 1,
+    "equityPurchasePriceM": 20000,
+    "netDebtAssumedM": -300,
+    "netDebtM": -300,
+    "transactionFeesM": 250,
+    "baseRevenueM": 400,
+    "forecastYears": 7,
+    "baseFxRate": 1.0,
+    "currencyPair": "DOMESTIC",
+    "reportingCurrency": "USD",
+    "localCurrency": "USD",
+    "runRateCostSynergiesM": 150,
+    "runRateRevenueSynergiesM": 600,
+    "synergyPhaseIn": [0.15, 0.4, 0.7, 0.9, 1.0, 1.0, 1.0],
+    "costToAchieveM": 300,
+    "taxRate": 0.21,
+    "daPctOfRevenue": 0.03,
+    "capexPctOfRevenue": 0.03,
+    "nwcPctOfDeltaRevenue": 0.0,
+    "hurdleRiskPremium": 0.005,
+    "initialEbitdaMargin": 0.05,
+    "marginRampYears": 5
+  },
+  "drivers": [
+    {
+      "key": "rev_cagr",
+      "label": "7Y ARR & Revenue Growth (CAGR)",
+      "kind": "operating",
+      "unit": "percent",
+      "baseValue": 0.32,
+      "downsideValue": 0.18,
+      "upsideValue": 0.44,
+      "minValue": 0.05,
+      "maxValue": 0.6,
+      "tooltip": "Hyper-growth SaaS trajectory from ~$400M 2022 ARR disclosed in Adobe's Sep 15, 2022 investor presentation.",
+      "source": {
+        "kind": "filing",
+        "label": "From filing",
+        "citation": "Adobe Sep 15, 2022 Form 8-K / presentation: Figma expected to surpass $400M ARR in 2022"
+      }
+    },
+    {
+      "key": "ebitda_margin",
+      "label": "Mature SaaS EBITDA Margin",
+      "kind": "operating",
+      "unit": "percent",
+      "baseValue": 0.35,
+      "downsideValue": 0.24,
+      "upsideValue": 0.44,
+      "minValue": 0.1,
+      "maxValue": 0.55,
+      "tooltip": "Steady-state SaaS EBITDA margin reached by Year 5, ramping from near-breakeven cash flow (~5%) in 2022.",
+      "source": {
+        "kind": "analyst",
+        "label": "Analyst estimate",
+        "citation": "Adobe disclosed ~90% gross margin and positive operating cash flow; 35% mature margin is an analyst estimate"
+      }
+    },
+    {
+      "key": "wacc",
+      "label": "Discount Rate (WACC)",
+      "kind": "macro",
+      "unit": "percent",
+      "baseValue": 0.0905,
+      "downsideValue": 0.11,
+      "upsideValue": 0.078,
+      "minValue": 0.06,
+      "maxValue": 0.16,
+      "tooltip": "Point-in-time Sep 2022 Software WACC: Damodaran Jan 2022 6.87% + 218 bps 10Y Treasury rise (1.51% to 3.69%).",
+      "source": {
+        "kind": "damodaran",
+        "label": "Point-in-time Damodaran 2022",
+        "citation": "NYU Stern Jan 2022 Software WACC 6.87% + 218 bps Treasury shift to Sep 15, 2022 (FRED DGS10 = 3.69%)"
+      }
+    },
+    {
+      "key": "synergy_realization",
+      "label": "Creative Cloud Cross-Sell Synergy",
+      "kind": "operating",
+      "unit": "ratio",
+      "baseValue": 1.0,
+      "downsideValue": 0.5,
+      "upsideValue": 1.3,
+      "minValue": 0.0,
+      "maxValue": 1.6,
+      "tooltip": "Distribution synergy bringing Figma into Adobe Creative Cloud enterprise agreements.",
+      "source": {
+        "kind": "assumption",
+        "label": "Assumption",
+        "citation": "Illustrative cross-sell synergy schedule; not quantified in Adobe's 8-K"
+      }
+    },
+    {
+      "key": "customer_retention",
+      "label": "Antitrust Clearance & Product Overlap Factor",
+      "kind": "binary_catalyst",
+      "unit": "ratio",
+      "baseValue": 1.0,
+      "downsideValue": 0.8,
+      "upsideValue": 1.05,
+      "minValue": 0.5,
+      "maxValue": 1.1,
+      "tooltip": "Risk of UK CMA, European Commission, or US DOJ antitrust divestiture or deal block.",
+      "source": {
+        "kind": "assumption",
+        "label": "Assumption",
+        "citation": "Horizontal product-design overlap with Adobe XD and Creative Cloud"
+      }
+    },
+    {
+      "key": "term_growth",
+      "label": "Terminal Growth Rate",
+      "kind": "valuation",
+      "unit": "percent",
+      "baseValue": 0.03,
+      "downsideValue": 0.02,
+      "upsideValue": 0.035,
+      "minValue": 0.01,
+      "maxValue": 0.04,
+      "tooltip": "Long-term nominal GDP growth assumption.",
+      "source": {
+        "kind": "assumption",
+        "label": "Assumption",
+        "citation": "Long-term nominal GDP growth assumption"
+      }
+    }
+  ],
+  "correlations": [
+    {
+      "fromKey": "rev_cagr",
+      "toKey": "ebitda_margin",
+      "rho": 0.4,
+      "rationale": "High gross-margin SaaS scales EBITDA margins rapidly as ARR grows."
+    },
+    {
+      "fromKey": "wacc",
+      "toKey": "rev_cagr",
+      "rho": -0.3,
+      "rationale": "Higher rates compress enterprise software budgets and seat expansion."
+    }
+  ],
+  "diligenceTasks": [
+    {
+      "nodeKey": "customer_retention",
+      "summary": "Assess UK CMA and EC Phase 2 antitrust risk on Adobe XD / Figma design overlap",
+      "initialState": "flagged",
+      "impactLevel": "high",
+      "isCritical": true
+    }
+  ]
+}

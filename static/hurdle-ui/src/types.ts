@@ -13,6 +13,8 @@ export type {
   CommitteeOverride,
   ConfluenceSpaceInfo,
   CorrelationEntry,
+  DealOutcomeCategory,
+  DealRegion,
   DiligenceImpactLevel,
   DiligenceImpactRules,
   GateRuleProof,
@@ -41,6 +43,7 @@ export type {
   ValuationModelConfig,
   ValuationModelType,
   ValidatorHeartbeat,
+  WhatHappenedNextRecord,
 } from '../../../src/shared/types';
 
 import type {

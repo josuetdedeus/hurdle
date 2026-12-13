@@ -105,6 +105,43 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({
   const blockedCount = deals.filter((d) => d.gateStatus === 'BLOCKED').length;
   const hasDemo = deals.some((d) => d.isDemo);
 
+  const [statusFilter, setStatusFilter] = useState<'ALL' | 'CLEARED' | 'DRIFT' | 'BLOCKED'>('ALL');
+  const [regionFilter, setRegionFilter] = useState<string>('ALL');
+  const [outcomeFilter, setOutcomeFilter] = useState<string>('ALL');
+  const [sortBy, setSortBy] = useState<'default' | 'chance_desc' | 'chance_asc' | 'downside_asc' | 'title'>('default');
+
+  const availableRegions = Array.from(
+    new Set(deals.map((d) => d.region).filter((r): r is NonNullable<typeof r> => Boolean(r))),
+  );
+  const availableOutcomes = Array.from(
+    new Set(
+      deals
+        .map((d) => d.outcomeCategory)
+        .filter((o): o is NonNullable<typeof o> => Boolean(o)),
+    ),
+  );
+
+  const filteredDeals = deals
+    .filter((d) => (statusFilter === 'ALL' ? true : d.gateStatus === statusFilter))
+    .filter((d) => (regionFilter === 'ALL' ? true : d.region === regionFilter))
+    .filter((d) => (outcomeFilter === 'ALL' ? true : d.outcomeCategory === outcomeFilter))
+    .slice()
+    .sort((a, b) => {
+      if (sortBy === 'chance_desc') return b.pHurdleMet - a.pHurdleMet;
+      if (sortBy === 'chance_asc') return a.pHurdleMet - b.pHurdleMet;
+      if (sortBy === 'downside_asc') return a.cvar5UpsidePct - b.cvar5UpsidePct;
+      if (sortBy === 'title') return a.title.localeCompare(b.title);
+      return 0;
+    });
+
+  const outcomeCategoryLabel = (cat: string): string => {
+    if (cat === 'closed_value_created') return 'Closed (value created)';
+    if (cat === 'closed_remedied') return 'Closed after remedies';
+    if (cat === 'closed_impaired') return 'Closed (impaired)';
+    if (cat === 'blocked_or_terminated') return 'Terminated / blocked';
+    return 'Closed (early / mixed)';
+  };
+
   return (
     <div className="h-page">
       {/* Signal Hero Header Band with Liquid Glass bar */}
@@ -296,7 +333,8 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({
             <div className="h-caption" style={{ color: 'var(--text-subtle)' }}>
               <strong style={{ color: 'var(--text)' }}>1. Demo loaded</strong>
               <br />
-              4 public acquisitions built from filings are live in <span className="mono">{projectKey}</span>.
+              {deals.length} public acquisitions built from filings are live in{' '}
+              <span className="mono">{projectKey}</span>.
             </div>
             <div className="h-caption" style={{ color: 'var(--text-subtle)' }}>
               <strong style={{ color: 'var(--text)' }}>2. Inspect a blocked deal</strong>
@@ -442,6 +480,87 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({
         )}
       </div>
 
+      {/* Filter & Sort Toolbar (scales cleanly to 12+ international deals) */}
+      {deals.length > 1 && (
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: 10,
+            marginBottom: 12,
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+            {(['ALL', 'CLEARED', 'DRIFT', 'BLOCKED'] as const).map((st) => (
+              <button
+                key={st}
+                type="button"
+                className={`h-btn h-btn-sm ${statusFilter === st ? 'h-btn-primary' : ''}`}
+                onClick={() => setStatusFilter(st)}
+              >
+                {st === 'ALL'
+                  ? `All (${deals.length})`
+                  : st === 'CLEARED'
+                    ? `Clears (${clearedCount})`
+                    : st === 'DRIFT'
+                      ? `At risk (${driftCount})`
+                      : `Blocked (${blockedCount})`}
+              </button>
+            ))}
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            {availableRegions.length > 1 && (
+              <select
+                className="h-select"
+                aria-label="Filter by region"
+                style={{ width: 'auto', minWidth: 140, height: 32, padding: '0 28px 0 10px' }}
+                value={regionFilter}
+                onChange={(e) => setRegionFilter(e.target.value)}
+              >
+                <option value="ALL">All regions</option>
+                {availableRegions.map((r) => (
+                  <option key={r} value={r}>
+                    {r}
+                  </option>
+                ))}
+              </select>
+            )}
+            {availableOutcomes.length > 1 && (
+              <select
+                className="h-select"
+                aria-label="Filter by outcome"
+                style={{ width: 'auto', minWidth: 165, height: 32, padding: '0 28px 0 10px' }}
+                value={outcomeFilter}
+                onChange={(e) => setOutcomeFilter(e.target.value)}
+              >
+                <option value="ALL">All outcomes</option>
+                {availableOutcomes.map((o) => (
+                  <option key={o} value={o}>
+                    {outcomeCategoryLabel(o)}
+                  </option>
+                ))}
+              </select>
+            )}
+            <select
+              className="h-select"
+              aria-label="Sort deals"
+              style={{ width: 'auto', minWidth: 160, height: 32, padding: '0 28px 0 10px' }}
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
+            >
+              <option value="default">Sort: Recent</option>
+              <option value="chance_desc">Sort: Highest chance</option>
+              <option value="chance_asc">Sort: Lowest chance</option>
+              <option value="downside_asc">Sort: Steepest downside</option>
+              <option value="title">Sort: A to Z</option>
+            </select>
+          </div>
+        </div>
+      )}
+
       {/* Portfolio Deals Table */}
       <div className="h-card" style={{ overflowX: 'auto' }}>
         <table className="h-table">
@@ -461,7 +580,7 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({
             </tr>
           </thead>
           <tbody>
-            {deals.map((deal) => {
+            {filteredDeals.map((deal) => {
               const reason = formatPrimaryReason(deal);
               return (
                 <tr
@@ -482,6 +601,8 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({
                     </div>
                     <div className="mono h-caption" style={{ color: 'var(--text-subtlest)' }}>
                       {deal.code} · {deal.sector}
+                      {deal.region ? ` · ${deal.region}` : ''}
+                      {deal.outcomeLabel ? ` · ${deal.outcomeLabel}` : ''}
                     </div>
                   </td>
                   <td>

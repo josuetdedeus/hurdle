@@ -1,0 +1,189 @@
+{
+  "id": "deal-rnecy-alu",
+  "code": "RNECY-ALU",
+  "title": "Renesas / Altium (Cross-Border AUD/USD)",
+  "sector": "Software (System & Application)",
+  "region": "Asia-Pacific",
+  "disclaimer": "Illustrative case built from public filings. Not affiliated with or endorsed by the companies.",
+  "announcedDate": "2024-02-15",
+  "closedDate": "2024-08-01",
+  "whatHappenedNext": {
+    "outcomeCategory": "closed_mixed_or_early",
+    "outcomeLabel": "Closed (fast, high multiple)",
+    "dateLabel": "Closed Aug 2024",
+    "summary": "Cleared Australian FIRB, US CFIUS, and shareholder votes cleanly and closed August 1, 2024 on schedule. Paid ~22x FY2023 revenue (~60x EBITDA), making long-term ROI dependent on silicon-plus-EDA cross-selling.",
+    "sourceUrl": "https://www.renesas.com/en/about/newsroom/renesas-completes-acquisition-altium",
+    "sourceLabel": "Renesas Electronics Official Completion Release",
+    "backtestAlignment": "early_to_call",
+    "backtestNote": "Point-in-time standalone DCF blocked at ~22x revenue / ~60x EBITDA; regulatory close was seamless, while multi-year cross-sell ROI remains early to judge."
+  },
+  "dealDescription": "Cross-border all-cash acquisition of Australia-listed Altium by Japan's Renesas at A$68.50/share (~A$9.1B / ~US$5.92B equity, net of ~US$200M cash = ~US$5.82B EV). Illustrative case built from Feb 15, 2024 Scheme Implementation Agreement and Altium FY2023 Annual Report (US$263M revenue, 36.5% EBITDA margin). Not affiliated with or endorsed by the companies.",
+  "filings": [
+    {
+      "document": "Renesas / Altium Scheme Implementation Agreement",
+      "date": "2024-02-15",
+      "facts": "A$68.50/share cash (~A$9.1B / ¥887.9B / ~US$5.92B equity value); closed August 1, 2024."
+    },
+    {
+      "document": "Altium Limited FY2023 Annual Report (ended Jun 30, 2023)",
+      "date": "2023-08-21",
+      "facts": "FY2023 revenue US$263.3M; EBITDA margin 36.5% (~US$96M EBITDA); 77% recurring revenue; ~US$200M net cash."
+    }
+  ],
+  "model": {
+    "type": "ma_acquirer",
+    "isPublicTarget": true,
+    "currencySymbol": "$",
+    "industryName": "Software (System & Application)",
+    "currentPrice": 44.5,
+    "sharesOutstandingM": 132.9,
+    "equityPurchasePriceM": 5915,
+    "netDebtAssumedM": -200,
+    "netDebtM": -200,
+    "transactionFeesM": 100,
+    "baseRevenueM": 263.3,
+    "forecastYears": 7,
+    "baseFxRate": 0.65,
+    "currencyPair": "AUD/USD",
+    "reportingCurrency": "USD",
+    "localCurrency": "AUD",
+    "fxQuoteDirection": "reporting_per_foreign",
+    "fxExposedRevenueShare": 0.35,
+    "runRateCostSynergiesM": 40,
+    "runRateRevenueSynergiesM": 150,
+    "synergyPhaseIn": [0.15, 0.4, 0.7, 0.9, 1.0, 1.0, 1.0],
+    "costToAchieveM": 80,
+    "taxRate": 0.22,
+    "daPctOfRevenue": 0.04,
+    "capexPctOfRevenue": 0.03,
+    "nwcPctOfDeltaRevenue": 0.02,
+    "hurdleRiskPremium": 0.0
+  },
+  "drivers": [
+    {
+      "key": "rev_cagr",
+      "label": "7Y PCB & Cloud EDA Revenue CAGR",
+      "kind": "operating",
+      "unit": "percent",
+      "baseValue": 0.18,
+      "downsideValue": 0.1,
+      "upsideValue": 0.26,
+      "minValue": 0.0,
+      "maxValue": 0.4,
+      "tooltip": "Altium Designer + Altium 365 cloud platform revenue CAGR from US$263.3M FY2023 base toward management's US$500M medium-term goal.",
+      "source": {
+        "kind": "filing",
+        "label": "From filing",
+        "citation": "Altium FY2023 Annual Report: US$263.3M revenue, 77% recurring"
+      }
+    },
+    {
+      "key": "ebitda_margin",
+      "label": "EDA Software EBITDA Margin",
+      "kind": "operating",
+      "unit": "percent",
+      "baseValue": 0.365,
+      "downsideValue": 0.3,
+      "upsideValue": 0.43,
+      "minValue": 0.18,
+      "maxValue": 0.52,
+      "tooltip": "Altium FY2023 reported EBITDA margin of 36.5% (US$96M on US$263.3M revenue).",
+      "source": {
+        "kind": "filing",
+        "label": "From filing",
+        "citation": "Altium FY2023 Annual Report: 36.5% EBITDA margin (~US$96M)"
+      }
+    },
+    {
+      "key": "wacc",
+      "label": "Discount Rate (WACC)",
+      "kind": "macro",
+      "unit": "percent",
+      "baseValue": 0.0928,
+      "downsideValue": 0.11,
+      "upsideValue": 0.078,
+      "minValue": 0.06,
+      "maxValue": 0.15,
+      "tooltip": "Point-in-time Feb 2024 Software (System & Application) WACC (Damodaran Jan 2024).",
+      "source": {
+        "kind": "damodaran",
+        "label": "Point-in-time Damodaran 2024",
+        "citation": "NYU Stern Jan 2024 wacc.html: Software (System & Application) WACC 9.28%"
+      }
+    },
+    {
+      "key": "fx_rate",
+      "label": "AUD/USD Exchange Rate",
+      "kind": "macro",
+      "unit": "fx_rate",
+      "baseValue": 0.65,
+      "downsideValue": 0.58,
+      "upsideValue": 0.72,
+      "minValue": 0.5,
+      "maxValue": 0.85,
+      "tooltip": "Cross-border AUD/USD rate at Feb 15, 2024 announcement (1 AUD = 0.650 USD; 35% non-USD operating exposure).",
+      "source": {
+        "kind": "filing",
+        "label": "From market data",
+        "citation": "RBA Feb 15, 2024 reference rate: 1 AUD = 0.650 USD"
+      }
+    },
+    {
+      "key": "synergy_realization",
+      "label": "Embedded Silicon & EDA Cross-Sell",
+      "kind": "operating",
+      "unit": "ratio",
+      "baseValue": 1.0,
+      "downsideValue": 0.55,
+      "upsideValue": 1.3,
+      "minValue": 0.1,
+      "maxValue": 1.5,
+      "tooltip": "Realization of Renesas microcontroller + Altium 365 electronics-system design cross-sell.",
+      "source": {
+        "kind": "assumption",
+        "label": "Assumption",
+        "citation": "Illustrative cross-sell synergy schedule; not quantified in filing"
+      }
+    },
+    {
+      "key": "term_growth",
+      "label": "Terminal Growth Rate",
+      "kind": "valuation",
+      "unit": "percent",
+      "baseValue": 0.03,
+      "downsideValue": 0.02,
+      "upsideValue": 0.035,
+      "minValue": 0.01,
+      "maxValue": 0.04,
+      "tooltip": "Long-term nominal GDP growth assumption.",
+      "source": {
+        "kind": "assumption",
+        "label": "Assumption",
+        "citation": "Long-term nominal GDP growth assumption"
+      }
+    }
+  ],
+  "correlations": [
+    {
+      "fromKey": "rev_cagr",
+      "toKey": "ebitda_margin",
+      "rho": 0.35,
+      "rationale": "Recurring SaaS PCB seats expand margin as cloud adoption grows."
+    },
+    {
+      "fromKey": "wacc",
+      "toKey": "fx_rate",
+      "rho": -0.25,
+      "rationale": "Higher US rates strengthen USD against AUD."
+    }
+  ],
+  "diligenceTasks": [
+    {
+      "nodeKey": "rev_cagr",
+      "summary": "Verify FIRB / CFIUS clearance and Altium 365 cloud enterprise renewal rates",
+      "initialState": "verified",
+      "impactLevel": "low",
+      "isCritical": false
+    }
+  ]
+}

@@ -1,0 +1,189 @@
+{
+  "id": "deal-nsc-uss",
+  "code": "NSC-USS",
+  "title": "Nippon Steel / U.S. Steel (Cross-Border JPY/USD)",
+  "sector": "Steel",
+  "region": "Asia-Pacific",
+  "disclaimer": "Illustrative case built from public filings. Not affiliated with or endorsed by the companies.",
+  "announcedDate": "2023-12-18",
+  "closedDate": "Closed 2025-06 (NSA)",
+  "whatHappenedNext": {
+    "outcomeCategory": "closed_remedied",
+    "outcomeLabel": "Blocked then closed (NSA)",
+    "dateLabel": "Jan / Jun 2025",
+    "summary": "Blocked by Presidential Executive Order on January 3, 2025 following CFIUS national security review; later restructured and completed in June 2025 under a National Security Agreement with $11B US investment commitments and a US government golden share.",
+    "sourceUrl": "https://www.sec.gov/edgar/browse/?CIK=0001163302",
+    "sourceLabel": "United States Steel Corp. Form 10-K & 8-K (SEC EDGAR)",
+    "backtestAlignment": "hit_blocked",
+    "backtestNote": "Point-in-time gate blocked on the critical CFIUS / USW diligence blocker and high cyclical Capex ($1.8B+ BR2 spend); CFIUS indeed blocked the original structure."
+  },
+  "dealDescription": "Cross-border all-cash offer by Japan's Nippon Steel at $55.00/share (~$14.1B equity + ~$0.8B net debt = ~$14.9B EV). Illustrative case built from Dec 18, 2023 Form 8-K and U.S. Steel FY2023 Form 10-K ($18,053M sales, $2,139M Adj. EBITDA). Not affiliated with or endorsed by the companies.",
+  "filings": [
+    {
+      "document": "Nippon Steel / U.S. Steel Merger Agreement & Form 8-K",
+      "date": "2023-12-18",
+      "facts": "$55.00/share all-cash (~$14.1B equity, ~$14.9B EV, ~40% premium); subject to CFIUS national security review."
+    },
+    {
+      "document": "United States Steel Corp. FY2023 Form 10-K",
+      "date": "2024-02-02",
+      "facts": "FY2023 net sales $18,053M (FY2022 $21,065M); Adjusted EBITDA $2,139M (11.8%); D&A $791M (4.38%); Capex $2,576M (FY2022 $1,769M during BR2 buildout)."
+    }
+  ],
+  "model": {
+    "type": "ma_acquirer",
+    "isPublicTarget": true,
+    "currencySymbol": "$",
+    "industryName": "Steel",
+    "currentPrice": 55.0,
+    "sharesOutstandingM": 256.4,
+    "equityPurchasePriceM": 14100,
+    "netDebtAssumedM": 800,
+    "netDebtM": 800,
+    "transactionFeesM": 150,
+    "baseRevenueM": 18053,
+    "forecastYears": 5,
+    "baseFxRate": 142.8,
+    "currencyPair": "USD/JPY",
+    "reportingCurrency": "USD",
+    "localCurrency": "JPY",
+    "fxQuoteDirection": "foreign_per_reporting",
+    "fxExposedRevenueShare": 0.3,
+    "runRateCostSynergiesM": 350,
+    "runRateRevenueSynergiesM": 0,
+    "synergyPhaseIn": [0.2, 0.5, 0.85, 1.0, 1.0],
+    "costToAchieveM": 300,
+    "taxRate": 0.21,
+    "daPctOfRevenue": 0.0438,
+    "capexPctOfRevenue": 0.085,
+    "nwcPctOfDeltaRevenue": 0.05,
+    "hurdleRiskPremium": 0.005
+  },
+  "drivers": [
+    {
+      "key": "rev_cagr",
+      "label": "5Y Steel Revenue Growth (CAGR)",
+      "kind": "operating",
+      "unit": "percent",
+      "baseValue": 0.025,
+      "downsideValue": -0.04,
+      "upsideValue": 0.08,
+      "minValue": -0.12,
+      "maxValue": 0.16,
+      "tooltip": "Normalized cyclical steel revenue growth from $18,053M FY2023 sales as Big River 2 mini-mill ramps.",
+      "source": {
+        "kind": "filing",
+        "label": "From filing",
+        "citation": "U.S. Steel FY2023 Form 10-K: FY2023 net sales $18,053M (vs $21,065M FY2022)"
+      }
+    },
+    {
+      "key": "ebitda_margin",
+      "label": "Through-Cycle Steel EBITDA Margin",
+      "kind": "operating",
+      "unit": "percent",
+      "baseValue": 0.1185,
+      "downsideValue": 0.065,
+      "upsideValue": 0.175,
+      "minValue": 0.03,
+      "maxValue": 0.26,
+      "tooltip": "FY2023 Adjusted EBITDA margin of 11.85% ($2,139M on $18,053M sales), reflecting cyclical hot-rolled coil spreads.",
+      "source": {
+        "kind": "filing",
+        "label": "From filing",
+        "citation": "U.S. Steel FY2023 Form 10-K: Adjusted EBITDA $2,139M (11.85%), D&A $791M (4.38%)"
+      }
+    },
+    {
+      "key": "wacc",
+      "label": "Discount Rate (WACC)",
+      "kind": "macro",
+      "unit": "percent",
+      "baseValue": 0.0986,
+      "downsideValue": 0.118,
+      "upsideValue": 0.084,
+      "minValue": 0.065,
+      "maxValue": 0.16,
+      "tooltip": "Point-in-time Dec 2023 Steel industry WACC (Damodaran Jan 2024 Steel table).",
+      "source": {
+        "kind": "damodaran",
+        "label": "Point-in-time Damodaran 2024",
+        "citation": "NYU Stern Jan 2024 wacc.html: Steel industry WACC 9.86%"
+      }
+    },
+    {
+      "key": "fx_rate",
+      "label": "USD/JPY Exchange Rate",
+      "kind": "macro",
+      "unit": "fx_rate",
+      "baseValue": 142.8,
+      "downsideValue": 158.0,
+      "upsideValue": 126.0,
+      "minValue": 105.0,
+      "maxValue": 180.0,
+      "tooltip": "Cross-border JPY/USD funding & synergy translation rate at Dec 18, 2023 announcement (142.8 JPY per USD; 30% cross-border sensitivity).",
+      "source": {
+        "kind": "filing",
+        "label": "From market data",
+        "citation": "Federal Reserve H.10 Dec 18, 2023 reference rate: 1 USD = 142.8 JPY"
+      }
+    },
+    {
+      "key": "customer_retention",
+      "label": "CFIUS & Union Commitment Scope",
+      "kind": "binary_catalyst",
+      "unit": "ratio",
+      "baseValue": 1.0,
+      "downsideValue": 0.85,
+      "upsideValue": 1.04,
+      "minValue": 0.65,
+      "maxValue": 1.1,
+      "tooltip": "National security review (CFIUS) and United Steelworkers labor commitment risk.",
+      "source": {
+        "kind": "assumption",
+        "label": "Assumption",
+        "citation": "Models CFIUS national-security remedy and union-agreement risk"
+      }
+    },
+    {
+      "key": "term_growth",
+      "label": "Terminal Growth Rate",
+      "kind": "valuation",
+      "unit": "percent",
+      "baseValue": 0.02,
+      "downsideValue": 0.01,
+      "upsideValue": 0.028,
+      "minValue": 0.005,
+      "maxValue": 0.035,
+      "tooltip": "Mature industrial steel perpetual growth rate.",
+      "source": {
+        "kind": "assumption",
+        "label": "Assumption",
+        "citation": "Mature industrial growth assumption"
+      }
+    }
+  ],
+  "correlations": [
+    {
+      "fromKey": "rev_cagr",
+      "toKey": "ebitda_margin",
+      "rho": 0.6,
+      "rationale": "Steel blast furnaces and mini-mills have steep fixed-cost leverage to realized prices and volumes."
+    },
+    {
+      "fromKey": "wacc",
+      "toKey": "fx_rate",
+      "rho": 0.35,
+      "rationale": "Higher US rates widen US-Japan yield differentials, lifting USD/JPY."
+    }
+  ],
+  "diligenceTasks": [
+    {
+      "nodeKey": "customer_retention",
+      "summary": "Clear CFIUS national security review and United Steelworkers labor agreement",
+      "initialState": "flagged",
+      "impactLevel": "high",
+      "isCritical": true
+    }
+  ]
+}

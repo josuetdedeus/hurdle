@@ -1,0 +1,172 @@
+{
+  "id": "deal-tdoc-lvgo",
+  "code": "TDOC-LVGO",
+  "title": "Teladoc / Livongo",
+  "sector": "Healthcare Information and Technology",
+  "region": "North America",
+  "disclaimer": "Illustrative case built from public filings. Not affiliated with or endorsed by the companies.",
+  "announcedDate": "2020-08-05",
+  "closedDate": "2020-10-30",
+  "whatHappenedNext": {
+    "outcomeCategory": "closed_impaired",
+    "outcomeLabel": "Closed ($13.4B write-down)",
+    "dateLabel": "Impaired FY2022",
+    "summary": "Closed October 30, 2020 at pandemic peak valuations. As post-pandemic telehealth and chronic-care member growth slowed, Teladoc recorded $13.4B in cumulative goodwill impairment charges in FY2022 Form 10-K.",
+    "sourceUrl": "https://www.sec.gov/edgar/browse/?CIK=0001477449",
+    "sourceLabel": "Teladoc Health FY2022 Form 10-K (SEC EDGAR)",
+    "backtestAlignment": "hit_blocked",
+    "backtestNote": "Point-in-time gate blocked at announcement: paying $18.3B EV for $170M FY2019 revenue (-35% EBIT margin) left almost zero margin of safety."
+  },
+  "dealDescription": "Cash-and-stock merger valuing Livongo at ~$18.5B equity (~$18.26B EV net of $392M cash) on August 5, 2020. Illustrative case built from Livongo FY2019 Form 10-K ($170.2M revenue, -$60.4M operating loss) and merger Form 8-K. Not affiliated with or endorsed by the companies.",
+  "filings": [
+    {
+      "document": "Teladoc / Livongo Merger Announcement & Form 8-K",
+      "date": "2020-08-05",
+      "facts": "0.5920 Teladoc shares + $11.33 cash (~$18.5B equity value); management targeted $500M run-rate revenue synergies by 2025 and $60M cost synergies."
+    },
+    {
+      "document": "Livongo Health FY2019 Form 10-K",
+      "date": "2020-03-24",
+      "facts": "FY2019 total revenue $170.2M; operating loss -$60.4M (-35.5% operating margin); $392M cash & short-term investments."
+    }
+  ],
+  "model": {
+    "type": "ma_acquirer",
+    "isPublicTarget": true,
+    "currencySymbol": "$",
+    "industryName": "Healthcare Information and Technology",
+    "currentPrice": 158.98,
+    "sharesOutstandingM": 116.4,
+    "equityPurchasePriceM": 18500,
+    "netDebtAssumedM": -392,
+    "netDebtM": -392,
+    "transactionFeesM": 150,
+    "baseRevenueM": 170.2,
+    "forecastYears": 7,
+    "baseFxRate": 1.0,
+    "currencyPair": "DOMESTIC",
+    "reportingCurrency": "USD",
+    "localCurrency": "USD",
+    "runRateCostSynergiesM": 60,
+    "runRateRevenueSynergiesM": 500,
+    "synergyPhaseIn": [0.15, 0.35, 0.6, 0.85, 1.0, 1.0, 1.0],
+    "costToAchieveM": 150,
+    "taxRate": 0.21,
+    "daPctOfRevenue": 0.04,
+    "capexPctOfRevenue": 0.04,
+    "nwcPctOfDeltaRevenue": 0.05,
+    "hurdleRiskPremium": 0.005,
+    "initialEbitdaMargin": -0.32,
+    "marginRampYears": 5
+  },
+  "drivers": [
+    {
+      "key": "rev_cagr",
+      "label": "7Y Chronic-Care Revenue CAGR",
+      "kind": "operating",
+      "unit": "percent",
+      "baseValue": 0.38,
+      "downsideValue": 0.18,
+      "upsideValue": 0.52,
+      "minValue": 0.0,
+      "maxValue": 0.65,
+      "tooltip": "High-growth digital chronic-care trajectory from Livongo's $170.2M FY2019 Form 10-K revenue base.",
+      "source": {
+        "kind": "filing",
+        "label": "From filing",
+        "citation": "Livongo FY2019 Form 10-K: FY2019 revenue $170.2M (+149% YoY); 7Y normalization is an analyst estimate"
+      }
+    },
+    {
+      "key": "ebitda_margin",
+      "label": "Mature Digital Health EBITDA Margin",
+      "kind": "operating",
+      "unit": "percent",
+      "baseValue": 0.22,
+      "downsideValue": 0.1,
+      "upsideValue": 0.32,
+      "minValue": -0.1,
+      "maxValue": 0.42,
+      "tooltip": "Steady-state margin reached by Year 5, ramping linearly from Livongo's FY2019 -32% EBITDA margin.",
+      "source": {
+        "kind": "analyst",
+        "label": "Analyst estimate",
+        "citation": "Livongo FY2019 Form 10-K operating loss -$60.4M (-35.5%); 22% mature target is an analyst estimate"
+      }
+    },
+    {
+      "key": "wacc",
+      "label": "Discount Rate (WACC)",
+      "kind": "macro",
+      "unit": "percent",
+      "baseValue": 0.0712,
+      "downsideValue": 0.095,
+      "upsideValue": 0.06,
+      "minValue": 0.05,
+      "maxValue": 0.15,
+      "tooltip": "Point-in-time Aug 2020 Healthcare IT WACC: Damodaran Jan 2020 7.98% adjusted -86 bps for 10Y Treasury fall (1.92% to 0.55% floor).",
+      "source": {
+        "kind": "damodaran",
+        "label": "Point-in-time Damodaran 2020",
+        "citation": "NYU Stern Jan 2020 Healthcare Information & Technology WACC adjusted to Aug 5, 2020 Treasury yield (FRED DGS10 = 0.55%)"
+      }
+    },
+    {
+      "key": "synergy_realization",
+      "label": "Cross-Sell Revenue Synergy Realization",
+      "kind": "operating",
+      "unit": "ratio",
+      "baseValue": 1.0,
+      "downsideValue": 0.4,
+      "upsideValue": 1.25,
+      "minValue": 0.0,
+      "maxValue": 1.5,
+      "tooltip": "Share of Teladoc's announced $500M 2025 revenue synergies and $60M cost synergies realized.",
+      "source": {
+        "kind": "filing",
+        "label": "From filing",
+        "citation": "Teladoc / Livongo Aug 5, 2020 Form 8-K: $500M run-rate revenue synergies by 2025, $60M cost synergies"
+      }
+    },
+    {
+      "key": "term_growth",
+      "label": "Terminal Growth Rate",
+      "kind": "valuation",
+      "unit": "percent",
+      "baseValue": 0.025,
+      "downsideValue": 0.015,
+      "upsideValue": 0.035,
+      "minValue": 0.01,
+      "maxValue": 0.04,
+      "tooltip": "Long-term nominal GDP growth assumption.",
+      "source": {
+        "kind": "assumption",
+        "label": "Assumption",
+        "citation": "Long-term nominal GDP growth assumption"
+      }
+    }
+  ],
+  "correlations": [
+    {
+      "fromKey": "rev_cagr",
+      "toKey": "ebitda_margin",
+      "rho": 0.5,
+      "rationale": "Member retention and utilization scale chronic-care gross profit over fixed R&D and SG&A."
+    },
+    {
+      "fromKey": "rev_cagr",
+      "toKey": "synergy_realization",
+      "rho": 0.45,
+      "rationale": "Employer cross-sell depends directly on sustained telehealth demand."
+    }
+  ],
+  "diligenceTasks": [
+    {
+      "nodeKey": "synergy_realization",
+      "summary": "Audit $500M cross-sell overlap across Teladoc and Livongo enterprise health-plan clients",
+      "initialState": "in_progress",
+      "impactLevel": "high",
+      "isCritical": false
+    }
+  ]
+}

@@ -330,7 +330,7 @@ describe('Phase 1 Regression Suite: Critical & Security Fixes (F-01 to F-08, F-1
         expect(res.ok).toBe(false);
         expect(res.code).toBe('NOT_FOUND');
         expect(Array.isArray(res.activeDeals)).toBe(true);
-        expect((res.activeDeals as unknown[]).length).toBe(4);
+        expect((res.activeDeals as unknown[]).length).toBe(12);
       }
     }
 

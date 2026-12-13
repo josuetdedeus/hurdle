@@ -542,14 +542,14 @@ describe('Chapter 3: Atlassian Backbone Verification Suite', () => {
       { store, client, nowMs: () => FIXED_NOW },
     );
     expect(seeded.ok).toBe(true);
-    expect(seeded.createdIssueKeys).toHaveLength(11); // AVGO (1+2) + PFE (1+2) + MSFT (1+2) + NOVO (1+1)
+    expect(seeded.createdIssueKeys).toHaveLength(27); // 12 international deals + 15 diligence tickets
     expect(seeded.icIssueKey).toBe('FIN-1');
     expect(seeded.confluencePageId).toBeDefined();
     expect(seeded.bundle.latest.gateStatus).toBe('CLEARED');
 
-    // Verify all 4 public filing deals and indexed Jira entity properties for JQL
+    // Verify all 12 public filing deals and indexed Jira entity properties for JQL
     const portfolio = await orchestrator.listThesisSummaries();
-    expect(portfolio).toHaveLength(4);
+    expect(portfolio).toHaveLength(12);
     expect(portfolio.some((p) => p.gateStatus === 'CLEARED')).toBe(true);
     expect(portfolio.some((p) => p.gateStatus === 'BLOCKED')).toBe(true);
     expect(state.properties.get('FIN-1:hurdle-gate')).toMatchObject({
@@ -685,8 +685,8 @@ describe('Chapter 3: Atlassian Backbone Verification Suite', () => {
       { store, client },
     );
     expect(reset.ok).toBe(true);
-    expect(reset.removedThesisIds).toHaveLength(4);
-    expect(reset.deletedIssueKeys).toHaveLength(11);
+    expect(reset.removedThesisIds).toHaveLength(12);
+    expect(reset.deletedIssueKeys).toHaveLength(27);
     // Deletes both the seeded IC Memo page and the auto-created Confluence Decision Record page
     expect(reset.deletedPageIds).toHaveLength(2);
     expect(state.issues.size).toBe(0);

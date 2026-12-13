@@ -3,9 +3,20 @@
   "code": "NOVO-CTLT",
   "title": "Novo Holdings / Catalent (Cross-Border FX)",
   "sector": "Drugs (Pharmaceutical)",
+  "region": "Europe",
   "disclaimer": "Illustrative case built from public filings. Not affiliated with or endorsed by the companies.",
   "announcedDate": "2024-02-05",
   "closedDate": "2024-12-18",
+  "whatHappenedNext": {
+    "outcomeCategory": "closed_remedied",
+    "outcomeLabel": "Closed (carve-out)",
+    "dateLabel": "Closed Dec 2024",
+    "summary": "Closed December 18, 2024 after European Commission and FTC clearance, simultaneously transferring three sterile fill-finish sites (Anagni, Bloomington, Brussels) to Novo Nordisk for $11.0B to expand Wegovy/Ozempic capacity.",
+    "sourceUrl": "https://www.sec.gov/edgar/browse/?CIK=0001596783",
+    "sourceLabel": "Catalent Form 10-K & 8-K (SEC EDGAR)",
+    "backtestAlignment": "early_to_call",
+    "backtestNote": "Standalone full-company DCF at Catalent's 13.9% FY2023 Capex intensity blocked on price; deal economics depended on Novo Nordisk's strategic $11.0B GLP-1 capacity carve-out."
+  },
   "dealDescription": "Cross-border all-cash buyout at $63.50/share ($16.5B enterprise value; ~$11.5B equity + ~$5.0B net debt) with $11.0B transfer of 3 fill-finish manufacturing sites (Italy, US, Belgium) to Novo Nordisk and EUR/USD operating exposure. Illustrative case built from Feb 5, 2024 announcement and Catalent FY2023 Form 10-K. Not affiliated with or endorsed by the companies.",
   "filings": [
     {

@@ -3,6 +3,7 @@ import type {
   AssumptionNode,
   AssumptionUnit,
   CorrelationEntry,
+  DealRegion,
   DiligenceImpactLevel,
   InputSource,
   JiraDiligenceState,
@@ -11,6 +12,7 @@ import type {
   ThesisMeta,
   ValuationModelConfig,
   ValuationModelType,
+  WhatHappenedNextRecord,
 } from '../shared/types';
 
 export interface MacroShockPreset {
@@ -22,10 +24,18 @@ export interface MacroShockPreset {
 }
 import { buildDamodaranDefaults } from './damodaran';
 import { DEFAULT_DILIGENCE_IMPACT_RULES, DILIGENCE_MULTIPLIERS } from './drivers';
+import adnocCovestroCase from './cases/adnoc-covestro.json';
+import adobeFigmaCase from './cases/adobe-figma.json';
+import amazonIrobotCase from './cases/amazon-irobot.json';
 import broadcomVmwareCase from './cases/broadcom-vmware.json';
+import ciscoSplunkCase from './cases/cisco-splunk.json';
+import marsKellanovaCase from './cases/mars-kellanova.json';
 import microsoftActivisionCase from './cases/microsoft-activision.json';
+import nipponUsSteelCase from './cases/nippon-ussteel.json';
 import novoCatalentCase from './cases/novo-catalent.json';
 import pfizerSeagenCase from './cases/pfizer-seagen.json';
+import renesasAltiumCase from './cases/renesas-altium.json';
+import teladocLivongoCase from './cases/teladoc-livongo.json';
 
 export const DEFAULT_SIMULATION_TRIALS = 5000;
 export const DEFAULT_DEGREES_OF_FREEDOM = 5;
@@ -39,9 +49,11 @@ export interface PublicCaseFile {
   code: string;
   title: string;
   sector: string;
+  region?: DealRegion;
   disclaimer: string;
   announcedDate: string;
   closedDate: string;
+  whatHappenedNext?: WhatHappenedNextRecord;
   dealDescription: string;
   filings: Array<{ document: string; date: string; facts: string }>;
   model: ValuationModelConfig;
@@ -73,6 +85,14 @@ export const PUBLIC_FILING_CASES: PublicCaseFile[] = [
   pfizerSeagenCase as PublicCaseFile,
   microsoftActivisionCase as PublicCaseFile,
   novoCatalentCase as PublicCaseFile,
+  adobeFigmaCase as PublicCaseFile,
+  teladocLivongoCase as PublicCaseFile,
+  ciscoSplunkCase as PublicCaseFile,
+  nipponUsSteelCase as PublicCaseFile,
+  adnocCovestroCase as PublicCaseFile,
+  renesasAltiumCase as PublicCaseFile,
+  amazonIrobotCase as PublicCaseFile,
+  marsKellanovaCase as PublicCaseFile,
 ];
 
 /**
@@ -154,6 +174,9 @@ function buildDealFromPublicCase(
     code: caseDef.code,
     title: caseDef.title,
     sector: caseDef.sector,
+    region: caseDef.region,
+    announcedDate: caseDef.announcedDate,
+    whatHappenedNext: caseDef.whatHappenedNext,
     dealDescription: caseDef.dealDescription,
     disclaimer: caseDef.disclaimer || PUBLIC_CASE_DISCLAIMER,
     template: 'ma_acquirer',

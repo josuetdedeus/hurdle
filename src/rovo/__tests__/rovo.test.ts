@@ -132,7 +132,7 @@ describe('Chapter 4: Shared Rovo Agent & Forge MCP Server Actions', () => {
     // 1. list_theses returns all 4 seeded public filing deals
     const listed = await actions.listTheses();
     expect(listed.ok).toBe(true);
-    expect(listed.count).toBe(4);
+    expect(listed.count).toBe(12);
 
     // 2. get_thesis_state resolved flexibly by deal code ("AVGO-VMW")
     const state = await actions.getThesisState({ thesisId: 'AVGO-VMW' });
@@ -213,7 +213,7 @@ describe('Chapter 4: Shared Rovo Agent & Forge MCP Server Actions', () => {
       { accountId: 'rovo-user-42' },
     );
     expect(taskRes.ok).toBe(true);
-    expect(taskRes.issueKey).toBe('KAN-12');
+    expect(taskRes.issueKey).toBe('KAN-28');
     expect(taskRes.boundNodeKey).toBe('ebitda_margin');
     expect(taskRes.isCritical).toBe(true);
     expect(taskRes.auditHashPrefix).toBeTruthy();

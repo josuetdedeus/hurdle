@@ -299,10 +299,10 @@ describe('Chapter 2: Hurdle Core Quant Engine', () => {
     }
   });
 
-  it('computes CRN breakevens, fat-tail gap vs naive normal, and 4 real public filing cases', () => {
+  it('computes CRN breakevens, fat-tail gap vs naive normal, and 12 real public filing cases', () => {
     const portfolio = createPortfolioDemoDeals('CD', FIXED_NOW_ISO);
-    expect(portfolio).toHaveLength(4);
-    expect(portfolio.map((p) => p.meta.code)).toEqual([
+    expect(portfolio).toHaveLength(12);
+    expect(portfolio.slice(0, 4).map((p) => p.meta.code)).toEqual([
       'AVGO-VMW',
       'PFE-SGEN',
       'MSFT-ATVI',

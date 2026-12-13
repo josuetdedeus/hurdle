@@ -1,0 +1,170 @@
+{
+  "id": "deal-mars-k",
+  "code": "MARS-K",
+  "title": "Mars / Kellanova",
+  "sector": "Food Processing",
+  "region": "North America",
+  "disclaimer": "Illustrative case built from public filings. Not affiliated with or endorsed by the companies.",
+  "announcedDate": "2024-08-14",
+  "closedDate": "Closed 2025-12",
+  "whatHappenedNext": {
+    "outcomeCategory": "closed_value_created",
+    "outcomeLabel": "Closed (unconditional)",
+    "dateLabel": "Closed Dec 2025",
+    "summary": "Won unconditional US FTC and European Commission antitrust approvals and closed December 2025, combining Pringles, Cheez-It, and Pop-Tarts with Mars Snacking at stable defensive consumer-staples cash flows.",
+    "sourceUrl": "https://www.sec.gov/edgar/browse/?CIK=0000055067",
+    "sourceLabel": "Kellanova Form 10-K & 8-K (SEC EDGAR)",
+    "backtestAlignment": "false_alarm",
+    "backtestNote": "Point-in-time base NPV was positive (+$806M, 7.7% IRR vs 7.18% WACC), while strict default committee rules (60% chance, -25% CVaR) flagged thin margin of safety at 16.4x EBITDA; deal won unconditional FTC/EC clearance."
+  },
+  "dealDescription": "All-cash acquisition at $83.50/share (~$29.7B equity + ~$6.2B assumed net leverage = $35.9B EV, 16.4x LTM Adj. EBITDA). Illustrative case built from Aug 14, 2024 press release and Kellanova FY2023 Form 10-K ($13,122M net sales, $2,190M LTM Adj. EBITDA). Not affiliated with or endorsed by the companies.",
+  "filings": [
+    {
+      "document": "Mars / Kellanova Definitive Merger Agreement & Form 8-K",
+      "date": "2024-08-14",
+      "facts": "$83.50/share all-cash; $35.9B total consideration including assumed net leverage (16.4x LTM Adjusted EBITDA as of Jun 29, 2024)."
+    },
+    {
+      "document": "Kellanova FY2023 Form 10-K (post WK Kellogg spin-off)",
+      "date": "2024-02-20",
+      "facts": "FY2023 net sales $13,122M across global snacking brands (Pringles, Cheez-It, Eggo, Pop-Tarts); ~$2,190M LTM Adjusted EBITDA (16.7% margin)."
+    }
+  ],
+  "model": {
+    "type": "ma_acquirer",
+    "isPublicTarget": true,
+    "currencySymbol": "$",
+    "industryName": "Food Processing",
+    "currentPrice": 83.5,
+    "sharesOutstandingM": 355.7,
+    "equityPurchasePriceM": 29700,
+    "netDebtAssumedM": 6200,
+    "netDebtM": 6200,
+    "transactionFeesM": 250,
+    "baseRevenueM": 13122,
+    "forecastYears": 5,
+    "baseFxRate": 1.0,
+    "currencyPair": "DOMESTIC",
+    "reportingCurrency": "USD",
+    "localCurrency": "USD",
+    "runRateCostSynergiesM": 450,
+    "runRateRevenueSynergiesM": 400,
+    "synergyPhaseIn": [0.25, 0.6, 0.9, 1.0, 1.0],
+    "costToAchieveM": 450,
+    "taxRate": 0.22,
+    "daPctOfRevenue": 0.038,
+    "capexPctOfRevenue": 0.042,
+    "nwcPctOfDeltaRevenue": 0.02,
+    "hurdleRiskPremium": 0.0
+  },
+  "drivers": [
+    {
+      "key": "rev_cagr",
+      "label": "5Y Global Snacking Revenue CAGR",
+      "kind": "operating",
+      "unit": "percent",
+      "baseValue": 0.045,
+      "downsideValue": 0.015,
+      "upsideValue": 0.075,
+      "minValue": -0.04,
+      "maxValue": 0.14,
+      "tooltip": "Defensive branded snacking organic growth (Pringles, Cheez-It, Pop-Tarts) from Kellanova's $13,122M FY2023 net sales base.",
+      "source": {
+        "kind": "filing",
+        "label": "From filing",
+        "citation": "Kellanova FY2023 Form 10-K: Net sales $13,122M; long-term organic growth algorithm 3% to 5%"
+      }
+    },
+    {
+      "key": "ebitda_margin",
+      "label": "Snacking Adjusted EBITDA Margin",
+      "kind": "operating",
+      "unit": "percent",
+      "baseValue": 0.175,
+      "downsideValue": 0.145,
+      "upsideValue": 0.205,
+      "minValue": 0.1,
+      "maxValue": 0.28,
+      "tooltip": "Branded snacking EBITDA margin anchored to Kellanova's 16.7% LTM Adjusted EBITDA ($2,190M) plus mix improvement.",
+      "source": {
+        "kind": "filing",
+        "label": "From filing",
+        "citation": "Mars Aug 14, 2024 press release: 16.4x LTM Adjusted EBITDA ($2,190M on $13.1B sales = 16.7%)"
+      }
+    },
+    {
+      "key": "wacc",
+      "label": "Discount Rate (WACC)",
+      "kind": "macro",
+      "unit": "percent",
+      "baseValue": 0.0718,
+      "downsideValue": 0.084,
+      "upsideValue": 0.062,
+      "minValue": 0.05,
+      "maxValue": 0.12,
+      "tooltip": "Point-in-time Aug 2024 Food Processing WACC (Damodaran Jan 2024 Food Processing table).",
+      "source": {
+        "kind": "damodaran",
+        "label": "Point-in-time Damodaran 2024",
+        "citation": "NYU Stern Jan 2024 wacc.html: Food Processing WACC 7.18% (low-beta consumer staples)"
+      }
+    },
+    {
+      "key": "synergy_realization",
+      "label": "Procurement & Distribution Synergy",
+      "kind": "operating",
+      "unit": "ratio",
+      "baseValue": 1.0,
+      "downsideValue": 0.7,
+      "upsideValue": 1.2,
+      "minValue": 0.3,
+      "maxValue": 1.4,
+      "tooltip": "Realization of global snacking procurement, manufacturing, and emerging-market distribution synergies.",
+      "source": {
+        "kind": "assumption",
+        "label": "Assumption",
+        "citation": "Illustrative consumer-staples synergy schedule ($450M cost, $400M revenue); not quantified in filing"
+      }
+    },
+    {
+      "key": "term_growth",
+      "label": "Terminal Growth Rate",
+      "kind": "valuation",
+      "unit": "percent",
+      "baseValue": 0.025,
+      "downsideValue": 0.018,
+      "upsideValue": 0.032,
+      "minValue": 0.01,
+      "maxValue": 0.038,
+      "tooltip": "Long-term global packaged food nominal growth rate.",
+      "source": {
+        "kind": "assumption",
+        "label": "Assumption",
+        "citation": "Long-term consumer-staples nominal growth assumption"
+      }
+    }
+  ],
+  "correlations": [
+    {
+      "fromKey": "rev_cagr",
+      "toKey": "ebitda_margin",
+      "rho": 0.3,
+      "rationale": "Branded volume growth improves manufacturing line utilization."
+    },
+    {
+      "fromKey": "wacc",
+      "toKey": "rev_cagr",
+      "rho": -0.2,
+      "rationale": "Higher consumer inflation and rates weigh modestly on snacking volumes."
+    }
+  ],
+  "diligenceTasks": [
+    {
+      "nodeKey": "synergy_realization",
+      "summary": "Confirm US FTC and European Commission snacking category overlap clearance",
+      "initialState": "verified",
+      "impactLevel": "low",
+      "isCritical": false
+    }
+  ]
+}

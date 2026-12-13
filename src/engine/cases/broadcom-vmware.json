@@ -3,9 +3,20 @@
   "code": "AVGO-VMW",
   "title": "Broadcom / VMware",
   "sector": "Software (System & Application)",
+  "region": "North America",
   "disclaimer": "Illustrative case built from public filings. Not affiliated with or endorsed by the companies.",
   "announcedDate": "2022-05-26",
   "closedDate": "2023-11-22",
+  "whatHappenedNext": {
+    "outcomeCategory": "closed_value_created",
+    "outcomeLabel": "Closed (value created)",
+    "dateLabel": "Closed Nov 2023",
+    "summary": "Closed November 22, 2023 after EU, UK, and China SAMR clearances. Broadcom's Infrastructure Software segment crossed its $8.5B EBITDA target ahead of the 3-year schedule via VMware Cloud Foundation subscription bundling and cost consolidation.",
+    "sourceUrl": "https://www.sec.gov/edgar/browse/?CIK=0001730168",
+    "sourceLabel": "Broadcom Inc. Form 10-K (SEC EDGAR)",
+    "backtestAlignment": "hit_cleared",
+    "backtestNote": "Point-in-time gate cleared at announcement (90% chance of positive NPV); post-close EBITDA exceeded target."
+  },
   "dealDescription": "Cash-and-stock acquisition at $142.50 cash or 0.2520 Broadcom shares (~$61.0B equity plus ~$8.0B VMware net debt assumed = ~$69.0B EV). Broadcom publicly targeted ~$8.5B of pro forma EBITDA within three years. Illustrative case built from May 26, 2022 announcement and VMware FY2022 Form 10-K. Not affiliated with or endorsed by the companies.",
   "filings": [
     {

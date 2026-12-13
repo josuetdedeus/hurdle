@@ -3,9 +3,20 @@
   "code": "PFE-SGEN",
   "title": "Pfizer / Seagen",
   "sector": "Drugs (Biotechnology)",
+  "region": "North America",
   "disclaimer": "Illustrative case built from public filings. Not affiliated with or endorsed by the companies.",
   "announcedDate": "2023-03-13",
   "closedDate": "2023-12-14",
+  "whatHappenedNext": {
+    "outcomeCategory": "closed_mixed_or_early",
+    "outcomeLabel": "Closed (early / mixed)",
+    "dateLabel": "Closed Dec 2023",
+    "summary": "Closed December 14, 2023 after donating Bavencio royalties to satisfy FTC review. Padcev EV-302 won first-line FDA approval and grew rapidly, while $31B of acquisition debt weighed on Pfizer's balance sheet; full 2030 ROI remains early to call.",
+    "sourceUrl": "https://www.sec.gov/edgar/browse/?CIK=0000078003",
+    "sourceLabel": "Pfizer Inc. Form 10-K (SEC EDGAR)",
+    "backtestAlignment": "early_to_call",
+    "backtestNote": "Point-in-time gate blocked on stretched 2030 growth and R&D ramp math; clinical performance is strong but 2030 payback is still years away."
+  },
   "dealDescription": "All-cash acquisition at $229.00 per share (~$43.0B enterprise value), financed largely with $31.0B of new long-term debt (May 2023 bond offering). Illustrative case built from Pfizer & Seagen March 13, 2023 press release, Seagen FY2022 Form 10-K ($1,962M revenue), and Pfizer FY2023 Form 10-K. Not affiliated with or endorsed by the companies.",
   "filings": [
     {

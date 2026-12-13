@@ -1,0 +1,172 @@
+{
+  "id": "deal-adnoc-cov",
+  "code": "ADNOC-COV",
+  "title": "ADNOC (XRG) / Covestro (EUR)",
+  "sector": "Chemical (Diversified)",
+  "region": "Middle East & Europe",
+  "disclaimer": "Illustrative case built from public filings. Not affiliated with or endorsed by the companies.",
+  "announcedDate": "2024-10-01",
+  "closedDate": "Closed 2025-12",
+  "whatHappenedNext": {
+    "outcomeCategory": "closed_remedied",
+    "outcomeLabel": "Closed (EU FSR)",
+    "dateLabel": "Closed Dec 2025",
+    "summary": "Reached 91.3% shareholder acceptance by December 2024 and closed in December 2025 after European Commission Foreign Subsidies Regulation (FSR) review and commitments.",
+    "sourceUrl": "https://www.covestro.com/en/investors",
+    "sourceLabel": "Covestro AG Annual Report & Takeover Disclosures",
+    "backtestAlignment": "early_to_call",
+    "backtestNote": "Point-in-time gate depended heavily on cyclical European chemical margin recovery from 2023 trough (7.5%); multi-year industrial returns remain early to measure."
+  },
+  "dealDescription": "Cross-border voluntary public takeover by Abu Dhabi's ADNOC (XRG) at €62.00/share (~€11.7B equity + ~€3.0B net debt = ~€14.7B EV, plus €1.17B capital increase). Illustrative case built from Oct 1, 2024 Investment Agreement and Covestro FY2023 Annual Report (€14,377M sales, €1,080M EBITDA). Not affiliated with or endorsed by the companies.",
+  "filings": [
+    {
+      "document": "ADNOC International / Covestro Investment Agreement",
+      "date": "2024-10-01",
+      "facts": "€62.00/share cash takeover offer (~€11.7B equity value, ~€14.7B enterprise value including ~€3B debt) plus €1.17B capital increase."
+    },
+    {
+      "document": "Covestro AG Annual Report 2023",
+      "date": "2024-02-29",
+      "facts": "FY2023 group sales €14,377M; EBITDA €1,080M (7.5% cyclical trough margin); European energy cost headwinds."
+    }
+  ],
+  "model": {
+    "type": "ma_acquirer",
+    "isPublicTarget": true,
+    "currencySymbol": "€",
+    "industryName": "Chemical (Diversified)",
+    "currentPrice": 62.0,
+    "sharesOutstandingM": 188.7,
+    "equityPurchasePriceM": 11700,
+    "netDebtAssumedM": 3000,
+    "netDebtM": 3000,
+    "transactionFeesM": 200,
+    "baseRevenueM": 14377,
+    "forecastYears": 5,
+    "baseFxRate": 1.0,
+    "currencyPair": "EUR",
+    "reportingCurrency": "EUR",
+    "localCurrency": "EUR",
+    "runRateCostSynergiesM": 400,
+    "runRateRevenueSynergiesM": 0,
+    "synergyPhaseIn": [0.2, 0.5, 0.85, 1.0, 1.0],
+    "costToAchieveM": 350,
+    "taxRate": 0.25,
+    "daPctOfRevenue": 0.06,
+    "capexPctOfRevenue": 0.055,
+    "nwcPctOfDeltaRevenue": 0.04,
+    "hurdleRiskPremium": 0.005,
+    "initialEbitdaMargin": 0.075,
+    "marginRampYears": 4
+  },
+  "drivers": [
+    {
+      "key": "rev_cagr",
+      "label": "5Y Specialty Polymers Revenue CAGR",
+      "kind": "operating",
+      "unit": "percent",
+      "baseValue": 0.04,
+      "downsideValue": -0.02,
+      "upsideValue": 0.09,
+      "minValue": -0.1,
+      "maxValue": 0.16,
+      "tooltip": "Polycarbonate and polyurethane volume/price recovery from Covestro's €14,377M FY2023 base.",
+      "source": {
+        "kind": "filing",
+        "label": "From filing",
+        "citation": "Covestro AG Annual Report 2023: Group sales €14,377M"
+      }
+    },
+    {
+      "key": "ebitda_margin",
+      "label": "Mid-Cycle Chemicals EBITDA Margin",
+      "kind": "operating",
+      "unit": "percent",
+      "baseValue": 0.135,
+      "downsideValue": 0.075,
+      "upsideValue": 0.18,
+      "minValue": 0.04,
+      "maxValue": 0.25,
+      "tooltip": "Analyst mid-cycle margin estimate (13.5%) by Year 4, ramping from Covestro's FY2023 trough of 7.5% (€1,080M).",
+      "source": {
+        "kind": "analyst",
+        "label": "Analyst estimate",
+        "citation": "Covestro FY2023 Annual Report reported 7.5% EBITDA margin (€1,080M); 13.5% mid-cycle recovery is an analyst estimate"
+      }
+    },
+    {
+      "key": "wacc",
+      "label": "Discount Rate (WACC)",
+      "kind": "macro",
+      "unit": "percent",
+      "baseValue": 0.0825,
+      "downsideValue": 0.1,
+      "upsideValue": 0.07,
+      "minValue": 0.055,
+      "maxValue": 0.14,
+      "tooltip": "Point-in-time Oct 2024 Chemical (Diversified) industry WACC (Damodaran Jan 2024).",
+      "source": {
+        "kind": "damodaran",
+        "label": "Point-in-time Damodaran 2024",
+        "citation": "NYU Stern Jan 2024 wacc.html: Chemical (Diversified) WACC 8.25%"
+      }
+    },
+    {
+      "key": "synergy_realization",
+      "label": "Feedstock & Cost Program Realization",
+      "kind": "operating",
+      "unit": "ratio",
+      "baseValue": 1.0,
+      "downsideValue": 0.55,
+      "upsideValue": 1.25,
+      "minValue": 0.2,
+      "maxValue": 1.5,
+      "tooltip": "Execution of Covestro's STRONG €400M annual efficiency program and global feedstock integration.",
+      "source": {
+        "kind": "filing",
+        "label": "From filing",
+        "citation": "Covestro STRONG transformation program targeting €400M annual savings by 2028"
+      }
+    },
+    {
+      "key": "term_growth",
+      "label": "Terminal Growth Rate",
+      "kind": "valuation",
+      "unit": "percent",
+      "baseValue": 0.02,
+      "downsideValue": 0.01,
+      "upsideValue": 0.028,
+      "minValue": 0.005,
+      "maxValue": 0.035,
+      "tooltip": "European industrial nominal growth assumption.",
+      "source": {
+        "kind": "assumption",
+        "label": "Assumption",
+        "citation": "Long-term European industrial nominal growth assumption"
+      }
+    }
+  ],
+  "correlations": [
+    {
+      "fromKey": "rev_cagr",
+      "toKey": "ebitda_margin",
+      "rho": 0.55,
+      "rationale": "Chemical plant utilization directly drives contribution margins above fixed energy and overhead costs."
+    },
+    {
+      "fromKey": "wacc",
+      "toKey": "rev_cagr",
+      "rho": -0.25,
+      "rationale": "Higher European financing costs slow construction and automotive polymer demand."
+    }
+  ],
+  "diligenceTasks": [
+    {
+      "nodeKey": "synergy_realization",
+      "summary": "Review European Commission Foreign Subsidies Regulation (FSR) filing and German site guarantees",
+      "initialState": "in_progress",
+      "impactLevel": "medium",
+      "isCritical": false
+    }
+  ]
+}

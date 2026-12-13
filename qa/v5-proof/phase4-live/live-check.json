@@ -1,0 +1,52 @@
+[
+  {
+    "step": "iframe-layout",
+    "iframeBox": {
+      "left": 40,
+      "width": 1345,
+      "right": 1385,
+      "vpWidth": 1440
+    },
+    "innerBox": {
+      "innerWidth": 1681,
+      "clientWidth": 1666,
+      "scrollWidth": 1666
+    }
+  },
+  {
+    "step": "reset-demo",
+    "resetMs": 9035
+  },
+  {
+    "step": "seed-12-deals",
+    "seedMs": 14381,
+    "totalRows": 12,
+    "rowCount": 12
+  },
+  {
+    "step": "filters-and-sort",
+    "regionOptions": [
+      "All regions",
+      "North America",
+      "Europe",
+      "Middle East & Europe",
+      "Asia-Pacific"
+    ],
+    "filteredRegionCount": 1,
+    "clearedCount": 1,
+    "outcomeOptions": [
+      "All outcomes",
+      "Closed (early / mixed)",
+      "Closed (value created)",
+      "Closed after remedies",
+      "Terminated / blocked",
+      "Closed (impaired)"
+    ],
+    "impairedCount": 1
+  },
+  {
+    "step": "open-tdoc-lvgo",
+    "hasTeladoc": true,
+    "hasBlocked": true
+  }
+]

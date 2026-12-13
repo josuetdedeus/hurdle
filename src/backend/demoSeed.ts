@@ -157,26 +157,15 @@ export async function seedDemoWorkspace(
     confluencePageTitle?: string;
   }
 
-  // Seed deals in bounded parallel batches of 4 to stay well inside Forge's 25s limit
+  // Seed deals in bounded parallel batches of 6 (with IC + diligence tickets in parallel per deal)
+  // so all 12 international deals finish well inside Forge's 25-second timeout.
   const seededArtifacts = await runInBatches(
     portfolioSeeds,
-    4,
+    6,
     async (seed, dealIdx): Promise<SeededDealArtifact> => {
       const isFlagship = dealIdx === 0;
 
-      // 1. Create Jira Deal Approval ticket
-      const icTicket = await createJiraIssue(
-        {
-          projectKey: projectKey!,
-          issueTypeId,
-          summary: `[Acquisition Gate] ${seed.meta.title} (${seed.meta.code})`,
-          description: buildIcTicketDescriptionAdf(seed.meta),
-          labels: ['hurdle-deal-gate', DEMO_RESERVED_LABEL],
-        },
-        client,
-      );
-
-      // 2. Flatten diligence bindings for bounded parallel creation
+      // 1. Prepare diligence tasks & run IC ticket + diligence tickets concurrently
       const bindingTasks: Array<{
         nodeIdx: number;
         bindingIdx: number;
@@ -189,72 +178,84 @@ export async function seedDemoWorkspace(
         });
       });
 
-      const createdBindings = await runInBatches(
-        bindingTasks,
-        4,
-        async ({ node, tpl }) => {
-          const labels = [
-            'hurdle-diligence',
-            DEMO_RESERVED_LABEL,
-            `hurdle-${node.key.replace(/_/g, '-')}`,
-            ...(tpl.isCritical ? ['hurdle-critical'] : []),
-            ...(tpl.diligenceState === 'flagged' ? ['flagged'] : []),
-          ];
+      const [icTicket, createdBindings] = await Promise.all([
+        createJiraIssue(
+          {
+            projectKey: projectKey!,
+            issueTypeId,
+            summary: `[Acquisition Gate] ${seed.meta.title} (${seed.meta.code})`,
+            description: buildIcTicketDescriptionAdf(seed.meta),
+            labels: ['hurdle-deal-gate', DEMO_RESERVED_LABEL],
+          },
+          client,
+        ),
+        runInBatches(
+          bindingTasks,
+          4,
+          async ({ node, tpl }) => {
+            const labels = [
+              'hurdle-diligence',
+              DEMO_RESERVED_LABEL,
+              `hurdle-${node.key.replace(/_/g, '-')}`,
+              ...(tpl.isCritical ? ['hurdle-critical'] : []),
+              ...(tpl.diligenceState === 'flagged' ? ['flagged'] : []),
+            ];
 
-          const created = await createJiraIssue(
-            {
-              projectKey: projectKey!,
-              issueTypeId,
-              summary: `[Diligence] ${tpl.summary}`,
-              description: buildDiligenceDescriptionAdf({
-                thesisTitle: seed.meta.title,
-                thesisCode: seed.meta.code,
-                nodeKey: node.key,
-                nodeLabel: node.label,
-                isCritical: tpl.isCritical,
-                downsideHaircutPct: tpl.downsideHaircutPct,
-              }),
-              labels,
-            },
-            client,
-          );
+            const created = await createJiraIssue(
+              {
+                projectKey: projectKey!,
+                issueTypeId,
+                summary: `[Diligence] ${tpl.summary}`,
+                description: buildDiligenceDescriptionAdf({
+                  thesisTitle: seed.meta.title,
+                  thesisCode: seed.meta.code,
+                  nodeKey: node.key,
+                  nodeLabel: node.label,
+                  isCritical: tpl.isCritical,
+                  downsideHaircutPct: tpl.downsideHaircutPct,
+                }),
+                labels,
+              },
+              client,
+            );
 
-          let finalState: JiraDiligenceState = tpl.diligenceState;
-          let finalStatusName = tpl.statusName;
+            let finalState: JiraDiligenceState = tpl.diligenceState;
+            let finalStatusName = tpl.statusName;
 
-          if (tpl.diligenceState === 'verified') {
-            const transition = await transitionJiraIssueToDone(created.key, client);
-            if (transition.transitioned) {
-              finalState = 'verified';
-              finalStatusName = transition.statusName;
+            if (tpl.diligenceState === 'verified') {
+              const transition = await transitionJiraIssueToDone(created.key, client);
+              if (transition.transitioned) {
+                finalState = 'verified';
+                finalStatusName = transition.statusName;
+              } else {
+                finalState = 'in_progress';
+                finalStatusName = transition.statusName;
+                warnings.push(
+                  `Could not auto-transition ${created.key} to Done in ${projectKey}; kept as ${transition.statusName}.`,
+                );
+              }
+            } else if (tpl.diligenceState === 'flagged') {
+              finalState = 'flagged';
+              finalStatusName = 'Flagged';
             } else {
               finalState = 'in_progress';
-              finalStatusName = transition.statusName;
-              warnings.push(
-                `Could not auto-transition ${created.key} to Done in ${projectKey}; kept as ${transition.statusName}.`,
-              );
+              finalStatusName = 'To Do';
             }
-          } else if (tpl.diligenceState === 'flagged') {
-            finalState = 'flagged';
-            finalStatusName = 'Flagged';
-          } else {
-            finalState = 'in_progress';
-            finalStatusName = 'To Do';
-          }
 
-          return {
-            issueKey: created.key,
-            binding: {
-              ...tpl,
+            return {
               issueKey: created.key,
-              statusName: finalStatusName,
-              diligenceState: finalState,
-              varianceMultiplier: DILIGENCE_MULTIPLIERS[finalState],
-              updatedAt: nowIso,
-            } as JiraBinding,
-          };
-        },
-      );
+              binding: {
+                ...tpl,
+                issueKey: created.key,
+                statusName: finalStatusName,
+                diligenceState: finalState,
+                varianceMultiplier: DILIGENCE_MULTIPLIERS[finalState],
+                updatedAt: nowIso,
+              } as JiraBinding,
+            };
+          },
+        ),
+      ]);
 
       // Reassemble updated nodes preserving exact order
       const bindingLookup = new Map<string, JiraBinding>();
@@ -318,7 +319,7 @@ export async function seedDemoWorkspace(
         {
           gate: gateLabelWords(baselineResult.gateStatus),
           rawStatus: baselineResult.gateStatus,
-          chanceOfClearing: Math.round(baselineResult.pHurdleMet * 1000) / 10,
+          chanceOfClearing: Math.round(baselineResult.pHurdleMet * 100),
           cvar5: baselineResult.cvar5UpsidePct,
           openBlockers: baselineResult.openBlockerCount,
           updatedAt: baselineResult.computedAt,

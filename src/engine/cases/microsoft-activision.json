@@ -3,9 +3,20 @@
   "code": "MSFT-ATVI",
   "title": "Microsoft / Activision Blizzard",
   "sector": "Software (Entertainment)",
+  "region": "North America",
   "disclaimer": "Illustrative case built from public filings. Not affiliated with or endorsed by the companies.",
   "announcedDate": "2022-01-18",
   "closedDate": "2023-10-13",
+  "whatHappenedNext": {
+    "outcomeCategory": "closed_remedied",
+    "outcomeLabel": "Closed after remedies",
+    "dateLabel": "Closed Oct 2023",
+    "summary": "Delayed 21 months by FTC litigation and a UK CMA initial block before closing October 13, 2023 after divesting Activision cloud streaming rights to Ubisoft and signing 10-year console parity commitments.",
+    "sourceUrl": "https://www.gov.uk/cma-cases/microsoft-slash-activision-blizzard-merger-inquiry",
+    "sourceLabel": "UK CMA Final Merger Decision",
+    "backtestAlignment": "hit_blocked",
+    "backtestNote": "Standalone Jan 2022 financials cleared the return hurdle, while the UK CMA diligence ticket blocked approval until remedies cleared."
+  },
   "dealDescription": "All-cash acquisition at $95.00 per share (~$68.7B net of Activision cash; ~$75.4B equity less ~$6.7B net cash). Illustrative case built from Activision Blizzard FY2021 Form 10-K, DEF 14A, and Microsoft January 18, 2022 announcement. Not affiliated with or endorsed by the companies.",
   "filings": [
     {

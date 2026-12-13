@@ -1,0 +1,170 @@
+{
+  "id": "deal-amzn-irbt",
+  "code": "AMZN-IRBT",
+  "title": "Amazon / iRobot",
+  "sector": "Electronics (Consumer & Office)",
+  "region": "North America",
+  "disclaimer": "Illustrative case built from public filings. Not affiliated with or endorsed by the companies.",
+  "announcedDate": "2022-08-05",
+  "closedDate": "Terminated 2024-01-29",
+  "whatHappenedNext": {
+    "outcomeCategory": "blocked_or_terminated",
+    "outcomeLabel": "Terminated (EU antitrust)",
+    "dateLabel": "Terminated Jan 2024",
+    "summary": "Price was cut from $61.00 to $51.75/share in July 2023 as iRobot took on debt amid falling sales; mutually terminated January 29, 2024 after European Commission antitrust objections. Amazon paid a $94M termination fee and iRobot cut 31% of staff.",
+    "sourceUrl": "https://www.sec.gov/edgar/browse/?CIK=0001159167",
+    "sourceLabel": "iRobot Corp. Form 10-K & 8-K (SEC EDGAR)",
+    "backtestAlignment": "hit_blocked",
+    "backtestNote": "Point-in-time gate blocked on thin hardware margins, intense Chinese robot-vacuum competition, and the critical European Commission self-preferencing diligence blocker."
+  },
+  "dealDescription": "Proposed all-cash acquisition at $61.00/share (~$1.7B enterprise value incl. net debt) announced August 5, 2022. Illustrative case built from Aug 5, 2022 Form 8-K and iRobot FY2021 Form 10-K ($1,565M revenue, $38.3M non-GAAP operating income). Not affiliated with or endorsed by the companies.",
+  "filings": [
+    {
+      "document": "Amazon / iRobot Merger Agreement & Form 8-K",
+      "date": "2022-08-05",
+      "facts": "$61.00/share all-cash (~$1.7B transaction value incl. net debt); subsequently amended to $51.75/share (Jul 2023) and terminated Jan 29, 2024 ($94M fee)."
+    },
+    {
+      "document": "iRobot Corp. FY2021 Form 10-K",
+      "date": "2022-02-17",
+      "facts": "FY2021 revenue $1,565M; Non-GAAP operating income $38.3M (~2.4% margin; ~$78M EBITDA / ~5.0% margin); rising tariff and retail competition pressures."
+    }
+  ],
+  "model": {
+    "type": "ma_acquirer",
+    "isPublicTarget": true,
+    "currencySymbol": "$",
+    "industryName": "Electronics (Consumer & Office)",
+    "currentPrice": 61.0,
+    "sharesOutstandingM": 27.1,
+    "equityPurchasePriceM": 1650,
+    "netDebtAssumedM": 50,
+    "netDebtM": 50,
+    "transactionFeesM": 40,
+    "baseRevenueM": 1565,
+    "forecastYears": 5,
+    "baseFxRate": 1.0,
+    "currencyPair": "DOMESTIC",
+    "reportingCurrency": "USD",
+    "localCurrency": "USD",
+    "runRateCostSynergiesM": 60,
+    "runRateRevenueSynergiesM": 100,
+    "synergyPhaseIn": [0.2, 0.5, 0.85, 1.0, 1.0],
+    "costToAchieveM": 50,
+    "taxRate": 0.21,
+    "daPctOfRevenue": 0.025,
+    "capexPctOfRevenue": 0.022,
+    "nwcPctOfDeltaRevenue": 0.08,
+    "hurdleRiskPremium": 0.005
+  },
+  "drivers": [
+    {
+      "key": "rev_cagr",
+      "label": "5Y Consumer Robotics Revenue CAGR",
+      "kind": "operating",
+      "unit": "percent",
+      "baseValue": 0.04,
+      "downsideValue": -0.06,
+      "upsideValue": 0.12,
+      "minValue": -0.2,
+      "maxValue": 0.22,
+      "tooltip": "Roomba hardware & connected-home growth from $1,565M FY2021 base amid low-cost competitor pressure.",
+      "source": {
+        "kind": "filing",
+        "label": "From filing",
+        "citation": "iRobot FY2021 Form 10-K: FY2021 revenue $1,565M"
+      }
+    },
+    {
+      "key": "ebitda_margin",
+      "label": "Consumer Hardware EBITDA Margin",
+      "kind": "operating",
+      "unit": "percent",
+      "baseValue": 0.06,
+      "downsideValue": 0.015,
+      "upsideValue": 0.11,
+      "minValue": 0.01,
+      "maxValue": 0.18,
+      "tooltip": "Thin consumer-electronics EBITDA margin anchored near iRobot's FY2021 ~5% cash EBITDA ($38.3M Non-GAAP EBIT + D&A).",
+      "source": {
+        "kind": "filing",
+        "label": "From filing",
+        "citation": "iRobot FY2021 Form 10-K: Non-GAAP operating income $38.3M (2.4%) on $1,565M revenue"
+      }
+    },
+    {
+      "key": "wacc",
+      "label": "Discount Rate (WACC)",
+      "kind": "macro",
+      "unit": "percent",
+      "baseValue": 0.0842,
+      "downsideValue": 0.105,
+      "upsideValue": 0.072,
+      "minValue": 0.055,
+      "maxValue": 0.15,
+      "tooltip": "Point-in-time Aug 2022 Electronics (Consumer & Office) WACC (Damodaran Jan 2022 adjusted for Aug 2022 Treasury rate).",
+      "source": {
+        "kind": "damodaran",
+        "label": "Point-in-time Damodaran 2022",
+        "citation": "NYU Stern Jan 2022 Electronics (Consumer & Office) WACC adjusted to Aug 5, 2022 Treasury yield (FRED DGS10 = 2.83%)"
+      }
+    },
+    {
+      "key": "customer_retention",
+      "label": "EU Marketplace Antitrust & Retail Access",
+      "kind": "binary_catalyst",
+      "unit": "ratio",
+      "baseValue": 1.0,
+      "downsideValue": 0.8,
+      "upsideValue": 1.05,
+      "minValue": 0.55,
+      "maxValue": 1.1,
+      "tooltip": "European Commission Phase 2 antitrust risk over Amazon marketplace self-preferencing of Roomba over rival vacuums.",
+      "source": {
+        "kind": "assumption",
+        "label": "Assumption",
+        "citation": "Models European Commission vertical marketplace competition risk"
+      }
+    },
+    {
+      "key": "term_growth",
+      "label": "Terminal Growth Rate",
+      "kind": "valuation",
+      "unit": "percent",
+      "baseValue": 0.02,
+      "downsideValue": 0.01,
+      "upsideValue": 0.03,
+      "minValue": 0.005,
+      "maxValue": 0.035,
+      "tooltip": "Long-term consumer hardware growth rate.",
+      "source": {
+        "kind": "assumption",
+        "label": "Assumption",
+        "citation": "Long-term consumer hardware growth assumption"
+      }
+    }
+  ],
+  "correlations": [
+    {
+      "fromKey": "rev_cagr",
+      "toKey": "ebitda_margin",
+      "rho": 0.55,
+      "rationale": "Hardware volume declines force promotional discounting and compress margins."
+    },
+    {
+      "fromKey": "wacc",
+      "toKey": "rev_cagr",
+      "rho": -0.3,
+      "rationale": "Higher rates dampen discretionary consumer electronics demand."
+    }
+  ],
+  "diligenceTasks": [
+    {
+      "nodeKey": "customer_retention",
+      "summary": "Evaluate European Commission Phase 2 antitrust risk on Amazon marketplace self-preferencing",
+      "initialState": "flagged",
+      "impactLevel": "high",
+      "isCritical": true
+    }
+  ]
+}

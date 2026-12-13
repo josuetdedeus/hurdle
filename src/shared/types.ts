@@ -190,11 +190,44 @@ export interface PostCloseMilestone {
   updatedAt: string;
 }
 
+export type DealRegion =
+  | 'North America'
+  | 'Europe'
+  | 'Asia-Pacific'
+  | 'Middle East & Europe';
+
+export type DealOutcomeCategory =
+  | 'closed_value_created'
+  | 'closed_remedied'
+  | 'closed_impaired'
+  | 'closed_mixed_or_early'
+  | 'blocked_or_terminated';
+
+export interface WhatHappenedNextRecord {
+  outcomeCategory: DealOutcomeCategory;
+  outcomeLabel: string;
+  dateLabel: string;
+  summary: string;
+  sourceUrl: string;
+  sourceLabel: string;
+  /** How Hurdle's point-in-time announcement gate compares with what happened after signing. */
+  backtestAlignment:
+    | 'hit_cleared'
+    | 'hit_blocked'
+    | 'false_alarm'
+    | 'missed_risk'
+    | 'early_to_call';
+  backtestNote: string;
+}
+
 export interface ThesisMeta {
   id: string;
   code: string;
   title: string;
   sector: string;
+  region?: DealRegion;
+  announcedDate?: string;
+  whatHappenedNext?: WhatHappenedNextRecord;
   dealDescription?: string;
   disclaimer?: string;
   template: ValuationModelType;
@@ -441,6 +474,11 @@ export interface ThesisSummaryItem {
   code: string;
   title: string;
   sector: string;
+  region?: DealRegion;
+  announcedDate?: string;
+  outcomeCategory?: DealOutcomeCategory;
+  outcomeLabel?: string;
+  whatHappenedNext?: WhatHappenedNextRecord;
   template: ValuationModelType;
   projectKey: string;
   icIssueKey?: string;
