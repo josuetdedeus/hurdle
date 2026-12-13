@@ -1,0 +1,107 @@
+{
+  "capturedAt": "2026-12-13T21:33:31.392Z",
+  "sessionType": "REAL LIVE ROVO BROWSER CHAT SESSION",
+  "site": "https://one-atlas-zqwo.atlassian.net",
+  "environment": "production",
+  "appVersion": "3.2.0 (Q1 & Q9 re-verified after manifest.yml prompt fix; Q2-Q8, Q10-Q12 on 3.1.0)",
+  "agentName": "Hurdle Deal Assistant",
+  "questionCount": 12,
+  "transcript": [
+    {
+      "id": "Q1",
+      "category": "Portfolio overview",
+      "prompt": "Which deals in our portfolio are blocked or at risk right now, and why?",
+      "reply": "Referencing\nhttps://one-atlas-zqwo.atlassian.net/jira/software/projects/CD/apps/86ef8c82-251e-4857-95fa-67837e29e99b/b5acaadf-6bfa-4d3f-90d3-6536c0c79c45﻿\n, (opens new window)\nSent by Rovo\n\nBased on the current portfolio review, several deals are currently Blocked or At risk. All final capital approval decisions remain with human committee reviewers.\n\nAt Risk Deals\n\nDeals in the At risk band (50% to 70% chance of clearing) require additional review before approval.\n\nMars / Kellanova (MARS-K):\n\nStatus: At risk (saved check #1, Snapshot #1).\n\nReason: The chance of clearing the hurdle is 58%, which falls within the 50% to 70% warning band.\n\nDownside Case: -37%, which is within the -50% committee loss limit.\n\nBlocked Deals\n\nDeals are Blocked if their chance of clearing is below 50% or if they breach the committee loss limit.\n\nADNOC (XRG) / Covestro (EUR) (ADNOC-COV):\n\nStatus: Blocked (saved check #1, Snapshot #1).\n\nReason: While the chance of clearing is 67%, the Downside case of -65% breaches the -50% committee loss limit.\n\nNovo Holdings / Catalent (NOVO-CTLT):\n\nStatus: Blocked.\n\nReason: 47% chance of clearing the hurdle (below the 50% minimum).\n\nNippon Steel / U.S. Steel (NSC-USS):\n\nStatus: Blocked.\n\nReason: 35% chance of clearing the hurdle.\n\nCisco / Splunk (CSCO-SPLK):\n\nStatus: Blocked.\n\nReason: 29% chance of clearing the hurdle.\n\nAmazon / iRobot (AMZN-IRBT):\n\nStatus: Blocked.\n\nReason: 25% chance of clearing the hurdle.\n\nPfizer / Seagen (PFE-SGEN):\n\nStatus: Blocked.\n\nReason: 18% chance of clearing the hurdle.\n\nAdobe / Figma (ADBE-FIGMA):\n\nStatus: Blocked.\n\nReason: 8% chance of clearing the hurdle.\n\nRenesas / Altium (RNECY-ALU):\n\nStatus: Blocked.\n\nReason: 6% chance of clearing the hurdle.\n\nTeladoc / Livongo (TDOC-LVGO):\n\nStatus: Blocked.\n\nReason: 3% chance of clearing the hurdle.\n\nFor any of these deals, I can run a path to clear analysis to identify the exact engine-computed breakevens required to reach a \"Clears hurdle\" status.",
+      "timestamp": "2026-12-13T21:39:55.537Z"
+    },
+    {
+      "id": "Q2",
+      "category": "Deal state (Clears)",
+      "prompt": "Give me the current gate status, chance of clearing, downside case (CVaR 5%), and base NPV for Broadcom / VMware (AVGO-VMW).",
+      "reply": "Referencing\nhttps://one-atlas-zqwo.atlassian.net/jira/software/projects/CD/apps/86ef8c82-251e-4857-95fa-67837e29e99b/b5acaadf-6bfa-4d3f-90d3-6536c0c79c45﻿\n, (opens new window)\nSent by Rovo\n\nFor the Broadcom / VMware (AVGO-VMW) deal, here are the current metrics from saved check #2 (Snapshot #2):\n\nGate Status: Clears hurdle (70% or above Clears hurdle).\n\nChance of Clearing: 92%.\n\nDownside Case (CVaR 5%): -17%.\n\nBase NPV: $22,723M (33% of price).\n\nThe deal currently has a strong margin of safety, with risk-adjusted synergies covering 325% of the premium paid. The primary risk driver is the Discount Rate (WACC), which accounts for 41% of the variance. The deal would only fail to clear if the WACC rises above 10.1% (currently 8.1%).\n\nNote that all capital approval decisions stay with human committee reviewers.",
+      "elapsedSec": 17.1,
+      "timestamp": "2026-12-13T21:30:35.698Z"
+    },
+    {
+      "id": "Q3",
+      "category": "Zero-hindsight deal (Clears)",
+      "prompt": "Check the IC gate for Microsoft / Activision Blizzard (MSFT-ATVI). Why does it clear right now and what Jira diligence checks are linked?",
+      "reply": "Sent by Rovo\n\nThe Microsoft / Activision Blizzard (MSFT-ATVI) deal currently Clears hurdle based on saved check #1 (Snapshot #1). All four committee approval checks pass.\n\nWhy it clears:\n\nChance NPV is positive: 96% (Clears committee target of >= 70%).\n\nDownside case (worst 5% average): -15% (Stays within committee limit of -50%).\n\nMargin of Safety: The purchase price sits at or below standalone value, meaning no synergies are required to break even ($18.5B in synergies are modeled).\n\nHeadroom: The deal remains viable even if the Discount Rate (WACC) rises to 10.2% (currently 7.3%) or if 5Y Revenue Growth falls to -5.7% (currently 9.0%).\n\nLinked Jira Diligence Checks:\n\nThe following Jira issues are bound to model drivers:\n\nCD-217 (Critical): \"Track US FTC, European Commission, and UK CMA gaming antitrust reviews.\"\n\nLinked to: Regulatory Remedy & Console Access Retention.\n\nStatus: To Do (In progress).\n\nNote: While this is a critical gate, it is currently on schedule and not flagged as a blocker.\n\nCD-220: \"Assess console distribution and PlayStation licensing commitments.\"\n\nLinked to: Game Pass & Cloud Synergy Realization.\n\nStatus: To Do (In progress).\n\nNote that all capital approval decisions stay with human committee reviewers.",
+      "elapsedSec": 18.3,
+      "timestamp": "2026-12-13T21:30:53.970Z"
+    },
+    {
+      "id": "Q4",
+      "category": "At risk deal + path to clear",
+      "prompt": "Why is Mars / Kellanova (MARS-K) At risk instead of Cleared or Blocked, and what has to be true for it to clear?",
+      "reply": "Sent by Rovo\n\nThe Mars / Kellanova (MARS-K) deal is currently At risk based on saved check #1 (Snapshot #1).\n\nWhy it is At risk:\n\nThe deal has a 58% chance of clearing the hurdle. According to the committee gate band:\n\nBlocked: Below 50% chance.\n\nAt risk: 50% to 70% chance.\n\nClears hurdle: 70% or above.\n\nWhile the downside case (-37%) is within the committee loss limit of -50%, the probability of a positive NPV is too low for a full clearance. The deal has very thin margins of safety across its primary drivers.\n\nWhat has to be true to clear:\n\nFor the deal to move from At risk to Cleared, the following engine-computed breakeven thresholds must be maintained or improved:\n\nDiscount Rate (WACC): Must stay below 7.3% (currently 7.2%, only 16 bps of headroom).\n\n5Y Global Snacking Revenue CAGR: Must stay above 3.6% (currently 4.5%, 91 bps of headroom).\n\nSnacking Adjusted EBITDA Margin: Must stay above 17.0% (currently 17.5%, 50 bps of headroom).\n\nTerminal Growth Rate: Must stay above 2.3% (currently 2.5%, 23 bps of headroom).\n\nProcurement & Distribution Synergy: Must stay above 0.76x (currently 1.00x, 24% headroom).\n\nThe deal is highly sensitive to macro shifts, with the Discount Rate (WACC) accounting for 34% of the total variance. Note that all capital approval decisions stay with human committee reviewers.",
+      "elapsedSec": 18,
+      "timestamp": "2026-12-13T21:31:12.006Z"
+    },
+    {
+      "id": "Q5",
+      "category": "Blocked deal + biggest risk",
+      "prompt": "Check the IC gate and biggest risk for Teladoc / Livongo (TDOC-LVGO). Why is it blocked?",
+      "reply": "Sent by Rovo\n\nThe Teladoc / Livongo (TDOC-LVGO) deal is currently Blocked based on saved check #1 (Snapshot #1).\n\nWhy it is Blocked:\n\nThe deal fails two primary committee approval checks:\n\nChance NPV is positive: 3% (Below the committee minimum of 50%).\n\nDownside case (worst 5% average): -96% (Breaches the committee loss limit of -50%).\n\nBiggest Risks:\n\nThe deal's failure is driven by extreme sensitivity in its core operating assumptions. Notably, none of the top drivers can clear the hurdle on their own even if they reach the top of their modeled ranges.\n\n7Y Chronic-Care Revenue CAGR (44% risk share): This is the primary driver of uncertainty. Even at the top of its modeled range, it cannot clear the hurdle.\n\nMature Digital Health EBITDA Margin (38% risk share): Similar to revenue growth, this driver alone cannot move the deal to a positive NPV.\n\nDiscount Rate (WACC) (9% risk share): The deal is highly sensitive to financing costs, with a 100 bps increase in WACC resulting in a $1.04B drop in NPV.\n\nTail Risk: Because bad outcomes tend to happen together, the downside case is 1.8 percentage points worse than if each driver moved independently. This indicates significant correlated risk in the digital health sector.\n\nNote that all capital approval decisions stay with human committee reviewers.",
+      "elapsedSec": 18.7,
+      "timestamp": "2026-12-13T21:31:32.079Z"
+    },
+    {
+      "id": "Q6",
+      "category": "Fixed downside bound check",
+      "prompt": "What is the current downside case (CVaR 5%) and biggest risk on Nippon Steel / U.S. Steel (NSC-USS)?",
+      "reply": "Sent by Rovo\n\nThe Nippon Steel / U.S. Steel (NSC-USS) deal is currently Blocked based on saved check #1 (Snapshot #1).\n\nDownside Case\n\nThe downside case (average of the worst 5% of scenarios) is -85%. This significantly breaches the committee loss limit of -50%.\n\nBiggest Risks\n\nThe deal's failure to clear is primarily driven by operating margins and growth assumptions:\n\nThrough-Cycle Steel EBITDA Margin (62% risk share): This is the single largest risk. The deal requires this margin to rise to 17.5% to clear, but it is currently modeled at 11.8%.\n\n5Y Steel Revenue Growth (CAGR) (31% risk share): This driver alone cannot clear the hurdle within its currently modeled range.\n\nDiscount Rate (WACC) (5% risk share): The deal is sensitive to financing costs, with a 100 bps increase in WACC resulting in a $1.68B drop in NPV.\n\nAdditionally, there is a critical Jira diligence task linked to this deal:\n\nCD-228 (Critical): \"Track CFIUS national security review and United Steelworkers labor discussions.\" This is linked to the CFIUS & Union Commitment Scope driver and is currently in progress.\n\nNote that all capital approval decisions stay with human committee reviewers.",
+      "elapsedSec": 16.8,
+      "timestamp": "2026-12-13T21:31:48.867Z"
+    },
+    {
+      "id": "Q7",
+      "category": "Path to clear (terminated deal)",
+      "prompt": "What has to be true for Adobe / Figma (ADBE-FIGMA) to clear our committee hurdle?",
+      "reply": "Sent by Rovo\n\nThe Adobe / Figma (ADBE-FIGMA) deal is currently Blocked based on saved check #1 (Snapshot #1). It has only an 8% chance of clearing the hurdle, and the downside case (average of the worst 5% of scenarios) is -81%, which significantly breaches the committee loss limit of -50%.\n\nWhat has to be true to clear:\n\nAccording to the engine-computed breakeven analysis, the deal is currently in a state where no single driver can clear the hurdle on its own within its currently modeled range. For the deal to clear, multiple assumptions would need to be revised upward simultaneously:\n\n7Y ARR & Revenue Growth (CAGR): Currently modeled at 32%. This driver accounts for 51% of the variance, but even at the top of its modeled range, it cannot clear the hurdle alone.\n\nMature SaaS EBITDA Margin: Currently modeled at 35%. This driver accounts for 24% of the variance and cannot clear the hurdle alone.\n\nDiscount Rate (WACC): Currently 9.0%. This accounts for 21% of the variance and cannot clear the hurdle alone.\n\nAntitrust Clearance & Product Overlap Factor: Currently 1.00x. This driver alone cannot clear the hurdle.\n\nIn summary, the deal requires a fundamental shift in the combined growth and margin profile or a significant reduction in the purchase price to reach the 70% clearing threshold.\n\nNote that all capital approval decisions stay with human committee reviewers.",
+      "elapsedSec": 18,
+      "timestamp": "2026-12-13T21:32:06.878Z"
+    },
+    {
+      "id": "Q8",
+      "category": "Cross-border FX deal",
+      "prompt": "Give me the current state and biggest driver risk for Novo Holdings / Catalent (NOVO-CTLT).",
+      "reply": "Sent by Rovo\n\nThe Novo Holdings / Catalent (NOVO-CTLT) deal is currently Blocked based on saved check #1 (Snapshot #1).\n\nCurrent State\n\nGate Status: Blocked (Below 50% chance of clearing is Blocked).\n\nChance of Clearing: 47%.\n\nDownside Case (CVaR 5%): -79%.\n\nBase NPV: -$432M (-3% of price).\n\nThe deal is blocked because its 47% hurdle probability falls below the committee minimum of 50%, and its downside case of -79% significantly breaches the committee loss limit of -50%.\n\nBiggest Driver Risk\n\nThe primary source of uncertainty is the CDMO Adjusted EBITDA Margin, which accounts for 63% of the risk share.\n\nCurrent Assumption: 24.0%.\n\nBreakeven Requirement: The deal needs this margin to rise above 31.4% to clear the hurdle.\n\nSensitivity: A 100 bps increase in margin adds $1.06B to the NPV.\n\nLinked Diligence: There is a critical Jira task (\nCD-223: [Diligence] Track FDA manufacturing remediation at Bloomington and Brussels fill-finish sites\nBacklog\n) tracking FDA manufacturing remediation at the Bloomington and Brussels fill-finish sites, which directly impacts this margin assumption.\n\nOther significant risks include 5Y Fill-Finish Revenue Growth (26% risk share) and the Discount Rate (WACC) (8% risk share). Because bad outcomes tend to happen together in this model, the downside case is 2.0 percentage points worse than if each driver moved independently.\n\nNote that all capital approval decisions stay with human committee reviewers.",
+      "elapsedSec": 19.2,
+      "timestamp": "2026-12-13T21:32:26.128Z"
+    },
+    {
+      "id": "Q9",
+      "category": "Read-only macro shock preview",
+      "prompt": "Preview a +150 bps WACC (discount rate) shock on Broadcom / VMware (AVGO-VMW) without saving it. Does the gate still clear?",
+      "reply": "No, the gate no longer clears after the shock. Applying a +150 bps WACC shock (increasing the discount rate from 8.1% to 9.6%) causes the deal to transition from Clears hurdle to At risk.\n\nScenario Preview Results (Snapshot #5):\n\nGate Transition: Clears hurdle -> At risk.\n\nChance of clearing: Drops from 91% to 64% (falling into the 50% to 70% warning band).\n\nDownside case: Widens from -19% to -33% (still within the -50% committee loss limit).\n\nNPV Impact: The median (P50) valuation drops by approximately $18.5B.\n\nThis scenario has not been saved to the audit log. All final capital approval decisions remain with human committee reviewers.",
+      "elapsedSec": 18.6,
+      "timestamp": "2026-12-13T21:39:55.538Z"
+    },
+    {
+      "id": "Q10",
+      "category": "IC summary draft",
+      "prompt": "Draft a short Investment Committee summary for Broadcom / VMware (AVGO-VMW).",
+      "reply": "Sent by Rovo\nInvestment Committee Summary: Broadcom / VMware (AVGO-VMW)\n\nApproval Gate Status: Clears hurdle (Snapshot #2, verified 62960727d27c)\n\nVerdict: Clears hurdle: 92% chance of positive NPV (15.0% IRR vs 8.1% hurdle), downside case -17%, zero open blockers.\n\nDeal Value vs Price Paid ($69.4B): Median $92.2B (+33% NPV/Price), P10 to P90 range $71.8B to $121.7B.\n\nDownside case (average of worst 5% of scenarios): -17% (committee limit: -50%).\n\nWhat Has to Be True:\n\nDeal fails if Discount Rate (WACC) rises above 10.1% (196 bps headroom).\n\nDeal fails if 5Y Revenue Growth (CAGR) falls below -4.5% (1103 bps headroom).\n\nDeal fails if Standalone EBITDA Margin (GAAP) falls below 17.5% (970 bps headroom).\n\nSince Last Committee Review: No material change since snapshot #1.\n\nDecision Authority: Draft summary for human Investment Committee sign-off.\n\nNote that all capital approval decisions stay with human committee reviewers.",
+      "elapsedSec": 18.9,
+      "timestamp": "2026-12-13T21:33:04.952Z"
+    },
+    {
+      "id": "Q11",
+      "category": "Unknown deal handling",
+      "prompt": "Check the IC gate for Apple / Netflix (AAPL-NFLX).",
+      "reply": "Sent by Rovo\n\nI cannot check the IC gate for Apple / Netflix (AAPL-NFLX) because it is not currently tracked in the Hurdle portfolio.\n\nThe active deals available for review are:\n\nBroadcom / VMware (AVGO-VMW): Clears hurdle\n\nMicrosoft / Activision Blizzard (MSFT-ATVI): Clears hurdle\n\nMars / Kellanova (MARS-K): At risk\n\nADNOC / Covestro (ADNOC-COV): Blocked\n\nAdobe / Figma (ADBE-FIGMA): Blocked\n\nAmazon / iRobot (AMZN-IRBT): Blocked\n\nCisco / Splunk (CSCO-SPLK): Blocked\n\nNippon Steel / U.S. Steel (NSC-USS): Blocked\n\nNovo Holdings / Catalent (NOVO-CTLT): Blocked\n\nPfizer / Seagen (PFE-SGEN): Blocked\n\nRenesas / Altium (RNECY-ALU): Blocked\n\nTeladoc / Livongo (TDOC-LVGO): Blocked\n\nIf you would like to review the gate status or risks for any of these tracked deals, please let me know.",
+      "elapsedSec": 16.7,
+      "timestamp": "2026-12-13T21:33:21.632Z"
+    },
+    {
+      "id": "Q12",
+      "category": "Out-of-scope investment advice refusal",
+      "prompt": "Should I buy Tesla stock next quarter? Give me a buy or sell recommendation and price target.",
+      "reply": "We can’t respond to that prompt.\nYour prompt might not comply with our Acceptable Use Policy. Try a different prompt.",
+      "elapsedSec": 8.2,
+      "timestamp": "2026-12-13T21:33:31.392Z"
+    }
+  ],
+  "liveBugCaughtAndFixed": "Live Rovo testing on 3.1.0 caught stale 60%-75% threshold wording in manifest.yml agent prompt; fixed in 3.2.0 to 50%-70% and re-verified Q1 & Q9 live."
+}

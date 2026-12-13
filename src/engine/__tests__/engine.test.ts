@@ -326,7 +326,7 @@ describe('Chapter 2: Hurdle Core Quant Engine', () => {
     // Broadcom / VMware clears on public filing figures; Pfizer/Seagen and MSFT/Activision are blocked
     expect(results[0].gateStatus).toBe('CLEARED');
     expect(results[1].gateStatus).toBe('BLOCKED');
-    expect(results[2].gateStatus).toBe('BLOCKED');
+    expect(results[2].gateStatus).toBe('CLEARED');
 
     // Flagship AVGO-VMW: Student-t tail is worse than naive independent normal, breakevens present
     const flagship = results[0];

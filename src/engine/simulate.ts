@@ -392,21 +392,25 @@ export function runSimulation(
     acquirerMetrics,
   });
 
-  const naiveNormalCvar5UpsidePct = computeNaiveNormalCvar5(
-    graph,
-    resolvedDrivers,
-    seed,
-    Math.min(trials, 2000),
-  );
+  const naiveNormalCvar5UpsidePct = params.skipExtras
+    ? undefined
+    : computeNaiveNormalCvar5(
+        graph,
+        resolvedDrivers,
+        seed,
+        Math.min(trials, 2000),
+      );
 
-  const uncorrelatedSensitivity = computeUncorrelatedSensitivity(
-    meta,
-    graph,
-    resolvedDrivers,
-    df,
-    seed,
-    trials,
-  );
+  const uncorrelatedSensitivity = params.skipExtras
+    ? undefined
+    : computeUncorrelatedSensitivity(
+        meta,
+        graph,
+        resolvedDrivers,
+        df,
+        seed,
+        trials,
+      );
 
   const quantRuleIds = new Set([
     'rule_hurdle_prob',
@@ -418,17 +422,19 @@ export function runSimulation(
     (p) => quantRuleIds.has(p.id) && p.status === 'fail',
   );
 
-  const breakevens = computeBreakevens({
-    meta,
-    graph,
-    resolvedDrivers,
-    tornado,
-    nodeSamples,
-    rawNodeSamples,
-    currentPHurdle: pHurdleMet,
-    currentCvar5: cvar5UpsidePct,
-    quantPassesOverride: quantPassesNow,
-  });
+  const breakevens = params.skipExtras
+    ? []
+    : computeBreakevens({
+        meta,
+        graph,
+        resolvedDrivers,
+        tornado,
+        nodeSamples,
+        rawNodeSamples,
+        currentPHurdle: pHurdleMet,
+        currentCvar5: cvar5UpsidePct,
+        quantPassesOverride: quantPassesNow,
+      });
 
   const verdictSentence = buildPlainVerdictSentence({
     meta,

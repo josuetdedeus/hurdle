@@ -158,6 +158,7 @@ export const DealDetailView: React.FC<DealDetailViewProps> = ({
   const [msCreateJira, setMsCreateJira] = useState(true);
   const [showMath, setShowMath] = useState(false);
   const [showAllDrivers, setShowAllDrivers] = useState(false);
+  const [timelineIdx, setTimelineIdx] = useState(0);
   const [editingRules, setEditingRules] = useState(false);
   const [ruleMinProb, setRuleMinProb] = useState(() =>
     String(Math.round(bundle.meta.thresholds.minHurdleProbability * 100)),
@@ -182,6 +183,7 @@ export const DealDetailView: React.FC<DealDetailViewProps> = ({
   const [postComment, setPostComment] = useState(true);
 
   useEffect(() => {
+    setTimelineIdx(0);
     setRuleMinProb(String(Math.round(bundle.meta.thresholds.minHurdleProbability * 100)));
     setRuleClearProb(String(Math.round(bundle.meta.thresholds.driftHurdleProbability * 100)));
     setRuleMaxCvar(String(Math.round(bundle.meta.thresholds.maxCvar5LossPct)));
@@ -826,7 +828,7 @@ export const DealDetailView: React.FC<DealDetailViewProps> = ({
             </div>
           </div>
 
-          {/* Point-in-time Historical Outcome: "What happened next" */}
+          {/* Point-in-time Historical Outcome & Interactive Timeline Replay */}
           {meta.whatHappenedNext && (
             <div className="h-card" style={{ marginBottom: 24 }}>
               <div className="h-card-header" style={{ padding: '14px 24px' }}>
@@ -850,9 +852,92 @@ export const DealDetailView: React.FC<DealDetailViewProps> = ({
                 <div className="h-body" style={{ color: 'var(--text)', marginBottom: 8 }}>
                   {meta.whatHappenedNext.summary}
                 </div>
-                <div className="h-caption" style={{ color: 'var(--text-subtle)' }}>
-                  <strong>Announcement-date backtest:</strong> {meta.whatHappenedNext.backtestNote}
+                <div className="h-caption" style={{ color: 'var(--text-subtle)', marginBottom: meta.timelineReplay?.length ? 14 : 0 }}>
+                  <strong>Point-in-time backtest:</strong> {meta.whatHappenedNext.backtestNote}
                 </div>
+
+                {meta.timelineReplay && meta.timelineReplay.length > 0 && (() => {
+                  const activeStep =
+                    meta.timelineReplay[Math.min(timelineIdx, meta.timelineReplay.length - 1)];
+                  return (
+                    <div
+                      style={{
+                        borderTop: '1px solid var(--border)',
+                        paddingTop: 12,
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 10,
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+                        <span className="h-caption" style={{ fontWeight: 600, color: 'var(--text)' }}>
+                          Timeline replay (step through real public dates)
+                        </span>
+                        <span className="h-caption" style={{ color: 'var(--text-subtlest)' }}>
+                          Ticket states change only on the date each event became public
+                        </span>
+                      </div>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                        {meta.timelineReplay.map((pt, idx) => (
+                          <button
+                            key={`${pt.date}-${idx}`}
+                            type="button"
+                            className={`h-btn h-btn-sm ${idx === timelineIdx ? 'h-btn-primary' : ''}`}
+                            onClick={() => setTimelineIdx(idx)}
+                          >
+                            <span className="mono">{pt.date}</span>
+                            <span>·</span>
+                            <span>{gateLabel(pt.gateStatus)}</span>
+                          </button>
+                        ))}
+                      </div>
+                      {activeStep && (
+                        <div
+                          style={{
+                            padding: '10px 14px',
+                            border: '1px solid var(--border)',
+                            borderRadius: 6,
+                            background: 'var(--bg-subtle)',
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'flex-start',
+                            gap: 12,
+                            flexWrap: 'wrap',
+                          }}
+                        >
+                          <div style={{ flex: 1, minWidth: 240 }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 4 }}>
+                              <span className="mono h-caption" style={{ fontWeight: 600, color: 'var(--text)' }}>
+                                {activeStep.date}
+                              </span>
+                              <span style={{ fontWeight: 600, color: 'var(--text)' }}>
+                                {activeStep.title}
+                              </span>
+                              <span className={`h-pill ${gateClass(activeStep.gateStatus)}`}>
+                                <span className="h-pill-dot" />
+                                {gateLabel(activeStep.gateStatus)}
+                              </span>
+                              <span className="mono h-caption" style={{ color: 'var(--text-subtle)' }}>
+                                {formatPct(activeStep.pHurdleMet, 0)} · {formatSignedPct(activeStep.cvar5UpsidePct, 1)}
+                              </span>
+                            </div>
+                            <div className="h-caption" style={{ color: 'var(--text-subtle)' }}>
+                              {activeStep.summary}
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            className="h-btn h-btn-sm h-btn-subtle"
+                            onClick={() => openExternalUrl(activeStep.sourceUrl)}
+                          >
+                            {activeStep.sourceLabel}
+                            <ArrowUpRight width={14} height={14} strokeWidth={1.5} />
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
               </div>
             </div>
           )}
@@ -996,7 +1081,7 @@ export const DealDetailView: React.FC<DealDetailViewProps> = ({
                       Blocked
                     </div>
                     <div className="h-caption" style={{ color: 'var(--text-subtle)', marginTop: 2 }}>
-                      Requires a clear margin above coin-flip odds so deals earn their hurdle rate under realistic uncertainty (Koller et al., <em>Valuation</em>, Ch. 27).
+                      Below 50% destroys value in the median scenario; 50% to 70% triggers committee review; 70%+ meets institutional capital-allocation standards (Brealey, Myers &amp; Allen; Koller et al., <em>Valuation</em>).
                     </div>
                   </div>
                   <div>
@@ -1008,7 +1093,7 @@ export const DealDetailView: React.FC<DealDetailViewProps> = ({
                       of price paid
                     </div>
                     <div className="h-caption" style={{ color: 'var(--text-subtle)', marginTop: 2 }}>
-                      Caps average loss across the worst 5% of scenarios to protect acquirer balance-sheet capacity (Rockafellar &amp; Uryasev, 2000).
+                      Protects acquirer balance-sheet capacity against catastrophic write-downs exceeding half the capital deployed while allowing normal fair-value industry volatility (Damodaran; Rockafellar &amp; Uryasev, 2000).
                     </div>
                   </div>
                   <div>

@@ -1168,12 +1168,12 @@ export function buildAcquirerDealFromInputs(
     updatedAt: nowIso,
     thresholds: {
       targetUpsidePct: 0,
-      minHurdleProbability: 0.6,
-      driftHurdleProbability: 0.75,
-      maxCvar5LossPct: 22,
+      minHurdleProbability: 0.5,
+      driftHurdleProbability: 0.7,
+      maxCvar5LossPct: 50,
+      cvarWarningBufferPct: 10,
       blockOnCriticalJira: true,
       requirePositiveNpv: true,
-      minRoicSpreadBps: 0,
       diligenceRules: {
         ...DEFAULT_DILIGENCE_IMPACT_RULES,
         staleWideningEnabled: false,

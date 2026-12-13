@@ -15,7 +15,7 @@
     "sourceUrl": "https://www.sec.gov/edgar/browse/?CIK=0001730168",
     "sourceLabel": "Broadcom Inc. Form 10-K (SEC EDGAR)",
     "backtestAlignment": "hit_cleared",
-    "backtestNote": "Point-in-time gate cleared at announcement (90% chance of positive NPV); post-close EBITDA exceeded target."
+    "backtestNote": "Point-in-time gate cleared at announcement (92% chance of positive NPV); post-close EBITDA exceeded target."
   },
   "dealDescription": "Cash-and-stock acquisition at $142.50 cash or 0.2520 Broadcom shares (~$61.0B equity plus ~$8.0B VMware net debt assumed = ~$69.0B EV). Broadcom publicly targeted ~$8.5B of pro forma EBITDA within three years. Illustrative case built from May 26, 2022 announcement and VMware FY2022 Form 10-K. Not affiliated with or endorsed by the companies.",
   "filings": [
@@ -43,19 +43,25 @@
     "transactionFeesM": 400,
     "baseRevenueM": 12851,
     "forecastYears": 5,
-    "baseFxRate": 1.0,
+    "baseFxRate": 1,
     "currencyPair": "DOMESTIC",
     "reportingCurrency": "USD",
     "localCurrency": "USD",
     "runRateCostSynergiesM": 3400,
     "runRateRevenueSynergiesM": 400,
-    "synergyPhaseIn": [0.3, 0.65, 1.0, 1.0, 1.0],
+    "synergyPhaseIn": [
+      0.3,
+      0.65,
+      1,
+      1,
+      1
+    ],
     "costToAchieveM": 1300,
     "taxRate": 0.16,
     "daPctOfRevenue": 0.0864,
     "capexPctOfRevenue": 0.0296,
     "nwcPctOfDeltaRevenue": 0.02,
-    "hurdleRiskPremium": 0.0
+    "hurdleRiskPremium": 0
   },
   "drivers": [
     {
@@ -114,7 +120,7 @@
       "label": "Synergy Plan Toward $8.5B EBITDA Target",
       "kind": "operating",
       "unit": "ratio",
-      "baseValue": 1.0,
+      "baseValue": 1,
       "downsideValue": 0.65,
       "upsideValue": 1.15,
       "minValue": 0.2,
@@ -131,7 +137,7 @@
       "label": "Enterprise Subscription Renewal Rate",
       "kind": "operating",
       "unit": "ratio",
-      "baseValue": 1.0,
+      "baseValue": 1,
       "downsideValue": 0.88,
       "upsideValue": 1.05,
       "minValue": 0.7,
@@ -184,17 +190,80 @@
   "diligenceTasks": [
     {
       "nodeKey": "synergy_realization",
-      "summary": "Audit Year-3 $8.5B pro forma EBITDA bridge (SG&A consolidation and R&D focus)",
+      "summary": "Audit Year-3 $8.5B pro forma EBITDA target and integration plan",
       "initialState": "verified",
       "impactLevel": "low",
       "isCritical": false
     },
     {
       "nodeKey": "customer_retention",
-      "summary": "Assess top-500 enterprise renewal risk on perpetual-to-subscription shift",
-      "initialState": "verified",
-      "impactLevel": "high",
+      "summary": "Track US FTC, European Commission, UK CMA, and China SAMR antitrust clearances",
+      "initialState": "in_progress",
+      "impactLevel": "low",
       "isCritical": true
+    }
+  ],
+  "timelineEvents": [
+    {
+      "date": "2022-05-26",
+      "title": "Deal announced ($61B equity, $69.4B EV)",
+      "summary": "Broadcom announces acquisition of VMware with a $8.5B Year-3 pro forma EBITDA target; global antitrust filings open.",
+      "eventType": "announcement",
+      "sourceUrl": "https://www.sec.gov/edgar/browse/?CIK=0001730168",
+      "sourceLabel": "Broadcom Form 8-K (May 26, 2022)",
+      "ticketStateChanges": [
+        {
+          "nodeKey": "customer_retention",
+          "state": "in_progress",
+          "isCritical": true
+        }
+      ]
+    },
+    {
+      "date": "2022-12-20",
+      "title": "European Commission opens Phase 2 investigation",
+      "summary": "EC raises concerns over Fibre Channel HBA hardware interoperability; antitrust check flagged pending interoperability commitments.",
+      "eventType": "regulator",
+      "sourceUrl": "https://ec.europa.eu/commission/presscorner/detail/en/ip_22_7824",
+      "sourceLabel": "European Commission IP/22/7824",
+      "ticketStateChanges": [
+        {
+          "nodeKey": "customer_retention",
+          "state": "flagged",
+          "isCritical": true,
+          "note": "European Commission Phase 2 hardware interoperability review"
+        }
+      ]
+    },
+    {
+      "date": "2023-07-12",
+      "title": "EC approves with interoperability remedies",
+      "summary": "Broadcom commits to 10-year interoperability access for rival HBA vendors; EU and UK clearances follow.",
+      "eventType": "remedy",
+      "sourceUrl": "https://ec.europa.eu/commission/presscorner/detail/en/ip_23_3777",
+      "sourceLabel": "European Commission IP/23/3777",
+      "ticketStateChanges": [
+        {
+          "nodeKey": "customer_retention",
+          "state": "verified",
+          "isCritical": true
+        }
+      ]
+    },
+    {
+      "date": "2023-11-22",
+      "title": "Deal closed after final China SAMR approval",
+      "summary": "Transaction closes; VMware Cloud Foundation software subscription revenue and margins expand ahead of original plan.",
+      "eventType": "close",
+      "sourceUrl": "https://www.sec.gov/edgar/browse/?CIK=0001730168",
+      "sourceLabel": "Broadcom FY2024 Form 10-K",
+      "ticketStateChanges": [
+        {
+          "nodeKey": "customer_retention",
+          "state": "verified",
+          "isCritical": true
+        }
+      ]
     }
   ]
 }

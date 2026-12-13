@@ -5,8 +5,10 @@ import {
   DEFAULT_SIMULATION_TRIALS,
   diffAuditSnapshots,
   DILIGENCE_MULTIPLIERS,
+  evaluateDealTimelineReplay,
   runSimulation,
 } from '../engine/index';
+import { formatTicketBlockerSubject } from '../shared/gateLabel';
 import type {
   AuditVerificationResult,
   CommitteeOverride,
@@ -156,13 +158,7 @@ function shortenDriverForSummary(label: string): string {
 }
 
 function shortenTicketSummary(summary: string): string {
-  const cleaned = summary
-    .replace(/^(Verify|Audit|Confirm|Review|Check)\s+/i, '')
-    .replace(/\s*\([^)]*\)\s*/g, ' ')
-    .trim();
-  const words = cleaned.split(/\s+/);
-  const short = words.slice(0, 4).join(' ');
-  return short.length > 0 ? short : summary;
+  return formatTicketBlockerSubject(summary);
 }
 
 function formatThresholdBrief(value: number, unit: string): string {
@@ -289,6 +285,7 @@ export class HurdleOrchestrator {
         outcomeCategory: meta.whatHappenedNext?.outcomeCategory,
         outcomeLabel: meta.whatHappenedNext?.outcomeLabel,
         whatHappenedNext: meta.whatHappenedNext,
+        timelineReplay: meta.timelineReplay,
         template: meta.template,
         projectKey: meta.projectKey,
         icIssueKey: meta.icIssueKey,
@@ -2106,6 +2103,15 @@ export class HurdleOrchestrator {
       activeOverride: undefined,
       updatedAt: nowIso,
     };
+
+    if (updatedMeta.timelineEvents && updatedMeta.timelineEvents.length > 0) {
+      updatedMeta.timelineReplay = evaluateDealTimelineReplay(
+        updatedMeta,
+        bundle.graph,
+        this.nowMs(),
+        2000,
+      );
+    }
 
     const note = `Updated committee rules: Clears >= ${(driftProb * 100).toFixed(0)}%, Blocked < ${(minProb * 100).toFixed(0)}%, CVaR limit -${maxCvar.toFixed(0)}%${minRoic !== undefined ? `, Y3 ROIC spread >= ${minRoic} bps` : ''}`;
     const nextResult = runSimulation(

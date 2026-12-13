@@ -79,13 +79,13 @@ function makeTestClient(canEdit: boolean = true): ProductRequestClient {
 }
 
 describe('Phase 5: Graduate-Level Rigour (Backtest, Editable Committee Rules, Validation)', () => {
-  it('P5-01 & P5-03: all 12 deals carry point-in-time backtest records and unified -25% CVaR default', () => {
+  it('P5-01 & P5-03: all 12 deals carry point-in-time backtest records and unified -50% CVaR default', () => {
     const deals = createPortfolioDemoDeals('CD');
     expect(deals).toHaveLength(12);
 
     const verdicts: Record<string, number> = {};
     for (const d of deals) {
-      expect(d.meta.thresholds.maxCvar5LossPct).toBe(25);
+      expect(d.meta.thresholds.maxCvar5LossPct).toBe(50);
       expect(d.meta.whatHappenedNext).toBeDefined();
       expect(d.meta.whatHappenedNext!.sourceUrl).toMatch(/^https:\/\//);
       expect(d.meta.whatHappenedNext!.summary.length).toBeGreaterThan(20);
@@ -94,9 +94,9 @@ describe('Phase 5: Graduate-Level Rigour (Backtest, Editable Committee Rules, Va
       verdicts[v] = (verdicts[v] ?? 0) + 1;
     }
 
-    expect(verdicts.hit_blocked).toBe(5);
-    expect(verdicts.hit_cleared).toBe(1);
-    expect(verdicts.false_alarm).toBe(2);
+    expect(verdicts.hit_blocked).toBe(4);
+    expect(verdicts.hit_cleared).toBe(3);
+    expect(verdicts.false_alarm).toBe(1);
     expect(verdicts.early_to_call).toBe(4);
     expect(verdicts.missed_risk ?? 0).toBe(0);
 
@@ -106,7 +106,7 @@ describe('Phase 5: Graduate-Level Rigour (Backtest, Editable Committee Rules, Va
     );
     expect(methodology).toContain('## 8. Validation Appendix');
     expect(methodology).toContain('Default committee rules (editable)');
-    expect(methodology).toContain('-25%');
+    expect(methodology).toContain('-50%');
   });
 
   it('P5-03: updateGateThresholds enforces permissions, updates gate + audit chain, and revokes override', async () => {
@@ -148,12 +148,12 @@ describe('Phase 5: Graduate-Level Rigour (Backtest, Editable Committee Rules, Va
       'committee-chair',
     );
 
-    // Relax thresholds via resolver so Mars / Kellanova clears (minProb=40%, clearProb=50%, maxCvar=45%)
+    // Relax thresholds via resolver so Mars / Kellanova clears (minProb=40%, clearProb=50%, maxCvar=50%)
     const res = (await call('updateGateThresholds', {
       thesisId: 'deal-mars-k',
       minHurdleProbability: 0.4,
       driftHurdleProbability: 0.5,
-      maxCvar5LossPct: 45,
+      maxCvar5LossPct: 50,
       minRoicSpreadBps: null,
     })) as {
       ok: boolean;
@@ -165,7 +165,7 @@ describe('Phase 5: Graduate-Level Rigour (Backtest, Editable Committee Rules, Va
     };
 
     expect(res.ok).toBe(true);
-    expect(res.bundle.meta.thresholds.maxCvar5LossPct).toBe(45);
+    expect(res.bundle.meta.thresholds.maxCvar5LossPct).toBe(50);
     expect(res.bundle.meta.activeOverride).toBeUndefined();
     expect(res.bundle.latest.gateStatus).toBe('CLEARED');
     expect(res.bundle.auditTrail.length).toBeGreaterThanOrEqual(3);

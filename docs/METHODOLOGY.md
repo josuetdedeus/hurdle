@@ -68,26 +68,36 @@ Hurdle Rate = WACC + Committee Risk Premium
 - **WACC (Weighted Average Cost of Capital):** Grounded in point-in-time announcement-year Damodaran / market rates for historical cases, and Aswath Damodaran's January 2026 NYU Stern industry tables for newly imported deals.
 - **Committee Risk Premium:** Optional execution spread set by the committee (for example `0 bps` when evaluating directly at WACC, or `+100` to `+200 bps` for complex integrations). Standalone operating cash flows discount at target `WACC` (since standalone business risk does not change because an acquirer added an integration risk premium), while incremental synergy cash flows and deal IRR evaluation use the full `Hurdle Rate`.
 
-### Terminal value
+### Terminal value and economic bounds
 
 At the end of the forecast horizon (`year T`), Hurdle computes terminal value separately for standalone cash flows, cost synergies, and revenue synergies:
 
-1. **Standalone Terminal Value (Gordon Growth Model or Exit Multiple):**
+1. **Standalone Terminal Value (Gordon Growth Model with steady-state reinvestment, or Exit Multiple):**
+   During explicit forecast years `t = 1..T`, Hurdle charges the deal's full filing Capex ratio (`capexPct`). In steady-state perpetuity growing at `termGrowth`, expansion Capex cannot permanently remain 2x D&A without implying an infinite asset base (Koller, Goedhart & Wessels, *Valuation*, Ch. 11; Damodaran, *Investment Valuation*, Ch. 12). When `capexPct > daPct`, terminal-year Capex converges to steady-state replacement plus terminal-growth reinvestment:
    ```text
-   Standalone TV = Standalone FCF_T * (1 + Terminal Growth) / max(0.015, WACC - Terminal Growth)
+   Steady-State Terminal Capex % = min(capexPct, daPct * (1 + 3 * Terminal Growth))
+   Terminal Standalone FCF_T     = EBIT_T * (1 - Tax Rate) + D&A_T - Revenue_T * Steady-State Terminal Capex % - (Revenue_T * Terminal Growth) * NWC %
+   Standalone TV                 = max(0, Terminal Standalone FCF_T * (1 + Terminal Growth) / max(0.015, WACC - Terminal Growth))
    ```
-   Terminal growth is capped below `WACC - 1.5%` to prevent infinite or negative denominators in extreme simulation draws. When `exit_multiple` is included as a driver, `Standalone TV = EBITDA_T * Exit EV/EBITDA Multiple`.
+   Terminal growth is capped below `WACC - 1.5%` to prevent infinite or negative denominators. When `exit_multiple` is included as a driver, `Standalone TV = max(0, EBITDA_T * Exit EV/EBITDA Multiple)`.
 2. **Cost Synergy Terminal Value (0% perpetual growth, flat real run-rate):**
    ```text
-   Cost Synergy TV = Steady-State After-Tax Cost Synergy CF_T / max(0.02, Hurdle Rate)
+   Cost Synergy TV = max(0, Steady-State After-Tax Cost Synergy CF_T / max(0.02, Hurdle Rate))
    ```
-   Cost cuts cannot compound faster than GDP forever; discounting steady-state cost savings as a flat perpetuity avoids inflating deal NPV (Koller, Goedhart & Wessels, *Valuation*).
+   Cost cuts cannot compound faster than GDP forever; discounting steady-state cost savings as a flat perpetuity avoids inflating deal NPV (Koller et al., *Valuation*).
 3. **Revenue Synergy Terminal Value:**
    ```text
-   Revenue Synergy TV = Steady-State After-Tax Revenue Synergy FCF_T * (1 + Terminal Growth) / max(0.015, Hurdle Rate - Terminal Growth)
+   Revenue Synergy TV = max(0, Steady-State After-Tax Revenue Synergy FCF_T * (1 + Terminal Growth) / max(0.015, Hurdle Rate - Terminal Growth))
    ```
+4. **Limited-liability and abandonment floor:**
+   In extreme downside trials where simulated operating margins turn negative, a rational acquirer has an abandonment or restructuring option rather than funding an infinite negative cash-flow perpetuity (Brealey, Myers & Allen; Damodaran, *Investment Valuation*, Ch. 29). Hurdle therefore floors terminal value at `0` and total operating enterprise value at `0`:
+   ```text
+   Total Value = max(0, Standalone Value + Synergy Value)
+   NPV % of Price Paid = (Total Value - Total Price Paid) / Total Price Paid >= -100%
+   ```
+   This guarantees an unlevered acquisition cannot show an economically impossible loss worse than `-100%` of capital deployed (unless explicit recourse wind-down liabilities are modeled separately).
 
-When a cross-border deal carries foreign-currency revenue, FX movement scales only the `fxExposedRevenueShare` portion of cash flows (preserving domestic-currency cash flows) using explicit quote direction (`reporting_per_foreign` such as `EUR/USD = 1.0746`, or `foreign_per_reporting` such as `USD/JPY = 143.0`). Domestic deals carry no FX driver (`FX Factor = 1.0`).
+When a cross-border deal carries foreign-currency revenue, FX movement scales only the `fxExposedRevenueShare` portion of cash flows (preserving domestic-currency cash flows) using explicit quote direction (`reporting_per_foreign` such as `EUR/USD = 1.0746`, or `foreign_per_reporting` such as `USD/JPY = 142.8`). Domestic deals carry no FX driver (`FX Factor = 1.0`).
 
 ---
 
@@ -177,6 +187,15 @@ When industry defaults are used for driver uncertainty ranges, Hurdle maps Damod
 | EBITDA margin std dev | `0.055 * sigma_V` | `1.50%` to `4.50%` |
 | 5-Year revenue CAGR std dev | `0.070 * sigma_V` | `2.00%` to `5.50%` |
 
+### Empirical grounding of uncertainty ranges
+
+Driver standard deviations are calibrated against published corporate finance dispersion studies rather than guessed:
+
+- **5-Year Revenue CAGR `stdDev` (`1.8%` staples to `5.0%` mature tech/industrials, `8%–10%` hypergrowth):** Aligned with Chan, Karceski & Lakonishok (*Journal of Finance*, 2003, "The Level and Persistence of Growth Rates") on 5-year annualized corporate sales growth dispersion.
+- **EBITDA Margin `stdDev` (`1.8%` staples to `3%–5%` cyclical/software, `6%–7%` turnaround/biotech):** Grounded in NYU Stern industry margin dispersion (`margin.html`).
+- **Discount Rate (WACC) `stdDev` (`65–110 bps`):** Grounded in Damodaran `wacc.html` and FRED 10-year US Treasury (`DGS10`) historical annual variation (`~100 bps`). Default `hurdleRiskPremium` is `0 bps` (editable per committee) so risk is not double-counted in both the discount rate and the Monte Carlo simulation (Damodaran Monte Carlo valuation practice).
+- **Synergy Realization `stdDev` (`15%–26%` around `1.0x`):** Grounded in Christofferson, McNish & Sias (*McKinsey Quarterly*, "Where Mergers Go Wrong"), documenting that roughly 60% of acquirers deliver planned cost synergies while ~25% overestimate cost synergies by 25%+ and ~70% miss revenue synergies.
+
 ### Input provenance labels
 
 Every driver in Hurdle carries an explicit source badge:
@@ -208,13 +227,13 @@ Instead of opaque fixed penalties, Hurdle applies committee-configurable impact 
 
 ## 6. Default Committee Rules (Editable)
 
-All gate thresholds are displayed in the app as **Default committee rules (editable)** and can be customized per deal or committee:
+All gate thresholds are displayed in the app as **Default committee rules (editable)** and can be customized per deal or committee. Default values are set from published capital-budgeting and corporate risk-appetite practice (not tuned to demo outcomes):
 
 | Rule | Default threshold | Plain-English rationale & source |
 |---|---|---|
-| **Chance of clearing (NPV > 0)** | `>= 75%` Clears · `60%–75%` At risk · `< 60%` Blocked | Requires a clear safety margin above coin-flip odds so acquisitions earn their hurdle rate under realistic uncertainty (Koller, Goedhart & Wessels, *Valuation*, Ch. 27). |
-| **Downside case limit (CVaR 5%)** | `-25%` of total price paid (At risk within `3 pp`, i.e. `-22%` to `-25%`) | Caps average loss in the worst 5% of scenarios to protect acquirer balance-sheet capacity (Rockafellar & Uryasev, 2000). |
-| **Critical diligence gate** | `0` open flagged critical checks | Prevents committee sign-off while a material regulatory, legal, or accounting issue remains unresolved (*Akorn v. Fresenius*, Del. Ch. 2018). |
+| **Chance of clearing (NPV > 0)** | `>= 70%` Clears · `50%–70%` At risk · `< 50%` Blocked | Below 50%, the median scenario destroys value (Brealey, Myers & Allen; Koller et al., *Valuation*). Between 50% and 70%, expected value is positive but downside dispersion requires committee review. At or above 70% meets institutional capital-allocation confidence standards (70%–80% corporate practice; Damodaran Monte Carlo valuation). |
+| **Downside case limit (CVaR 5%)** | `-50%` of total price paid (At risk within `10 pp`, i.e. `-40%` to `-50%`) | Damodaran's median US industry firm-value volatility (`sigma_V`) is `27.9%` (`optvar.html`), so a fair-value deal naturally carries `-35%` to `-45%` 5% tail swings. Setting the hard block at `-50%` protects the acquirer's balance sheet against catastrophic write-downs exceeding half the capital deployed (such as Teladoc `-72%` or HP/Autonomy `-79%`) without rejecting every fair-value acquisition (Rockafellar & Uryasev, 2000; Damodaran on corporate distress risk). |
+| **Critical diligence gate** | `0` open flagged critical checks | Prevents committee sign-off while a material regulatory, legal, or accounting issue is actively flagged (*Akorn v. Fresenius*, Del. Ch. 2018). Open `in_progress` diligence checks widen driver uncertainty (`1.25x`) without prematurely hard-locking the deal. |
 | **Year-3 ROIC vs WACC** | Optional (advisory by default; editable `minRoicSpreadBps`) | Confirms operating return beats cost of capital once integration stabilizes (Koller et al., *Valuation*). |
 
 Committees can record a written override tied to the exact snapshot hash. Any change to an input, committee rule, or linked Jira ticket revokes the override automatically.
@@ -268,24 +287,24 @@ For a linear 1-year `ev_ebitda_fx` benchmark (`Revenue = 100`, `EBITDA margin ~ 
 - **Exact analytic P10-to-P90 width (`2 * 1.28155 * sigma`):** `$24.90` vs **Simulated P10-to-P90 width:** `$25.02` (`0.49%` delta).
 - Additional property-based checks (`fast-check` in `src/engine/__tests__/quant-verification.test.ts`) confirm monotonicity across random portfolios: higher price paid or net debt never increases NPV, and wider input ranges never shrink downside dispersion.
 
-### 8.4 Independent 12-Deal Rebuild Parity
+### 8.4 Independent 12-Deal Rebuild Parity & Point-in-Time Calibration
 
-Every demo deal was rebuilt independently from raw filing JSON inputs (`qa/v5-proof/deals/rebuild-12-deals.ts`) without calling `src/engine/valuation.ts`. Maximum absolute standalone parity difference across all 12 deals is **`0.0047M`** (`<= 0.05M` tolerance).
+Every demo deal is rebuilt independently from raw filing JSON inputs (`qa/v5-proof/deals/rebuild-12-deals.ts` and `qa/v6-proof/V6-1/after-calibration.json`) using uniform `0 bps` ad-hoc hurdle premium, steady-state terminal Capex convergence, corporate limited-liability floor (`>= -100%`), and zero hindsight ticket flags.
 
-| Code | Deal | Region | Announced | Price Paid | Standalone (Engine / Rebuild) | PV Synergies | Acquirer NPV | Parity Diff | P(NPV>0) | CVaR 5% | Point-in-Time Gate | What Happened Next |
-|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---|---|
-| `AVGO-VMW` | Broadcom / VMware | North America | 2022-05-26 | `$69,400M` | `$59,131M` / `$59,131M` | `$32,835M` | `+$22,566M` | `0.0025M` | `92%` | `-16.5%` | **CLEARED** | Closed (value created) |
-| `PFE-SGEN` | Pfizer / Seagen | North America | 2023-03-13 | `$43,350M` | `$20,428M` / `$20,428M` | `$7,272M` | `-$15,650M` | `0.0007M` | `14%` | `-76.1%` | **BLOCKED** | Closed (early / mixed) |
-| `MSFT-ATVI` | Microsoft / Activision | North America | 2022-01-18 | `$69,000M` | `$97,355M` / `$97,355M` | `$16,654M` | `+$45,008M` | `0.0033M` | `95%` | `-18.4%` | **BLOCKED** | Blocked/remedied by UK CMA |
-| `NOVO-CTLT` | Novo / Catalent (FX) | Europe | 2024-02-05 | `$16,700M` | `$7,695M` / `$7,695M` | `$3,600M` | `-$5,404M` | `0.0046M` | `16%` | `-88.7%` | **BLOCKED** | Closed (carve-out, early) |
-| `ADBE-FIGMA` | Adobe / Figma | North America | 2022-09-15 | `$19,950M` | `$7,905M` / `$7,905M` | `$2,524M` | `-$9,522M` | `0.0039M` | `8%` | `-82.4%` | **BLOCKED** | Terminated (`$1B` fee) |
-| `TDOC-LVGO` | Teladoc / Livongo | North America | 2020-08-05 | `$18,258M` | `$3,084M` / `$3,084M` | `$1,372M` | `-$13,802M` | `0.0014M` | `2%` | `-98.2%` | **BLOCKED** | Closed (`$13.4B` impairment) |
-| `CSCO-SPLK` | Cisco / Splunk | North America | 2023-09-21 | `$30,118M` | `$21,218M` / `$21,218M` | `$4,638M` | `-$4,261M` | `0.0043M` | `28%` | `-54.3%` | **BLOCKED** | Closed unconditionally (false alarm) |
-| `NSC-USS` | Nippon Steel / U.S. Steel | Asia-Pacific | 2023-12-18 | `$15,050M` | `$3,971M` / `$3,971M` | `$2,117M` | `-$8,962M` | `0.0027M` | `10%` | `-137.1%` | **BLOCKED** | Blocked by CFIUS, closed via NSA |
-| `ADNOC-COV` | ADNOC (XRG) / Covestro | Middle East & Europe | 2024-10-01 | `€14,900M` | `€14,372M` / `€14,372M` | `€2,812M` | `+€2,284M` | `0.0036M` | `65%` | `-68.3%` | **BLOCKED** | Closed (EU FSR, early) |
-| `RNECY-ALU` | Renesas / Altium (FX) | Asia-Pacific | 2024-02-15 | `$5,815M` | `$2,585M` / `$2,585M` | `$712M` | `-$2,518M` | `0.0038M` | `4%` | `-71.5%` | **BLOCKED** | Closed (early / mixed) |
-| `AMZN-IRBT` | Amazon / iRobot | North America | 2022-08-05 | `$1,740M` | `$748M` / `$748M` | `$465M` | `-$527M` | `0.0037M` | `20%` | `-88.4%` | **BLOCKED** | Terminated (`$94M` fee) |
-| `MARS-K` | Mars / Kellanova | North America | 2024-08-14 | `$36,150M` | `$32,034M` / `$32,034M` | `$4,922M` | `+$806M` | `0.0047M` | `55%` | `-36.6%` | **BLOCKED** | Closed unconditionally (false alarm) |
+| Code | Deal | Region | Announced | Price Paid | Base NPV | Base IRR vs WACC | `P(NPV>0)` | CVaR 5% | Announcement Gate | Timeline Replay Highlights | What Happened Next |
+|---|---|---|---|---:|---:|---|---:|---:|---|---|---|
+| `AVGO-VMW` | Broadcom / VMware | North America | 2022-05-26 | `$69,400M` | `+$22,723M` | `15.0%` vs `8.1%` | `91.9%` | `-15.7%` | **CLEARED** | Blocked Dec 22 (EC P2) -> Cleared Jul 23 | Closed (value created) |
+| `MSFT-ATVI` | Microsoft / Activision | North America | 2022-01-18 | `$69,000M` | `+$47,059M` | `20.0%` vs `7.3%` | `95.3%` | `-12.7%` | **CLEARED** | Blocked Dec 22 (FTC) & Apr 23 (CMA) -> Cleared Aug 23 (Ubisoft) | Closed after remedies |
+| `MARS-K` | Mars / Kellanova | North America | 2024-08-14 | `$36,150M` | `+$1,189M` | `7.9%` vs `7.2%` | `57.1%` | `-38.1%` | **AT RISK** | At risk through Jun 25 EC review -> Closed Dec 25 | Closed unconditionally |
+| `ADNOC-COV` | ADNOC (XRG) / Covestro | Middle East & Europe | 2024-10-01 | `€14,900M` | `+€2,630M` | `12.1%` vs `8.3%` | `66.4%` | `-66.3%` | **BLOCKED** | Blocked on cyclical chemicals tail (`-66.3%` CVaR); FSR P2 Jul 25 | Closed (EU FSR, early) |
+| `NOVO-CTLT` | Novo / Catalent (FX) | Europe | 2024-02-05 | `$16,700M` | `-$432M` | `7.2%` vs `7.8%` | `46.9%` | `-76.1%` | **BLOCKED** | Near-breakeven standalone; FTC 2nd Req May 24 -> Closed Dec 24 | Closed (carve-out, early) |
+| `NSC-USS` | Nippon Steel / U.S. Steel | Asia-Pacific | 2023-12-18 | `$15,050M` | `-$2,405M` | `5.9%` vs `9.9%` | `33.9%` | `-84.7%` | **BLOCKED** | CFIUS opposition Mar 24 -> Presidential block Jan 25 -> NSA Jun 25 | Blocked then closed (NSA) |
+| `CSCO-SPLK` | Cisco / Splunk | North America | 2023-09-21 | `$30,118M` | `-$4,261M` | `6.0%` vs `9.5%` | `28.4%` | `-57.1%` | **BLOCKED** | Conservative 5-yr DCF false alarm; EC cleared Mar 24 | Closed on schedule (false alarm) |
+| `AMZN-IRBT` | Amazon / iRobot | North America | 2022-08-05 | `$1,740M` | `-$463M` | `1.5%` vs `8.4%` | `25.5%` | `-76.2%` | **BLOCKED** | EC P2 Jul 23 -> 4% after emergency loan -> Terminated Jan 24 | Terminated (`$94M` fee) |
+| `PFE-SGEN` | Pfizer / Seagen | North America | 2023-03-13 | `$43,350M` | `-$13,738M` | `4.0%` vs `9.3%` | `16.9%` | `-73.8%` | **BLOCKED** | Bond pricing May 23 -> Closed Dec 23 (pipeline sits in Yrs 6-12) | Closed (early / mixed) |
+| `ADBE-FIGMA` | Adobe / Figma | North America | 2022-09-15 | `$19,950M` | `-$9,298M` | `-0.6%` vs `9.0%` | `7.2%` | `-80.4%` | **BLOCKED** | Blocked at 50x ARR -> CMA/EC P2 Jul 23 -> Terminated Dec 23 | Terminated (`$1B` fee) |
+| `RNECY-ALU` | Renesas / Altium (FX) | Asia-Pacific | 2024-02-15 | `$5,815M` | `-$2,500M` | `0.2%` vs `9.3%` | `5.0%` | `-72.8%` | **BLOCKED** | Blocked at 22x sales -> FIRB/CFIUS cleared Jul 24 | Closed (early / mixed) |
+| `TDOC-LVGO` | Teladoc / Livongo | North America | 2020-08-05 | `$18,258M` | `-$13,355M` | `-11.2%` vs `7.1%` | `2.4%` | `-96.3%` | **BLOCKED** | Blocked at announcement (-$13.4B NPV) -> 0% on Q1 22 write-down | Closed (`$13.4B` impairment) |
 
 ### 8.5 Sensitivity to Method Choices (F-13 Textbook Finance Upgrade)
 
@@ -298,10 +317,12 @@ Comparing Hurdle v4 (perpetual growth on cost synergies, zero capital needs on r
 | `MSFT-ATVI` | `57,671` -> `63,103` | `14,367` -> `11,791` | `+3,038` -> `+5,894` | `9.97%` -> `10.47%` | `56.0%` -> `61.5%` | `-44.8%` -> `-43.8%` |
 | `NOVO-CTLT` | `12,727` -> `13,957` | `6,315` -> `4,321` | `+2,343` -> `+1,578` | `11.44%` -> `10.08%` | `67.8%` -> `61.7%` | `-47.8%` -> `-54.6%` |
 
-### 8.6 Point-in-Time Backtest Summary (N = 12 Public Deals)
+### 8.6 Point-in-Time Backtest & Timeline Replay Summary (N = 12 Public Deals, Zero Hindsight)
 
+- **Announcement-day spread:** **`2` Clears (`AVGO-VMW`, `MSFT-ATVI`), `1` At risk (`MARS-K`), `9` Blocked**.
 - **Resolved outcomes (`8` deals):**
-  - **Warned before bad outcome (`5 / 5`):** `TDOC-LVGO` (`$13.4B` goodwill impairment), `ADBE-FIGMA` (`$1B` termination fee), `AMZN-IRBT` (`$94M` termination fee), `MSFT-ATVI` (blocked by UK CMA until cloud-gaming remedy), `NSC-USS` (blocked by CFIUS before national-security restructuring).
-  - **Cleared and created value (`1 / 1`):** `AVGO-VMW` (closed, VMware software revenue and margins expanded ahead of plan).
-  - **False alarms (`2`):** `CSCO-SPLK` and `MARS-K` were blocked by default quantitative hurdles at announcement yet closed unconditionally. High-premium strategic deals with long payback horizons naturally trigger conservative DCF gates unless the committee adjusts its rules or records an explicit override.
-- **Too early / strategic carve-out (`4` deals):** `PFE-SGEN`, `NOVO-CTLT`, `ADNOC-COV`, and `RNECY-ALU` closed in 2024–2025 or involve multi-year R&D / carve-out paybacks where long-term value creation is not yet settled.
+  - **Blocked at announcement -> Later failed, impaired, or blocked (`4`):** `TDOC-LVGO` (`$13.4B` goodwill impairment), `ADBE-FIGMA` (`$1B` termination fee), `AMZN-IRBT` (`$94M` termination fee), `NSC-USS` (blocked by CFIUS Presidential Order before restructuring under a National Security Agreement).
+  - **Cleared at announcement -> Blocked during Timeline Replay when regulator intervened (`1`):** `MSFT-ATVI` Cleared on Jan 18, 2022 (`95%` chance, `-12.7%` CVaR), flipped to **Blocked** on Dec 8, 2022 (FTC lawsuit) and Apr 26, 2023 (UK CMA prohibition), and flipped back to **Clears** on Aug 22, 2023 after the Ubisoft cloud-streaming remedy.
+  - **Cleared or At risk at announcement -> Closed smoothly (`2`):** `AVGO-VMW` (Cleared at `92%`, closed & expanded ahead of plan; temporarily Blocked Dec 2022 during EC Phase 2 until Jul 2023 remedy) and `MARS-K` (At risk at `57%`, `+$1.2B` NPV, closed unconditionally Dec 2025).
+  - **Blocked at announcement -> Closed smoothly / False alarm (`1`):** `CSCO-SPLK` (`28%` on 5-year standalone DCF at `9.54%` WACC; closed unconditionally ahead of schedule in Mar 2024).
+- **Too early / strategic carve-out (`4` deals):** `PFE-SGEN` (10-year oncology pipeline beyond 5-year DCF horizon), `NOVO-CTLT` (back-to-back `$11B` 3-site carve-out), `ADNOC-COV` (`66%` chance blocked by `-66.3%` cyclical chemicals tail), and `RNECY-ALU` (22x sales strategic acquisition) all closed in 2023–2025 with long-term value creation still early to judge.

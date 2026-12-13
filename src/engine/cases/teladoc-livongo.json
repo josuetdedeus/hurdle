@@ -43,19 +43,27 @@
     "transactionFeesM": 150,
     "baseRevenueM": 170.2,
     "forecastYears": 7,
-    "baseFxRate": 1.0,
+    "baseFxRate": 1,
     "currencyPair": "DOMESTIC",
     "reportingCurrency": "USD",
     "localCurrency": "USD",
     "runRateCostSynergiesM": 60,
     "runRateRevenueSynergiesM": 500,
-    "synergyPhaseIn": [0.15, 0.35, 0.6, 0.85, 1.0, 1.0, 1.0],
+    "synergyPhaseIn": [
+      0.15,
+      0.35,
+      0.6,
+      0.85,
+      1,
+      1,
+      1
+    ],
     "costToAchieveM": 150,
     "taxRate": 0.21,
     "daPctOfRevenue": 0.04,
     "capexPctOfRevenue": 0.04,
     "nwcPctOfDeltaRevenue": 0.05,
-    "hurdleRiskPremium": 0.005,
+    "hurdleRiskPremium": 0,
     "initialEbitdaMargin": -0.32,
     "marginRampYears": 5
   },
@@ -68,7 +76,7 @@
       "baseValue": 0.38,
       "downsideValue": 0.18,
       "upsideValue": 0.52,
-      "minValue": 0.0,
+      "minValue": 0,
       "maxValue": 0.65,
       "tooltip": "High-growth digital chronic-care trajectory from Livongo's $170.2M FY2019 Form 10-K revenue base.",
       "source": {
@@ -116,10 +124,10 @@
       "label": "Cross-Sell Revenue Synergy Realization",
       "kind": "operating",
       "unit": "ratio",
-      "baseValue": 1.0,
+      "baseValue": 1,
       "downsideValue": 0.4,
       "upsideValue": 1.25,
-      "minValue": 0.0,
+      "minValue": 0,
       "maxValue": 1.5,
       "tooltip": "Share of Teladoc's announced $500M 2025 revenue synergies and $60M cost synergies realized.",
       "source": {
@@ -163,10 +171,65 @@
   "diligenceTasks": [
     {
       "nodeKey": "synergy_realization",
-      "summary": "Audit $500M cross-sell overlap across Teladoc and Livongo enterprise health-plan clients",
+      "summary": "Audit $500M cross-sell overlap across Teladoc and Livongo health-plan clients",
       "initialState": "in_progress",
-      "impactLevel": "high",
+      "impactLevel": "low",
       "isCritical": false
+    }
+  ],
+  "timelineEvents": [
+    {
+      "date": "2020-08-05",
+      "title": "Deal announced ($18.5B equity, 107x FY2019 revenue)",
+      "summary": "Teladoc announces $18.5B merger with Livongo ($170.2M FY2019 revenue, -$60.4M operating loss); Hurdle blocks immediately at 2% chance of clearing.",
+      "eventType": "announcement",
+      "sourceUrl": "https://www.sec.gov/edgar/browse/?CIK=0001477449",
+      "sourceLabel": "Teladoc Health Form 8-K (Aug 5, 2020)",
+      "ticketStateChanges": [
+        {
+          "nodeKey": "synergy_realization",
+          "state": "in_progress",
+          "isCritical": false
+        }
+      ]
+    },
+    {
+      "date": "2020-10-30",
+      "title": "Merger closed at peak telehealth valuations",
+      "summary": "Shareholders approve and merger closes without regulatory remedies despite steep implied growth assumptions.",
+      "eventType": "close",
+      "sourceUrl": "https://www.sec.gov/edgar/browse/?CIK=0001477449",
+      "sourceLabel": "Teladoc Health Form 8-K (Oct 30, 2020)"
+    },
+    {
+      "date": "2022-04-27",
+      "title": "Q1 2022 $6.6B goodwill impairment and guidance cut",
+      "summary": "Post-pandemic chronic-care and BetterHelp growth slows sharply; Teladoc records initial $6.6B non-cash impairment.",
+      "eventType": "impairment",
+      "sourceUrl": "https://www.sec.gov/edgar/browse/?CIK=0001477449",
+      "sourceLabel": "Teladoc Health Q1 2022 Form 10-Q",
+      "shocks": [
+        {
+          "nodeKey": "rev_cagr",
+          "delta": -0.2,
+          "mode": "absolute"
+        }
+      ]
+    },
+    {
+      "date": "2023-02-22",
+      "title": "FY2022 Form 10-K confirms $13.4B total goodwill write-down",
+      "summary": "Cumulative FY2022 goodwill impairments reach $13.4B (72% of Livongo purchase price), matching Hurdle announcement-day NPV warning (-$13.6B).",
+      "eventType": "impairment",
+      "sourceUrl": "https://www.sec.gov/edgar/browse/?CIK=0001477449",
+      "sourceLabel": "Teladoc Health FY2022 Form 10-K",
+      "shocks": [
+        {
+          "nodeKey": "rev_cagr",
+          "delta": -0.25,
+          "mode": "absolute"
+        }
+      ]
     }
   ]
 }

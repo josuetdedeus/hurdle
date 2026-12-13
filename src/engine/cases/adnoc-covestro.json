@@ -35,7 +35,7 @@
     "isPublicTarget": true,
     "currencySymbol": "€",
     "industryName": "Chemical (Diversified)",
-    "currentPrice": 62.0,
+    "currentPrice": 62,
     "sharesOutstandingM": 188.7,
     "equityPurchasePriceM": 11700,
     "netDebtAssumedM": 3000,
@@ -43,19 +43,25 @@
     "transactionFeesM": 200,
     "baseRevenueM": 14377,
     "forecastYears": 5,
-    "baseFxRate": 1.0,
+    "baseFxRate": 1,
     "currencyPair": "EUR",
     "reportingCurrency": "EUR",
     "localCurrency": "EUR",
     "runRateCostSynergiesM": 400,
     "runRateRevenueSynergiesM": 0,
-    "synergyPhaseIn": [0.2, 0.5, 0.85, 1.0, 1.0],
+    "synergyPhaseIn": [
+      0.2,
+      0.5,
+      0.85,
+      1,
+      1
+    ],
     "costToAchieveM": 350,
     "taxRate": 0.25,
     "daPctOfRevenue": 0.06,
     "capexPctOfRevenue": 0.055,
     "nwcPctOfDeltaRevenue": 0.04,
-    "hurdleRiskPremium": 0.005,
+    "hurdleRiskPremium": 0,
     "initialEbitdaMargin": 0.075,
     "marginRampYears": 4
   },
@@ -116,7 +122,7 @@
       "label": "Feedstock & Cost Program Realization",
       "kind": "operating",
       "unit": "ratio",
-      "baseValue": 1.0,
+      "baseValue": 1,
       "downsideValue": 0.55,
       "upsideValue": 1.25,
       "minValue": 0.2,
@@ -163,10 +169,58 @@
   "diligenceTasks": [
     {
       "nodeKey": "synergy_realization",
-      "summary": "Review European Commission Foreign Subsidies Regulation (FSR) filing and German site guarantees",
+      "summary": "Track European Commission Foreign Subsidies Regulation filing and German site commitments",
       "initialState": "in_progress",
-      "impactLevel": "medium",
-      "isCritical": false
+      "impactLevel": "low",
+      "isCritical": true
+    }
+  ],
+  "timelineEvents": [
+    {
+      "date": "2024-10-01",
+      "title": "Takeover announced (€62/share, €14.9B EV)",
+      "summary": "ADNOC (XRG) signs Investment Agreement with Covestro; EU Foreign Subsidies Regulation (FSR) filing opens.",
+      "eventType": "announcement",
+      "sourceUrl": "https://www.covestro.com/en/investors",
+      "sourceLabel": "Covestro Investment Agreement (Oct 1, 2024)",
+      "ticketStateChanges": [
+        {
+          "nodeKey": "synergy_realization",
+          "state": "in_progress",
+          "isCritical": true
+        }
+      ]
+    },
+    {
+      "date": "2025-07-28",
+      "title": "European Commission opens in-depth FSR investigation",
+      "summary": "EC examines state-backing terms under the Foreign Subsidies Regulation; FSR ticket flips to Flagged.",
+      "eventType": "regulator",
+      "sourceUrl": "https://ec.europa.eu/commission/presscorner/home/en",
+      "sourceLabel": "European Commission FSR Investigation (Jul 2025)",
+      "ticketStateChanges": [
+        {
+          "nodeKey": "synergy_realization",
+          "state": "flagged",
+          "isCritical": true,
+          "note": "European Commission Foreign Subsidies Regulation Phase 2"
+        }
+      ]
+    },
+    {
+      "date": "2025-12-10",
+      "title": "Closed following EC FSR clearance with commitments",
+      "summary": "EC clears takeover subject to IP-access and financing commitments; multi-year cyclical chemicals return remains early to call.",
+      "eventType": "close",
+      "sourceUrl": "https://www.covestro.com/en/investors",
+      "sourceLabel": "Covestro AG Investor Disclosures (Dec 2025)",
+      "ticketStateChanges": [
+        {
+          "nodeKey": "synergy_realization",
+          "state": "verified",
+          "isCritical": true
+        }
+      ]
     }
   ]
 }

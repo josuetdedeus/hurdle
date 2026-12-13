@@ -8,7 +8,7 @@
 
 Hurdle stops an acquisition deal from being approved in Jira while the numbers or due diligence say no, and shows the committee what has to be true for it to pass.
 
-Built for Codegeist 2026 in Apps for Specialized Industries (targeting Best Agents and Best Atlassian MCP). Hurdle sends zero data outside Atlassian (production `v3.0.0`, eligible for **Runs on Atlassian**).
+Built for Codegeist 2026 in Apps for Specialized Industries (targeting Best Agents and Best Atlassian MCP). Hurdle sends zero data outside Atlassian (production `v3.3.0`, eligible for **Runs on Atlassian**).
 
 ![Hurdle 12-deal acquisition portfolio inside Jira](assets/readme-hero.png)
 
@@ -26,8 +26,8 @@ Published evidence shows the cost of that gap:
 
 - **Two-layer Jira approval guard:** Works out of the box with zero setup. Moving a Blocked deal ticket to Done or Approved automatically returns it to its previous status with the exact blocking reason (toggleable in settings). For a hard pre-transition stop, attach the **Hurdle Approval Gate** workflow validator (supported on both company-managed and team-managed Jira projects).
 - **Textbook acquirer finance engine:** Evaluates NPV to acquirer, Deal IRR vs hurdle rate, Year-3 ROIC vs WACC, synergy coverage, and optional EPS accretion/dilution across **5,000 correlated Student-t scenarios** (`df = 5`), with standalone cash flows discounted at WACC, flat 0% perpetual growth on cost synergies, proportional Capex/NWC on revenue synergies, and foreign-currency exposure share on cross-border deals. Full equations and validation appendix live in [docs/METHODOLOGY.md](docs/METHODOLOGY.md).
-- **12 international point-in-time deals and Backtest view:** Ships 12 primary-sourced public acquisitions across North America, Europe, Middle East, and Asia-Pacific (`AVGO-VMW`, `PFE-SGEN`, `MSFT-ATVI`, `NOVO-CTLT`, `ADBE-FIGMA`, `TDOC-LVGO`, `CSCO-SPLK`, `NSC-USS`, `ADNOC-COV`, `RNECY-ALU`, `AMZN-IRBT`, `MARS-K`) built strictly from announcement-date filings and announcement-year WACC, plus a **Backtest: What happened next** view (warned on `5/5` impaired, terminated, or regulator-blocked deals; `1/1` cleared accurately; `2` conservative false alarms; `4` early/mixed).
-- **Default committee rules (editable):** Displays every threshold (`>= 75%` clears, `< 60%` blocked, `-25%` worst-5% downside limit, `0` open critical diligence flags, optional Year-3 ROIC spread) with rationale and inline per-deal editing.
+- **12 international point-in-time deals and Timeline Replay backtest:** Ships 12 primary-sourced public acquisitions across North America, Europe, Middle East, and Asia-Pacific (`AVGO-VMW`, `PFE-SGEN`, `MSFT-ATVI`, `NOVO-CTLT`, `ADBE-FIGMA`, `TDOC-LVGO`, `CSCO-SPLK`, `NSC-USS`, `ADNOC-COV`, `RNECY-ALU`, `AMZN-IRBT`, `MARS-K`) built strictly from announcement-date filings, announcement-year WACC, and zero hindsight ticket flags (`2` Clears, `1` At risk, `9` Blocked at announcement), plus a **Backtest: What happened next** view with interactive **Timeline Replay** across real public dates.
+- **Default committee rules (editable):** Displays every threshold (`>= 70%` clears, `50%–70%` at risk, `< 50%` blocked, `-50%` worst-5% catastrophic downside limit with `-40%` warning buffer, `0` open critical diligence flags, optional Year-3 ROIC spread) with published rationale and inline per-deal editing.
 - **Three real ways to add a deal:** Click **New deal** to import `.xlsx` or `.csv` spreadsheets attached to any Jira ticket (with [Hurdle-Deal-Template.xlsx](assets/templates/Hurdle-Deal-Template.xlsx), automatic unit detection, uncached-formula warnings, range validation, and cell mapping), import Confluence assumption tables, or use the guided form pre-filled from bundled Aswath Damodaran January 2026 NYU Stern data (94 US industries).
 - **Live diligence coupling:** Flagging a linked Jira ticket widens that driver's uncertainty range using committee-configurable rules, re-runs the simulation, updates native JQL properties (`hurdleGate = "Blocked"`), and posts plain-English gate notes on the Jira ticket and Confluence memo footer without editing memo prose.
 - **Rovo Deal Assistant and Forge MCP server:** Nine shared engine-backed actions split read-only shock previews (`preview_macro_shock`, `GET`) from confirmed writes (`commit_macro_shock`, `TRIGGER`) and refuse unknown deal IDs with the active deal list.
@@ -43,7 +43,7 @@ Published evidence shows the cost of that gap:
 ## Documentation
 
 - [docs/METHODOLOGY.md](docs/METHODOLOGY.md): Plain-English financial model, equations, Damodaran Jan 2026 sources, committee rules, limitations, and Section 8 Validation Appendix (IRR parity, Monte Carlo convergence, analytic checks, 12-deal independent rebuild parity `<= 0.0047M`, F-13 method sensitivity, backtest summary).
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): Forge runtime (`512 MB`, `nodejs24.x`, `arm64`), 12 Forge modules, 29 resolvers, `asUser()` security boundary, per-snapshot KVS audit chain, and 60 automated tests.
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): Forge runtime (`512 MB`, `nodejs24.x`, `arm64`), 12 Forge modules, 29 resolvers, `asUser()` security boundary, per-snapshot KVS audit chain, and 64 automated tests.
 - [qa/rovo-transcript.md](qa/rovo-transcript.md) and [qa/mcp-transcript.md](qa/mcp-transcript.md): 25-question Rovo transcript and 9/9 production Forge MCP tool transcript against the 12-deal portfolio.
 - [submission/PRIVACY_POLICY.md](submission/PRIVACY_POLICY.md) and [submission/TERMS_OF_SERVICE.md](submission/TERMS_OF_SERVICE.md).
 

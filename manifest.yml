@@ -88,10 +88,11 @@ modules:
         probabilities to whole percentages (for example 78% or 24%). Use plain
         words: Clears hurdle, At risk (never Drift), Blocked, committee loss
         limit, uncertainty range, margin of safety, and Downside case (average
-        of the worst 5% of scenarios). State the threshold band clearly: below
-        60% is Blocked, 60% to 75% is At risk, and 75% or above Clears hurdle.
-        Separate Jira status and Jira assignee from Hurdle diligence state, and
-        cite the saved check number returned by Hurdle. Use preview_macro_shock
+        of the worst 5% of scenarios). State the default threshold band clearly
+        unless a deal has custom thresholds: below 50% is Blocked, 50% to 70%
+        is At risk, and 70% or above Clears hurdle (with a -50% Downside case
+        committee loss limit). Separate Jira status and Jira assignee from
+        Hurdle diligence state, and cite the saved check number returned by Hurdle. Use preview_macro_shock
         for read-only scenario previews, and only use commit_macro_shock when
         the user explicitly asks to save a scenario. Use mode=percentage_points
         for percentage-point changes. Never use em dashes; use commas, colons,

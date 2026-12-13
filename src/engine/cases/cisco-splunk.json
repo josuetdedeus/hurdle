@@ -35,7 +35,7 @@
     "isPublicTarget": true,
     "currencySymbol": "$",
     "industryName": "Software (System & Application)",
-    "currentPrice": 157.0,
+    "currentPrice": 157,
     "sharesOutstandingM": 178.3,
     "equityPurchasePriceM": 28000,
     "netDebtAssumedM": 1868,
@@ -43,19 +43,25 @@
     "transactionFeesM": 250,
     "baseRevenueM": 3654,
     "forecastYears": 5,
-    "baseFxRate": 1.0,
+    "baseFxRate": 1,
     "currencyPair": "DOMESTIC",
     "reportingCurrency": "USD",
     "localCurrency": "USD",
     "runRateCostSynergiesM": 450,
     "runRateRevenueSynergiesM": 500,
-    "synergyPhaseIn": [0.25, 0.6, 0.9, 1.0, 1.0],
+    "synergyPhaseIn": [
+      0.25,
+      0.6,
+      0.9,
+      1,
+      1
+    ],
     "costToAchieveM": 400,
     "taxRate": 0.19,
     "daPctOfRevenue": 0.035,
     "capexPctOfRevenue": 0.01,
-    "nwcPctOfDeltaRevenue": 0.0,
-    "hurdleRiskPremium": 0.0,
+    "nwcPctOfDeltaRevenue": 0,
+    "hurdleRiskPremium": 0,
     "initialEbitdaMargin": 0.12,
     "marginRampYears": 3
   },
@@ -82,7 +88,7 @@
       "label": "Steady-State Software EBITDA Margin",
       "kind": "operating",
       "unit": "percent",
-      "baseValue": 0.30,
+      "baseValue": 0.3,
       "downsideValue": 0.22,
       "upsideValue": 0.37,
       "minValue": 0.1,
@@ -116,7 +122,7 @@
       "label": "Go-to-Market & G&A Synergy Realization",
       "kind": "operating",
       "unit": "ratio",
-      "baseValue": 1.0,
+      "baseValue": 1,
       "downsideValue": 0.65,
       "upsideValue": 1.25,
       "minValue": 0.2,
@@ -163,10 +169,57 @@
   "diligenceTasks": [
     {
       "nodeKey": "rev_cagr",
-      "summary": "Verify Splunk Cloud ARR migration retention and EU/US antitrust clearance timeline",
-      "initialState": "verified",
+      "summary": "Track Splunk Cloud ARR migration retention and US/EU antitrust review",
+      "initialState": "in_progress",
       "impactLevel": "low",
       "isCritical": false
+    }
+  ],
+  "timelineEvents": [
+    {
+      "date": "2023-09-21",
+      "title": "Deal announced ($28B equity, $30.1B EV)",
+      "summary": "Cisco announces all-cash $157/share acquisition of Splunk; conservative 5-year DCF blocks on high multiple vs 9.54% WACC while antitrust opens.",
+      "eventType": "announcement",
+      "sourceUrl": "https://www.sec.gov/edgar/browse/?CIK=0000858877",
+      "sourceLabel": "Cisco Form 8-K (Sep 21, 2023)",
+      "ticketStateChanges": [
+        {
+          "nodeKey": "rev_cagr",
+          "state": "in_progress",
+          "isCritical": false
+        }
+      ]
+    },
+    {
+      "date": "2024-03-13",
+      "title": "European Commission grants unconditional approval",
+      "summary": "EC clears deal unconditionally in Phase 1 following US HSR expiration.",
+      "eventType": "remedy",
+      "sourceUrl": "https://ec.europa.eu/commission/presscorner/detail/en/mex_24_1467",
+      "sourceLabel": "European Commission Merger Clearance (Mar 2024)",
+      "ticketStateChanges": [
+        {
+          "nodeKey": "rev_cagr",
+          "state": "verified",
+          "isCritical": false
+        }
+      ]
+    },
+    {
+      "date": "2024-03-18",
+      "title": "Deal closed ahead of schedule (+$4.2B ARR added)",
+      "summary": "Cisco closes Splunk ahead of original Q3 2024 timeline; counts honestly as a conservative DCF false alarm at announcement.",
+      "eventType": "close",
+      "sourceUrl": "https://www.sec.gov/edgar/browse/?CIK=0000858877",
+      "sourceLabel": "Cisco FY2024 Form 10-K",
+      "ticketStateChanges": [
+        {
+          "nodeKey": "rev_cagr",
+          "state": "verified",
+          "isCritical": false
+        }
+      ]
     }
   ]
 }

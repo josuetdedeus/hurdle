@@ -1,3 +1,4 @@
+import { formatTicketBlockerSubject } from '../../../src/shared/gateLabel';
 import type {
   AssumptionUnit,
   BreakevenDriver,
@@ -159,12 +160,7 @@ export function shortenDriverName(label: string): string {
 }
 
 function shortenTicketLabel(summary: string): string {
-  const cleaned = summary
-    .replace(/^(Verify|Audit|Confirm|Review|Check)\s+/i, '')
-    .replace(/\s*\([^)]*\)\s*/g, ' ')
-    .trim();
-  const words = cleaned.split(/\s+/);
-  return words.slice(0, 4).join(' ') || summary;
+  return formatTicketBlockerSubject(summary);
 }
 
 /**
@@ -213,7 +209,8 @@ export function formatShortVerdict(
   if (result.pHurdleMet < meta.thresholds.driftHurdleProbability) {
     return `At risk: ${pct} chance of clearing, target is ${targetPct}.`;
   }
-  if (result.cvar5UpsidePct < -Math.abs(meta.thresholds.maxCvar5LossPct) + 3) {
+  const warnBuf = meta.thresholds.cvarWarningBufferPct ?? 10;
+  if (result.cvar5UpsidePct < -Math.abs(meta.thresholds.maxCvar5LossPct) + warnBuf) {
     return `At risk: downside case is ${formatSignedPct(result.cvar5UpsidePct, 1)}, near the ${floorPct} limit.`;
   }
   return `At risk: linked assumptions need verification.`;

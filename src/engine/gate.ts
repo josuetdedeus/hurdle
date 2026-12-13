@@ -78,7 +78,12 @@ export function evaluateGate(input: GateEvaluationInput): GateEvaluationResult {
 
   // Rule 2: Downside Case (Worst-5% average / CVaR 5%)
   const cvarFloor = -Math.abs(thresholds.maxCvar5LossPct);
-  const cvarWarnFloor = cvarFloor + 3.0;
+  const warnBuffer =
+    thresholds.cvarWarningBufferPct !== undefined &&
+    Number.isFinite(thresholds.cvarWarningBufferPct)
+      ? Math.max(1, Math.min(25, thresholds.cvarWarningBufferPct))
+      : 10.0;
+  const cvarWarnFloor = cvarFloor + warnBuffer;
   let cvarStatus: 'pass' | 'warn' | 'fail' = 'pass';
   let cvarDetail = `Average outcome across worst 5% of scenarios (${cvar5UpsidePct.toFixed(1)}%) stays within committee limit (${cvarFloor.toFixed(1)}%).`;
 
@@ -87,7 +92,7 @@ export function evaluateGate(input: GateEvaluationInput): GateEvaluationResult {
     cvarDetail = `Downside case (${cvar5UpsidePct.toFixed(1)}%) breaches committee loss limit (${cvarFloor.toFixed(1)}%).`;
   } else if (cvar5UpsidePct < cvarWarnFloor) {
     cvarStatus = 'warn';
-    cvarDetail = `Downside case (${cvar5UpsidePct.toFixed(1)}%) sits within 3 points of loss limit (${cvarFloor.toFixed(1)}%).`;
+    cvarDetail = `Downside case (${cvar5UpsidePct.toFixed(1)}%) sits within ${warnBuffer.toFixed(0)} points of loss limit (${cvarFloor.toFixed(1)}%).`;
   }
 
   proofs.push({

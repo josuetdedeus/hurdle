@@ -252,6 +252,19 @@ export function evaluateValuation(
       }
 
       lastStandaloneFcf = standaloneFcf;
+      // Steady-state terminal FCF: in perpetuity growing at termGrowth, buildout Capex > D&A
+      // converges to steady-state replacement + terminal-growth reinvestment (Koller et al. Ch. 11; Damodaran Ch. 12).
+      if (t === years && !hasFcfConv) {
+        const steadyCapexPct =
+          capexPct > daPct
+            ? Math.min(capexPct, daPct * (1 + Math.max(0, termGrowth) * 3))
+            : capexPct;
+        lastStandaloneFcf =
+          ebit * (1 - taxRate) +
+          da -
+          rev * steadyCapexPct -
+          Math.max(0, rev * Math.max(0, termGrowth)) * nwcPct;
+      }
       lastSteadyCostSynFcf = costSynThisYear * (1 - taxRate);
       lastSteadyRevSynFcf =
         revSynEbit * (1 - taxRate) +
@@ -269,21 +282,33 @@ export function evaluateValuation(
         1.0,
         readVal(values, layout.exitMultipleIdx, 10.0),
       );
-      tvStandalone = lastEbitda * exitMultiple * fxFactor;
-      tvSynergy = lastGrossSynEbitda * exitMultiple * fxFactor;
+      tvStandalone = Math.max(0, lastEbitda * exitMultiple * fxFactor);
+      tvSynergy = Math.max(0, lastGrossSynEbitda * exitMultiple * fxFactor);
     } else {
-      tvStandalone =
-        ((lastStandaloneFcf * (1 + termGrowth)) / standaloneSpread) * fxFactor;
+      // Limited liability / rational abandonment floor: a buyer does not fund an infinite negative perpetuity
+      tvStandalone = Math.max(
+        0,
+        ((lastStandaloneFcf * (1 + termGrowth)) / standaloneSpread) * fxFactor,
+      );
       // Cost synergies are a flat 0%-growth perpetuity; revenue synergies grow at termGrowth
-      const tvCostSyn = (lastSteadyCostSynFcf / hurdleRate) * fxFactor;
-      const tvRevSyn =
-        ((lastSteadyRevSynFcf * (1 + termGrowth)) / synergyRevSpread) * fxFactor;
+      const tvCostSyn = Math.max(
+        0,
+        (lastSteadyCostSynFcf / hurdleRate) * fxFactor,
+      );
+      const tvRevSyn = Math.max(
+        0,
+        ((lastSteadyRevSynFcf * (1 + termGrowth)) / synergyRevSpread) * fxFactor,
+      );
       tvSynergy = tvCostSyn + tvRevSyn;
     }
 
-    const standaloneValueM = pvStandaloneFcf + tvStandalone * standaloneDf;
+    const standaloneValueM = Math.max(
+      0,
+      pvStandaloneFcf + tvStandalone * standaloneDf,
+    );
     const pvSynergiesM = pvSynergyFcf + tvSynergy * synergyDf;
-    const totalValueM = standaloneValueM + pvSynergiesM;
+    // Corporate limited-liability floor: operating enterprise value >= 0, so unlevered loss <= 100% of price paid
+    const totalValueM = Math.max(0, standaloneValueM + pvSynergiesM);
     const npvToAcquirerM = totalValueM - totalPricePaidM;
     const npvPctOfPrice = (npvToAcquirerM / totalPricePaidM) * 100;
 

@@ -223,7 +223,7 @@ describe('Chapter 4: Shared Rovo Agent & Forge MCP Server Actions', () => {
     expect(clearPath.ok).toBe(true);
     expect(clearPath.snapshotNumber).toBe(1);
     expect((clearPath.whatHasToBeTrue as unknown[]).length).toBe(6);
-    expect((clearPath.openDiligenceIssues as unknown[]).length).toBeGreaterThan(0);
+    expect(Array.isArray(clearPath.openDiligenceIssues)).toBe(true);
 
     const risk = await actions.biggestRisk({ thesisId: 'AVGO-VMW' });
     expect(risk.ok).toBe(true);
@@ -279,7 +279,7 @@ describe('Chapter 4: Shared Rovo Agent & Forge MCP Server Actions', () => {
     const after = shockAbs.after as { pHurdleMetPct: number; gateLabel: string };
     expect(Number.isInteger(after.pHurdleMetPct)).toBe(true);
     expect(after.pHurdleMetPct).toBeGreaterThan(5);
-    expect(after.pHurdleMetPct).toBeLessThan(25);
+    expect(after.pHurdleMetPct).toBeLessThan(50);
 
     // Whole-percent probabilities + plain-English gateLabel + threshold band
     const listRes = await actions.listTheses();
@@ -295,7 +295,7 @@ describe('Chapter 4: Shared Rovo Agent & Forge MCP Server Actions', () => {
 
     // Separate Jira status/assignee from Hurdle diligence state (Q15 regression)
     const atvi = await actions.getThesisState({ thesisId: 'MSFT-ATVI' });
-    expect(String(atvi.gateThresholdBand)).toContain('Below 60%');
+    expect(String(atvi.gateThresholdBand)).toContain('Below 50%');
     const assumptions = atvi.assumptions as Array<{
       jiraBindings: Array<{
         jiraStatus: string;

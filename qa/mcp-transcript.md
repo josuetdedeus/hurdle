@@ -1,1151 +1,915 @@
-# Hurdle Forge MCP Server Transcript (v5 / Production v3.0.0)
+# Hurdle Live Forge MCP Server Transcript (Real OAuth 2.1 PKCE Client Session)
 
-- **Server:** `Hurdle Risk Engine` (`hurdle-mcp-server`)
-- **Endpoint:** `https://mcp.atlassian.com/forge/86ef8c82-251e-4857-95fa-67837e29e99b`
-- **Tools verified:** 9 / 9 (`list_theses`, `get_thesis_state`, `check_ic_gate`, `path_to_clear`, `biggest_risk`, `preview_macro_shock`, `commit_macro_shock`, `create_diligence_task`, `draft_ic_summary`)
-- **Portfolio:** 12 international point-in-time acquisitions
-- **Recorded:** 2026-12-13 against production v3.0.0
+- **Session Type:** **Real live Streamable HTTP MCP JSON-RPC session** authenticated end-to-end via RFC 9728 Protected Resource Metadata discovery, RFC 7591 Dynamic Client Registration (`auth.atlassian.com/.../dcr/register`), and OAuth 2.1 Authorization Code + PKCE (`S256`) consent on Atlassian Cloud (not a local mock or direct handler call).
+- **MCP Endpoint:** `https://mcp.atlassian.com/forge/86ef8c82-251e-4857-95fa-67837e29e99b`
+- **Site:** `https://one-atlas-zqwo.atlassian.net` (Jira project `CD`)
+- **Environment & Version:** `production` (verified against production deployment `3.1.0`, with `3.3.0` syncing the `gateThresholdGuide` text)
+- **Client:** `Hurdle V6 Verification MCP Client (Node.js Streamable HTTP + RFC 7591 DCR + OAuth 2.1 PKCE S256)`
+- **Captured (UTC):** `2026-12-13T21:37:29.215Z`
+- **OAuth Token Handling:** Short-lived Bearer token held strictly in process memory for the session; never printed, logged, or written to disk.
+- **OAuth Consent Proof Screenshot:** `qa/v6-proof/V6-4/mcp-oauth-step-3.png`
+- **Raw JSON-RPC Proof:** `qa/v6-proof/V6-4/live-mcp-transcript.json`
 
-## Tool 1/9: `list_theses` (GET)
-- **Request payload:** `{}`
+## Summary Table (All 9 Production MCP Tools + Protocol Handshake + Unknown Deal Refusal)
 
+| Step | JSON-RPC Method / Tool | HTTP Status | Latency | Error? |
+|---|---|---:|---:|---|
+| initialize | `initialize` | 200 | 106 ms | No |
+| tools/list | `tools/list` | 200 | 1026 ms | No |
+| 1. list_theses | `list_theses` | 200 | 6746 ms | No |
+| 2. get_thesis_state (AVGO-VMW) | `get_thesis_state` | 200 | 2334 ms | No |
+| 3. check_ic_gate (MSFT-ATVI) | `check_ic_gate` | 200 | 3274 ms | No |
+| 4. path_to_clear (MARS-K) | `path_to_clear` | 200 | 2759 ms | No |
+| 5. biggest_risk (NSC-USS) | `biggest_risk` | 200 | 3219 ms | No |
+| 6. preview_macro_shock (AVGO-VMW WACC +1.5pp) | `preview_macro_shock` | 200 | 4463 ms | No |
+| 7. draft_ic_summary (AVGO-VMW) | `draft_ic_summary` | 200 | 2951 ms | No |
+| 8. commit_macro_shock (AVGO-VMW +0.5pp test) | `commit_macro_shock` | 200 | 8309 ms | No |
+| 8b. commit_macro_shock (revert AVGO-VMW to 0) | `commit_macro_shock` | 200 | 4189 ms | No |
+| 9. create_diligence_task (AVGO-VMW test check) | `create_diligence_task` | 200 | 8839 ms | No |
+| 10. check_ic_gate (unknown deal AAPL-NFLX refusal) | `check_ic_gate` | 200 | 6456 ms | No |
+
+---
+
+## initialize
+- **HTTP Status:** `200` | **Latency:** `106 ms`
+
+**Request (JSON-RPC 2.0):**
 ```json
 {
-  "ok": true,
-  "count": 12,
-  "gateThresholdGuide": "Each deal has a gate band: below the minimum chance (typically 60%) is Blocked; between minimum and target (60% to 75%) is At risk; at or above target (75%+) Clears hurdle if downside case is within limit and no critical check is flagged.",
-  "theses": [
-    {
-      "id": "deal-adnoc-cov",
-      "code": "ADNOC-COV",
-      "title": "ADNOC (XRG) / Covestro (EUR)",
-      "sector": "Chemical (Diversified)",
-      "template": "ma_acquirer",
-      "projectKey": "CD",
-      "icIssueKey": "CD-120",
-      "confluencePageId": null,
-      "gateStatus": "BLOCKED",
-      "gateLabel": "Blocked",
-      "pHurdleMetPct": 65,
-      "downsideCasePct": -68.26,
-      "cvar5UpsidePct": -68.26,
-      "baseUpsidePct": 15.33,
-      "openBlockerCount": 0,
-      "staleNodeCount": 0,
-      "updatedAt": "2026-12-13T14:05:00.000Z"
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "initialize",
+  "params": {
+    "protocolVersion": "2025-03-26",
+    "capabilities": {},
+    "clientInfo": {
+      "name": "hurdle-v6-oauth-mcp-client",
+      "version": "1.0.0"
+    }
+  }
+}
+```
+
+**Response (JSON-RPC 2.0):**
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "protocolVersion": "2025-03-26",
+    "capabilities": {
+      "tools": {
+        "listChanged": false
+      }
     },
-    {
-      "id": "deal-adbe-figma",
-      "code": "ADBE-FIGMA",
-      "title": "Adobe / Figma",
-      "sector": "Software (System & Application)",
-      "template": "ma_acquirer",
-      "projectKey": "CD",
-      "icIssueKey": "CD-112",
-      "confluencePageId": null,
-      "gateStatus": "BLOCKED",
-      "gateLabel": "Blocked",
-      "pHurdleMetPct": 8,
-      "downsideCasePct": -82.44,
-      "cvar5UpsidePct": -82.44,
-      "baseUpsidePct": -47.73,
-      "openBlockerCount": 1,
-      "staleNodeCount": 0,
-      "updatedAt": "2026-12-13T14:05:00.000Z"
-    },
-    {
-      "id": "deal-amzn-irbt",
-      "code": "AMZN-IRBT",
-      "title": "Amazon / iRobot",
-      "sector": "Electronics (Consumer & Office)",
-      "template": "ma_acquirer",
-      "projectKey": "CD",
-      "icIssueKey": "CD-124",
-      "confluencePageId": null,
-      "gateStatus": "BLOCKED",
-      "gateLabel": "Blocked",
-      "pHurdleMetPct": 20,
-      "downsideCasePct": -88.39,
-      "cvar5UpsidePct": -88.39,
-      "baseUpsidePct": -30.29,
-      "openBlockerCount": 1,
-      "staleNodeCount": 0,
-      "updatedAt": "2026-12-13T14:05:00.000Z"
-    },
-    {
-      "id": "deal-avgo-vmw",
-      "code": "AVGO-VMW",
-      "title": "Broadcom / VMware",
-      "sector": "Software (System & Application)",
-      "template": "ma_acquirer",
-      "projectKey": "CD",
-      "icIssueKey": "CD-101",
-      "confluencePageId": null,
-      "gateStatus": "CLEARED",
-      "gateLabel": "Clears hurdle",
-      "pHurdleMetPct": 91,
-      "downsideCasePct": -20.5,
-      "cvar5UpsidePct": -20.5,
-      "baseUpsidePct": 32.52,
-      "openBlockerCount": 0,
-      "staleNodeCount": 0,
-      "updatedAt": "2026-12-13T14:05:00.000Z"
-    },
-    {
-      "id": "deal-csco-splk",
-      "code": "CSCO-SPLK",
-      "title": "Cisco / Splunk",
-      "sector": "Software (System & Application)",
-      "template": "ma_acquirer",
-      "projectKey": "CD",
-      "icIssueKey": "CD-116",
-      "confluencePageId": null,
-      "gateStatus": "BLOCKED",
-      "gateLabel": "Blocked",
-      "pHurdleMetPct": 29,
-      "downsideCasePct": -56.63,
-      "cvar5UpsidePct": -56.63,
-      "baseUpsidePct": -14.15,
-      "openBlockerCount": 0,
-      "staleNodeCount": 0,
-      "updatedAt": "2026-12-13T14:05:00.000Z"
-    },
-    {
-      "id": "deal-mars-k",
-      "code": "MARS-K",
-      "title": "Mars / Kellanova",
-      "sector": "Food Processing",
-      "template": "ma_acquirer",
-      "projectKey": "CD",
-      "icIssueKey": "CD-126",
-      "confluencePageId": null,
-      "gateStatus": "BLOCKED",
-      "gateLabel": "Blocked",
-      "pHurdleMetPct": 56,
-      "downsideCasePct": -36.72,
-      "cvar5UpsidePct": -36.72,
-      "baseUpsidePct": 2.23,
-      "openBlockerCount": 0,
-      "staleNodeCount": 0,
-      "updatedAt": "2026-12-13T14:05:00.000Z"
-    },
-    {
-      "id": "deal-msft-atvi",
+    "serverInfo": {
+      "name": "integrations-service",
+      "version": "1.0"
+    }
+  }
+}
+```
+
+## tools/list
+- **HTTP Status:** `200` | **Latency:** `1026 ms`
+
+**Request (JSON-RPC 2.0):**
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "method": "tools/list",
+  "params": {}
+}
+```
+
+**Response (JSON-RPC 2.0):**
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "result": {
+    "tools": [
+      {
+        "name": "get_thesis_state",
+        "description": "Retrieve a deal model, chance of clearing the hurdle, downside case (average of worst 5% of scenarios), breakevens, Jira diligence bindings, and gate status.",
+        "inputSchema": {
+          "type": "object",
+          "required": [],
+          "properties": {
+            "thesisId": {
+              "type": "string",
+              "title": "Deal ID or Code",
+              "description": "Optional deal ID, code, or title substring. Defaults to the current or primary active deal."
+            }
+          },
+          "additionalProperties": false
+        },
+        "annotations": {
+          "title": "Get Deal State",
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        }
+      },
+      {
+        "name": "list_theses",
+        "description": "List all acquisition deals tracked by Hurdle along with their gate status, hurdle probability, and primary blocker.",
+        "inputSchema": {
+          "type": "object",
+          "required": [],
+          "properties": {},
+          "additionalProperties": false
+        },
+        "annotations": {
+          "title": "List Portfolio Deals",
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        }
+      },
+      {
+        "name": "check_ic_gate",
+        "description": "Return the rule-by-rule proof for why a deal Clears hurdle, is At risk, or is Blocked, citing the snapshot number.",
+        "inputSchema": {
+          "type": "object",
+          "required": [],
+          "properties": {
+            "thesisId": {
+              "type": "string",
+              "title": "Deal ID or Code",
+              "description": "Optional deal identifier or code."
+            }
+          },
+          "additionalProperties": false
+        },
+        "annotations": {
+          "title": "Check Approval Gate",
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        }
+      },
+      {
+        "name": "preview_macro_shock",
+        "description": "Run a read-only preview scenario shock against a deal driver and return before-and-after chance of clearing, downside case, and gate status. Never modifies stored deal state.",
+        "inputSchema": {
+          "type": "object",
+          "required": [
+            "delta",
+            "nodeKey"
+          ],
+          "properties": {
+            "delta": {
+              "type": "number",
+              "title": "Shock Delta",
+              "description": "Numeric shock delta to apply (for example -2 with mode=percentage_points for a 2-point drop in growth or margin, 100 with mode=bps for +1% WACC, or 6 with mode=relative_pct for +6% FX)."
+            },
+            "mode": {
+              "type": "string",
+              "title": "Shock Mode",
+              "description": "One of percentage_points, bps, relative_pct, or absolute."
+            },
+            "nodeKey": {
+              "type": "string",
+              "title": "Driver Key",
+              "description": "Driver key or name to shock (for example fx_rate, wacc, ebitda_margin, rev_cagr)."
+            },
+            "thesisId": {
+              "type": "string",
+              "title": "Deal ID or Code",
+              "description": "Deal identifier, code, or title substring."
+            }
+          },
+          "additionalProperties": false
+        },
+        "annotations": {
+          "title": "Preview Scenario Shock",
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        }
+      },
+      {
+        "name": "commit_macro_shock",
+        "description": "Save a user-requested scenario shock to Forge storage and append a review entry to the deal history after confirming Jira edit access. Use only when a human reviewer explicitly asks to save the scenario.",
+        "inputSchema": {
+          "type": "object",
+          "required": 
+... [truncated in Markdown summary; full verbatim JSON-RPC response saved in qa/v6-proof/V6-4/live-mcp-transcript.json]
+```
+
+## 1. list_theses
+- **HTTP Status:** `200` | **Latency:** `6746 ms`
+
+**Request (JSON-RPC 2.0):**
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 3,
+  "method": "tools/call",
+  "params": {
+    "name": "list_theses",
+    "arguments": {}
+  }
+}
+```
+
+**Response (JSON-RPC 2.0):**
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 3,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\"ok\":true,\"count\":12,\"gateThresholdGuide\":\"Each deal has a gate band: below the minimum chance (typically 60%) is Blocked; between minimum and target (60% to 75%) is At risk; at or above target (75%+) Clears hurdle if downside case is within limit and no critical check is flagged.\",\"theses\":[{\"id\":\"deal-avgo-vmw\",\"code\":\"AVGO-VMW\",\"title\":\"Broadcom / VMware\",\"sector\":\"Software (System & Application)\",\"template\":\"ma_acquirer\",\"projectKey\":\"CD\",\"icIssueKey\":\"CD-215\",\"gateStatus\":\"CLEARED\",\"gateLabel\":\"Clears hurdle\",\"pHurdleMetPct\":92,\"downsideCasePct\":-17.03,\"cvar5UpsidePct\":-17.03,\"baseUpsidePct\":32.74,\"openBlockerCount\":0,\"staleNodeCount\":0,\"updatedAt\":\"2026-12-13T21:24:42.489Z\"},{\"id\":\"deal-adnoc-cov\",\"code\":\"ADNOC-COV\",\"title\":\"ADNOC (XRG) / Covestro (EUR)\",\"sector\":\"Chemical (Diversified)\",\"template\":\"ma_acquirer\",\"projectKey\":\"CD\",\"icIssueKey\":\"CD-232\",\"gateStatus\":\"BLOCKED\",\"gateLabel\":\"Blocked\",\"pHurdleMetPct\":67,\"downsideCasePct\":-64.76,\"cvar5UpsidePct\":-64.76,\"baseUpsidePct\":17.65,\"openBlockerCount\":0,\"staleNodeCount\":0,\"updatedAt\":\"2026-12-13T21:24:33.863Z\"},{\"id\":\"deal-adbe-figma\",\"code\":\"ADBE-FIGMA\",\"title\":\"Adobe / Figma\",\"sector\":\"Software (System & Application)\",\"template\":\"ma_acquirer\",\"projectKey\":\"CD\",\"icIssueKey\":\"CD-224\",\"gateStatus\":\"BLOCKED\",\"gateLabel\":\"Blocked\",\"pHurdleMetPct\":8,\"downsideCasePct\":-81.35,\"cvar5UpsidePct\":-81.35,\"baseUpsidePct\":-46.6,\"openBlockerCount\":0,\"staleNodeCount\":0,\"updatedAt\":\"2026-12-13T21:24:33.863Z\"},{\"id\":\"deal-amzn-irbt\",\"code\":\"AMZN-IRBT\",\"title\":\"Amazon / iRobot\",\"sector\":\"Electronics (Consumer & Office)\",\"template\":\"ma_acquirer\",\"projectKey\":\"CD\",\"icIssueKey\":\"CD-235\",\"gateStatus\":\"BLOCKED\",\"gateLabel\":\"Blocked\",\"pHurdleMetPct\":25,\"downsideCasePct\":-76.27,\"cvar5UpsidePct\":-76.27,\"baseUpsidePct\":-26.63,\"openBlockerCount\":0,\"staleNodeCount\":0,\"updatedAt\":\"2026-12-13T21:24:33.863Z\"},{\"id\":\"deal-csco-splk\",\"code\":\"CSCO-SPLK\",\"title\":\"Cisco / Splunk\",\"sector\":\"Software (System & Application)\",\"template\":\"ma_acquirer\",\"projectKey\":\"CD\",\"icIssueKey\":\"CD-227\",\"gateStatus\":\"BLOCKED\",\"gateLabel\":\"Blocked\",\"pHurdleMetPct\":29,\"downsideCasePct\":-56.63,\"cvar5UpsidePct\":-56.63,\"baseUpsidePct\":-14.15,\"openBlockerCount\":0,\"staleNodeCount\":0,\"updatedAt\":\"2026-12-13T21:24:33.863Z\"},{\"id\":\"deal-mars-k\",\"code\":\"MARS-K\",\"title\":\"Mars / Kellanova\",\"sector\":\"Food Processing\",\"template\":\"ma_acquirer\",\"projectKey\":\"CD\",\"icIssueKey\":\"CD-237\",\"gateStatus\":\"DRIFT\",\"gateLabel\":\"At risk\",\"pHurdleMetPct\":58,\"downsideCasePct\":-37.2,\"cvar5UpsidePct\":-37.2,\"baseUpsidePct\":3.29,\"openBlockerCount\":0,\"staleNodeCount\":0,\"updatedAt\":\"2026-12-13T21:24:33.863Z\"},{\"id\":\"deal-msft-atvi\",\"code\":\"MSFT-ATVI\",\"title\":\"Microsoft / Activision Blizzard\",\"sector\":\"Software (Entertainment)\",\"template\":\"ma_acquirer\",\"projectKey\":\"CD\",\"icIssueKey\":\"CD-218\",\"gateStatus\":\"CLEARED\",\"gateLabel\":\"Clears hurdle\",\"pHurdleMetPct\":96,\"downsideCasePct\":-14.72,\"cvar5UpsidePct\":-14.72,\"baseUpsidePct\":68.2,\"openBlockerCount\":0,\"staleNodeCount\":0,\"updatedAt\":\"2026-12-13T21:24:33.863Z\"},{\"id\":\"deal-nsc-uss\",\"code\":\"NSC-USS\",\"title\":\"Nippon Steel / U.S. Steel (Cross-Border JPY/USD)\",\"sector\":\"Steel\",\"template\":\"ma_acquirer\",\"projectKey\":\"CD\",\"icIssueKey\":\"CD-229\",\"gateStatus\":\"BLOCKED\",\"gateLabel\":\"Blocked\",\"pHurdleMetPct\":35,\"downsideCasePct\":-85.45,\"cvar5UpsidePct\":-85.45,\"baseUpsidePct\":-15.98,\"openBlockerCount\":0,\"staleNodeCount\":0,\"updatedAt\":\"2026-12-13T21:24:33.863Z\"},{\"id\":\"deal-novo-ctlt\",\"code\":\"NOVO-CTLT\",\"title\":\"Novo Holdings / Catalent (Cross-Border FX)\",\"sector\":\"Drugs (Pharmaceutical)\",\"template\":\"ma_acquirer\",\"projectKey\":\"CD\",\"icIssueKey\":\"CD-221\",\"gateStatus\":
+... [truncated in Markdown summary; full verbatim JSON-RPC response saved in qa/v6-proof/V6-4/live-mcp-transcript.json]
+```
+
+## 2. get_thesis_state (AVGO-VMW)
+- **HTTP Status:** `200` | **Latency:** `2334 ms`
+
+**Request (JSON-RPC 2.0):**
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 4,
+  "method": "tools/call",
+  "params": {
+    "name": "get_thesis_state",
+    "arguments": {
+      "thesisId": "AVGO-VMW"
+    }
+  }
+}
+```
+
+**Response (JSON-RPC 2.0):**
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 4,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\"ok\":true,\"snapshotNumber\":2,\"thesis\":{\"id\":\"deal-avgo-vmw\",\"code\":\"AVGO-VMW\",\"title\":\"Broadcom / VMware\",\"sector\":\"Software (System & Application)\",\"template\":\"ma_acquirer\",\"projectKey\":\"CD\",\"icIssueKey\":\"CD-215\",\"currentPrice\":142.5,\"currencyPair\":\"DOMESTIC\",\"updatedAt\":\"2026-12-13T21:24:42.489Z\"},\"verdict\":{\"gateStatus\":\"CLEARED\",\"gateLabel\":\"Clears hurdle\",\"pHurdleMetPct\":92,\"probabilityEstimate\":{\"bandHighPct\":95,\"bandLowPct\":85,\"displayText\":\"~90% (85% to 95%, model estimate)\",\"exactPct\":92.1,\"rounded5Pct\":90,\"standardErrorPct\":0.38},\"acquirerMetrics\":{\"baseDealIrr\":0.1504,\"currencySymbol\":\"$\",\"cvar5NpvM\":-11820.05,\"equityPurchasePriceM\":61000,\"hurdleRate\":0.0811,\"isPublicTarget\":true,\"netDebtAssumedM\":8000,\"npvPctOfPrice\":32.74,\"npvToAcquirerM\":22722.88,\"p50DealIrr\":0.1526,\"pIrrBeatsHurdle\":0.9214,\"pNpvPositive\":0.9214,\"premiumPaidM\":10111.66,\"pvSynergiesM\":32834.54,\"standaloneValueM\":59288.34,\"synergiesNeededM\":10111.66,\"synergyCoverageRatio\":3.2472,\"synergyCoverageSentence\":\"Paying $10.1B over standalone value; risk-adjusted synergies cover 325% ($32.8B).\",\"totalPricePaidM\":69400,\"transactionFeesM\":400,\"wacc\":0.0811,\"year3Roic\":0.077,\"year3RoicSpreadVsWacc\":-0.0041},\"uncorrelatedSensitivity\":{\"cvar5UpsidePct\":-9.5,\"pHurdleMet\":0.9392,\"pNpvPositive\":0.9392,\"rounded5Pct\":95,\"summarySentence\":\"With correlations off: ~95% chance of clearing, -9.5% downside case.\"},\"downsideCasePct\":-17.03,\"cvar5UpsidePct\":-17.03,\"baseTargetPrice\":92122.88,\"baseUpsidePct\":32.74,\"p10Price\":71822.74,\"p50Price\":92207.02,\"p90Price\":121745.37,\"p10UpsidePct\":3.49,\"p50UpsidePct\":32.86,\"p90UpsidePct\":75.43,\"openBlockerCount\":0,\"staleNodeCount\":0,\"trials\":5000,\"degreesOfFreedom\":5,\"seed\":20261222,\"matrixRepaired\":false,\"durationMs\":1260.86},\"thresholds\":{\"blockOnCriticalJira\":true,\"cvarWarningBufferPct\":10,\"diligenceRules\":{\"high\":2,\"low\":1.25,\"medium\":1.5,\"staleWideningEnabled\":false,\"staleWideningFactor\":1.15},\"driftHurdleProbability\":0.7,\"maxCvar5LossPct\":50,\"minHurdleProbability\":0.5,\"requirePositiveNpv\":true,\"targetUpsidePct\":0},\"gateThresholdBand\":\"Below 50% chance of clearing is Blocked; 50% to 70% is At risk; 70% or above Clears hurdle (assuming downside case is within -50% and no critical diligence issue is flagged).\",\"assumptions\":[{\"key\":\"rev_cagr\",\"label\":\"5Y Revenue Growth (CAGR)\",\"kind\":\"operating\",\"unit\":\"percent\",\"baseValue\":0.065,\"baseFormatted\":\"6.5%\",\"downsideValue\":0.02,\"upsideValue\":0.11,\"effectiveStdDev\":0.0274,\"uncertaintyRangeMultiplier\":1,\"varianceMultiplier\":1,\"isStale\":false,\"ttlDays\":30,\"jiraBindings\":[]},{\"key\":\"ebitda_margin\",\"label\":\"Standalone EBITDA Margin (GAAP)\",\"kind\":\"operating\",\"unit\":\"percent\",\"baseValue\":0.2723,\"baseFormatted\":\"27.2%\",\"downsideValue\":0.22,\"upsideValue\":0.32,\"effectiveStdDev\":0.0304,\"uncertaintyRangeMultiplier\":1,\"varianceMultiplier\":1,\"isStale\":false,\"ttlDays\":30,\"jiraBindings\":[]},{\"key\":\"wacc\",\"label\":\"Discount Rate (WACC)\",\"kind\":\"macro\",\"unit\":\"percent\",\"baseValue\":0.0811,\"baseFormatted\":\"8.1%\",\"downsideValue\":0.098,\"upsideValue\":0.07,\"effectiveStdDev\":0.0085,\"uncertaintyRangeMultiplier\":1,\"varianceMultiplier\":1,\"isStale\":false,\"ttlDays\":30,\"jiraBindings\":[]},{\"key\":\"synergy_realization\",\"label\":\"Synergy Plan Toward $8.5B EBITDA Target\",\"kind\":\"operating\",\"unit\":\"ratio\",\"baseValue\":1,\"baseFormatted\":\"1.00x\",\"downsideValue\":0.65,\"upsideValue\":1.15,\"effectiveStdDev\":0.152,\"uncertaintyRangeMultiplier\":1,\"varianceMultiplier\":1,\"isStale\":false,\"ttlDays\":30,\"jiraBindings\":[{\"issueKey\":\"CD-213\",\"summary\":\"[Diligence] Audit Year-3 $8.5B pro forma EBITDA target and integration plan\",\"jiraStatus\":\"Done\",\"statusName\":\"Done\",\"jiraAssignee\":\"Unassigned\",\"hurdleDiligenceState\":\"verified\",\"diligenceState\":\"ver
+... [truncated in Markdown summary; full verbatim JSON-RPC response saved in qa/v6-proof/V6-4/live-mcp-transcript.json]
+```
+
+## 3. check_ic_gate (MSFT-ATVI)
+- **HTTP Status:** `200` | **Latency:** `3274 ms`
+
+**Request (JSON-RPC 2.0):**
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 5,
+  "method": "tools/call",
+  "params": {
+    "name": "check_ic_gate",
+    "arguments": {
+      "thesisId": "MSFT-ATVI"
+    }
+  }
+}
+```
+
+**Response (JSON-RPC 2.0):**
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 5,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\"ok\":true,\"snapshotNumber\":1,\"thesisId\":\"deal-msft-atvi\",\"code\":\"MSFT-ATVI\",\"title\":\"Microsoft / Activision Blizzard\",\"icIssueKey\":\"CD-218\",\"gateStatus\":\"CLEARED\",\"gateLabel\":\"Clears hurdle\",\"gateThresholdBand\":\"Below 50% chance of clearing is Blocked; 50% to 70% is At risk; 70% or above Clears hurdle (assuming downside case is within -50% and no critical diligence issue is flagged).\",\"summary\":\"All 4 committee approval checks pass.\",\"metrics\":{\"pHurdleMetPct\":96,\"downsideCasePct\":-14.72,\"cvar5UpsidePct\":-14.72,\"p50TargetPrice\":116137.3,\"p50UpsidePct\":68.31,\"openBlockerCount\":0,\"staleNodeCount\":0},\"thresholds\":{\"blockOnCriticalJira\":true,\"cvarWarningBufferPct\":10,\"diligenceRules\":{\"high\":2,\"low\":1.25,\"medium\":1.5,\"staleWideningEnabled\":false,\"staleWideningFactor\":1.15},\"driftHurdleProbability\":0.7,\"maxCvar5LossPct\":50,\"minHurdleProbability\":0.5,\"requirePositiveNpv\":true,\"targetUpsidePct\":0},\"proofs\":[{\"actualText\":\"96%\",\"detail\":\"Clears committee target (>= 70%) for positive NPV (IRR > 7.3% hurdle).\",\"id\":\"rule_hurdle_prob\",\"label\":\"Chance NPV is positive\",\"status\":\"pass\",\"thresholdText\":\">= 70% (Blocked < 50%)\"},{\"actualText\":\"-14.7%\",\"detail\":\"Average outcome across worst 5% of scenarios (-14.7%) stays within committee limit (-50.0%).\",\"id\":\"rule_cvar5\",\"label\":\"Downside case (worst 5% average)\",\"status\":\"pass\",\"thresholdText\":\">= -50.0%\"},{\"actualText\":\"0 blockers\",\"detail\":\"Zero flagged Jira due-diligence blockers linked to model assumptions.\",\"id\":\"rule_critical_jira\",\"label\":\"Critical Jira Diligence Gate\",\"status\":\"pass\",\"thresholdText\":\"0 critical flagged\"},{\"actualText\":\"All current\",\"detail\":\"All assumptions verified within their review window and all Jira diligence checks on schedule.\",\"id\":\"rule_freshness\",\"label\":\"Evidence freshness\",\"status\":\"pass\",\"thresholdText\":\"0 stale, 0 overdue\"}],\"auditIntegrity\":{\"valid\":true,\"snapshotCount\":1,\"headHashPrefix\":\"2d54ca8098e9dfe9\"},\"humanReviewNote\":\"Rule checklist provided for human Investment Committee sign-off.\"}"
+      }
+    ],
+    "isError": false,
+    "structuredContent": {
+      "ok": true,
+      "snapshotNumber": 1,
+      "thesisId": "deal-msft-atvi",
       "code": "MSFT-ATVI",
       "title": "Microsoft / Activision Blizzard",
-      "sector": "Software (Entertainment)",
-      "template": "ma_acquirer",
-      "projectKey": "CD",
-      "icIssueKey": "CD-107",
-      "confluencePageId": null,
-      "gateStatus": "BLOCKED",
-      "gateLabel": "Blocked",
-      "pHurdleMetPct": 94,
-      "downsideCasePct": -22.14,
-      "cvar5UpsidePct": -22.14,
-      "baseUpsidePct": 65.23,
-      "openBlockerCount": 1,
-      "staleNodeCount": 0,
-      "updatedAt": "2026-12-13T14:05:00.000Z"
-    },
-    {
-      "id": "deal-nsc-uss",
-      "code": "NSC-USS",
-      "title": "Nippon Steel / U.S. Steel (Cross-Border JPY/USD)",
-      "sector": "Steel",
-      "template": "ma_acquirer",
-      "projectKey": "CD",
-      "icIssueKey": "CD-118",
-      "confluencePageId": null,
-      "gateStatus": "BLOCKED",
-      "gateLabel": "Blocked",
-      "pHurdleMetPct": 10,
-      "downsideCasePct": -137.1,
-      "cvar5UpsidePct": -137.1,
-      "baseUpsidePct": -59.55,
-      "openBlockerCount": 1,
-      "staleNodeCount": 0,
-      "updatedAt": "2026-12-13T14:05:00.000Z"
-    },
-    {
-      "id": "deal-novo-ctlt",
-      "code": "NOVO-CTLT",
-      "title": "Novo Holdings / Catalent (Cross-Border FX)",
-      "sector": "Drugs (Pharmaceutical)",
-      "template": "ma_acquirer",
-      "projectKey": "CD",
-      "icIssueKey": "CD-110",
-      "confluencePageId": null,
-      "gateStatus": "BLOCKED",
-      "gateLabel": "Blocked",
-      "pHurdleMetPct": 21,
-      "downsideCasePct": -107.5,
-      "cvar5UpsidePct": -107.5,
-      "baseUpsidePct": -32.36,
-      "openBlockerCount": 0,
-      "staleNodeCount": 0,
-      "updatedAt": "2026-12-13T14:05:00.000Z"
-    },
-    {
-      "id": "deal-pfe-sgen",
-      "code": "PFE-SGEN",
-      "title": "Pfizer / Seagen",
-      "sector": "Drugs (Biotechnology)",
-      "template": "ma_acquirer",
-      "projectKey": "CD",
-      "icIssueKey": "CD-104",
-      "confluencePageId": null,
-      "gateStatus": "BLOCKED",
-      "gateLabel": "Blocked",
-      "pHurdleMetPct": 15,
-      "downsideCasePct": -76.87,
-      "cvar5UpsidePct": -76.87,
-      "baseUpsidePct": -36.1,
-      "openBlockerCount": 0,
-      "staleNodeCount": 0,
-      "updatedAt": "2026-12-13T14:05:00.000Z"
-    },
-    {
-      "id": "deal-rnecy-alu",
-      "code": "RNECY-ALU",
-      "title": "Renesas / Altium (Cross-Border AUD/USD)",
-      "sector": "Software (System & Application)",
-      "template": "ma_acquirer",
-      "projectKey": "CD",
-      "icIssueKey": "CD-122",
-      "confluencePageId": null,
-      "gateStatus": "BLOCKED",
-      "gateLabel": "Blocked",
-      "pHurdleMetPct": 6,
-      "downsideCasePct": -73.18,
-      "cvar5UpsidePct": -73.18,
-      "baseUpsidePct": -43.3,
-      "openBlockerCount": 0,
-      "staleNodeCount": 0,
-      "updatedAt": "2026-12-13T14:05:00.000Z"
-    },
-    {
-      "id": "deal-tdoc-lvgo",
-      "code": "TDOC-LVGO",
-      "title": "Teladoc / Livongo",
-      "sector": "Healthcare Information and Technology",
-      "template": "ma_acquirer",
-      "projectKey": "CD",
-      "icIssueKey": "CD-114",
-      "confluencePageId": null,
-      "gateStatus": "BLOCKED",
-      "gateLabel": "Blocked",
-      "pHurdleMetPct": 2,
-      "downsideCasePct": -98.2,
-      "cvar5UpsidePct": -98.2,
-      "baseUpsidePct": -75.59,
-      "openBlockerCount": 0,
-      "staleNodeCount": 0,
-      "updatedAt": "2026-12-13T14:05:00.000Z"
-    }
-  ]
-}
-```
-
-## Tool 2/9: `get_thesis_state` (GET)
-- **Request payload:** `{"thesisId":"AVGO-VMW"}`
-
-```json
-{
-  "ok": true,
-  "snapshotNumber": 1,
-  "thesis": {
-    "id": "deal-avgo-vmw",
-    "code": "AVGO-VMW",
-    "title": "Broadcom / VMware",
-    "sector": "Software (System & Application)",
-    "template": "ma_acquirer",
-    "projectKey": "CD",
-    "icIssueKey": "CD-101",
-    "confluencePageId": null,
-    "currentPrice": 142.5,
-    "currencyPair": "DOMESTIC",
-    "updatedAt": "2026-12-13T14:05:00.000Z"
-  },
-  "verdict": {
-    "gateStatus": "CLEARED",
-    "gateLabel": "Clears hurdle",
-    "pHurdleMetPct": 91,
-    "probabilityEstimate": {
-      "exactPct": 90.8,
-      "rounded5Pct": 90,
-      "bandLowPct": 85,
-      "bandHighPct": 95,
-      "standardErrorPct": 0.41,
-      "displayText": "~90% (85% to 95%, model estimate)"
-    },
-    "acquirerMetrics": {
-      "totalPricePaidM": 69400,
-      "equityPurchasePriceM": 61000,
-      "netDebtAssumedM": 8000,
-      "transactionFeesM": 400,
-      "standaloneValueM": 59131.36,
-      "pvSynergiesM": 32834.54,
-      "npvToAcquirerM": 22565.9,
-      "npvPctOfPrice": 32.52,
-      "pNpvPositive": 0.9078,
-      "pIrrBeatsHurdle": 0.9078,
-      "baseDealIrr": 0.15,
-      "p50DealIrr": 0.1592,
-      "wacc": 0.0811,
-      "hurdleRate": 0.0811,
-      "year3Roic": 0.077,
-      "year3RoicSpreadVsWacc": -0.0041,
-      "premiumPaidM": 10268.64,
-      "synergiesNeededM": 10268.64,
-      "synergyCoverageRatio": 3.1976,
-      "synergyCoverageSentence": "Paying $10.3B over standalone value; risk-adjusted synergies cover 320% ($32.8B).",
-      "cvar5NpvM": -14224.51,
-      "epsAccretionY1Pct": null,
-      "epsAccretionY2Pct": null,
-      "isPublicTarget": true,
-      "currencySymbol": "$"
-    },
-    "uncorrelatedSensitivity": {
-      "pHurdleMet": 0.9226,
-      "pNpvPositive": 0.9226,
-      "cvar5UpsidePct": -12.05,
-      "rounded5Pct": 90,
-      "summarySentence": "With correlations off: ~90% chance of clearing, -12.1% downside case."
-    },
-    "downsideCasePct": -20.5,
-    "cvar5UpsidePct": -20.5,
-    "baseTargetPrice": 91965.9,
-    "baseUpsidePct": 32.52,
-    "p10Price": 70134.62,
-    "p50Price": 91652.34,
-    "p90Price": 121520.39,
-    "p10UpsidePct": 1.06,
-    "p50UpsidePct": 32.06,
-    "p90UpsidePct": 75.1,
-    "openBlockerCount": 0,
-    "staleNodeCount": 0,
-    "trials": 5000,
-    "degreesOfFreedom": 5,
-    "seed": 20261222,
-    "matrixRepaired": false,
-    "durationMs": 130.72
-  },
-  "thresholds": {
-    "targetUpsidePct": 0,
-    "minHurdleProbability": 0.6,
-    "driftHurdleProbability": 0.75,
-    "maxCvar5LossPct": 25,
-    "blockOnCriticalJira": true,
-    "requirePositiveNpv": true,
-    "diligenceRules": {
-      "low": 1.25,
-      "medium": 1.5,
-      "high": 2,
-      "staleWideningEnabled": false,
-      "staleWideningFactor": 1.15
-    }
-  },
-  "gateThresholdBand": "Below 60% chance of clearing is Blocked; 60% to 75% is At risk; 75% or above Clears hurdle (assuming downside case is within -25% and no critical diligence issue is flagged).",
-  "assumptions": [
-    {
-      "key": "rev_cagr",
-      "label": "5Y Revenue Growth (CAGR)",
-      "kind": "operating",
-      "unit": "percent",
-      "baseValue": 0.065,
-      "baseFormatted": "6.5%",
-      "downsideValue": 0.02,
-      "upsideValue": 0.11,
-      "effectiveStdDev": 0.0274,
-      "uncertaintyRangeMultiplier": 1,
-      "varianceMultiplier": 1,
-      "isStale": false,
-      "ttlDays": 30,
-      "jiraBindings": []
-    },
-    {
-      "key": "ebitda_margin",
-      "label": "Standalone EBITDA Margin (GAAP)",
-      "kind": "operating",
-      "unit": "percent",
-      "baseValue": 0.2723,
-      "baseFormatted": "27.2%",
-      "downsideValue": 0.22,
-      "upsideValue": 0.32,
-      "effectiveStdDev": 0.0304,
-      "uncertaintyRangeMultiplier": 1,
-      "varianceMultiplier": 1,
-      "isStale": false,
-      "ttlDays": 30,
-      "jiraBindings": []
-    },
-    {
-      "key": "wacc",
-      "label": "Discount Rate (WACC)",
-      "kind": "macro",
-      "unit": "percent",
-      "baseValue": 0.0811,
-      "baseFormatted": "8.1%",
-      "downsideValue": 0.098,
-      "upsideValue": 0.07,
-      "effectiveStdDev": 0.0085,
-      "uncertaintyRangeMultiplier": 1,
-      "varianceMultiplier": 1,
-      "isStale": false,
-      "ttlDays": 30,
-      "jiraBindings": []
-    },
-    {
-      "key": "synergy_realization",
-      "label": "Synergy Plan Toward $8.5B EBITDA Target",
-      "kind": "operating",
-      "unit": "ratio",
-      "baseValue": 1,
-      "baseFormatted": "1.00x",
-      "downsideValue": 0.65,
-      "upsideValue": 1.15,
-      "effectiveStdDev": 0.19,
-      "uncertaintyRangeMultiplier": 1.25,
-      "varianceMultiplier": 1.25,
-      "isStale": false,
-      "ttlDays": 30,
-      "jiraBindings": [
+      "icIssueKey": "CD-218",
+      "gateStatus": "CLEARED",
+      "gateLabel": "Clears hurdle",
+      "gateThresholdBand": "Below 50% chance of clearing is Blocked; 50% to 70% is At risk; 70% or above Clears hurdle (assuming downside case is within -50% and no critical diligence issue is flagged).",
+      "summary": "All 4 committee approval checks pass.",
+      "metrics": {
+        "pHurdleMetPct": 96,
+        "downsideCasePct": -14.72,
+        "cvar5UpsidePct": -14.72,
+        "p50TargetPrice": 116137.3,
+        "p50UpsidePct": 68.31,
+        "openBlockerCount": 0,
+        "staleNodeCount": 0
+      },
+      "thresholds": {
+        "blockOnCriticalJira": true,
+        "cvarWarningBufferPct": 10,
+        "diligenceRules": {
+          "high": 2,
+          "low": 1.25,
+          "medium": 1.5,
+          "staleWideningEnabled": false,
+          "staleWideningFactor": 1.15
+        },
+        "driftHurdleProbability": 0.7,
+        "maxCvar5LossPct": 50,
+        "minHurdleProbability": 0.5,
+        "requirePositiveNpv": true,
+        "targetUpsidePct": 0
+      },
+      "proofs": [
         {
-          "issueKey": "CD-102",
-          "summary": "Audit Year-3 $8.5B pro forma EBITDA bridge (SG&A consolidation and R&D focus)",
-          "jiraStatus": "To Do",
-          "statusName": "To Do",
-          "jiraAssignee": "Unassigned",
-          "hurdleDiligenceState": "in_progress",
-          "diligenceState": "in_progress",
-          "isCritical": false,
-          "uncertaintyRangeMultiplier": 1.25,
-          "varianceMultiplier": 1.25
-        }
-      ]
-    },
-    {
-      "key": "customer_retention",
-      "label": "Enterprise Subscription Renewal Rate",
-      "kind": "operating",
-      "unit": "ratio",
-      "baseValue": 1,
-      "baseFormatted": "1.00x",
-      "downsideValue": 0.88,
-      "upsideValue": 1.05,
-      "effectiveStdDev": 0.1034,
-      "uncertaintyRangeMultiplier": 2,
-      "varianceMultiplier": 2,
-      "isStale": false,
-      "ttlDays": 30,
-      "jiraBindings": [
+          "actualText": "96%",
+          "detail": "Clears committee target (>= 70%) for positive NPV (IRR > 7.3% hurdle).",
+          "id": "rule_hurdle_prob",
+          "label": "Chance NPV is positive",
+          "status": "pass",
+          "thresholdText": ">= 70% (Blocked < 50%)"
+        },
         {
-          "issueKey": "CD-103",
-          "summary": "Assess top-500 enterprise renewal risk on perpetual-to-subscription shift",
-          "jiraStatus": "To Do",
-          "statusName": "To Do",
-          "jiraAssignee": "Unassigned",
-          "hurdleDiligenceState": "in_progress",
-          "diligenceState": "in_progress",
-          "isCritical": true,
-          "uncertaintyRangeMultiplier": 1.25,
-          "varianceMultiplier": 1.25
-        }
-      ]
-    },
-    {
-      "key": "term_growth",
-      "label": "Terminal Growth Rate",
-      "kind": "valuation",
-      "unit": "percent",
-      "baseValue": 0.025,
-      "baseFormatted": "2.5%",
-      "downsideValue": 0.015,
-      "upsideValue": 0.032,
-      "effectiveStdDev": 0.0052,
-      "uncertaintyRangeMultiplier": 1,
-      "varianceMultiplier": 1,
-      "isStale": false,
-      "ttlDays": 90,
-      "jiraBindings": []
-    }
-  ],
-  "topVarianceDrivers": [
-    {
-      "nodeKey": "wacc",
-      "label": "Discount Rate (WACC)",
-      "varianceSharePct": 37.84,
-      "rankCorrelation": -0.6619,
-      "downsideImpactPct": 21.7,
-      "upsideImpactPct": -16.41,
-      "deltaPerUnitText": "+100 bps -> -$13.12B NPV (-18.9%)"
-    },
-    {
-      "nodeKey": "rev_cagr",
-      "label": "5Y Revenue Growth (CAGR)",
-      "varianceSharePct": 25.04,
-      "rankCorrelation": 0.5385,
-      "downsideImpactPct": -9.33,
-      "upsideImpactPct": 10.27,
-      "deltaPerUnitText": "+100 bps -> +$2.52B NPV (+3.6%)"
-    },
-    {
-      "nodeKey": "ebitda_margin",
-      "label": "Standalone EBITDA Margin (GAAP)",
-      "varianceSharePct": 14.76,
-      "rankCorrelation": 0.4134,
-      "downsideImpactPct": -10.5,
-      "upsideImpactPct": 10.5,
-      "deltaPerUnitText": "+100 bps -> +$2.40B NPV (+3.5%)"
-    },
-    {
-      "nodeKey": "customer_retention",
-      "label": "Enterprise Subscription Renewal Rate",
-      "varianceSharePct": 9.51,
-      "rankCorrelation": 0.3318,
-      "downsideImpactPct": -8.81,
-      "upsideImpactPct": 8.52,
-      "deltaPerUnitText": "+10 pp -> +$5.91B NPV (+8.5%)"
-    },
-    {
-      "nodeKey": "synergy_realization",
-      "label": "Synergy Plan Toward $8.5B EBITDA Target",
-      "varianceSharePct": 9.3,
-      "rankCorrelation": 0.3282,
-      "downsideImpactPct": -9.26,
-      "upsideImpactPct": 9.26,
-      "deltaPerUnitText": "+10 pp -> +$3.38B NPV (+4.9%)"
-    }
-  ],
-  "whatHasToBeTrue": [
-    {
-      "driver": "Discount Rate (WACC)",
-      "key": "wacc",
-      "today": 0.0811,
-      "threshold": 0.0854,
-      "statement": "Deal fails if Discount Rate (WACC) rises above 8.5% (43 bps headroom)."
-    },
-    {
-      "driver": "5Y Revenue Growth (CAGR)",
-      "key": "rev_cagr",
-      "today": 0.065,
-      "threshold": 0.0414,
-      "statement": "Deal fails if 5Y Revenue Growth (CAGR) falls below 4.1% (236 bps headroom)."
-    },
-    {
-      "driver": "Standalone EBITDA Margin (GAAP)",
-      "key": "ebitda_margin",
-      "today": 0.2723,
-      "threshold": 0.2512,
-      "statement": "Deal fails if Standalone EBITDA Margin (GAAP) falls below 25.1% (211 bps headroom)."
-    },
-    {
-      "driver": "Enterprise Subscription Renewal Rate",
-      "key": "customer_retention",
-      "today": 1,
-      "threshold": 0.899,
-      "statement": "Deal fails if Enterprise Subscription Renewal Rate falls below 0.90x (10.1% headroom)."
-    },
-    {
-      "driver": "Synergy Plan Toward $8.5B EBITDA Target",
-      "key": "synergy_realization",
-      "today": 1,
-      "threshold": 0.8905,
-      "statement": "Deal fails if Synergy Plan Toward $8.5B EBITDA Target falls below 0.89x (10.9% headroom)."
-    },
-    {
-      "driver": "Terminal Growth Rate",
-      "key": "term_growth",
-      "today": 0.025,
-      "threshold": 0.015,
-      "statement": "Deal fails if Terminal Growth Rate falls below 1.5% (100 bps headroom)."
-    }
-  ],
-  "correlations": [
-    {
-      "fromKey": "rev_cagr",
-      "toKey": "ebitda_margin",
-      "rho": 0.35,
-      "rationale": "Subscription software operating leverage raises margins as top-line scales."
-    },
-    {
-      "fromKey": "customer_retention",
-      "toKey": "synergy_realization",
-      "rho": 0.3,
-      "rationale": "Aggressive pricing/cost rationalization must balance enterprise renewal rates."
-    },
-    {
-      "fromKey": "wacc",
-      "toKey": "rev_cagr",
-      "rho": -0.25,
-      "rationale": "Higher enterprise financing costs slow IT infrastructure spending."
-    }
-  ],
-  "auditIntegrity": {
-    "valid": true,
-    "snapshotCount": 1,
-    "headHashPrefix": "29dc7da7af6ad8a0"
-  },
-  "availableShockKeys": [
-    "rev_cagr",
-    "ebitda_margin",
-    "wacc",
-    "synergy_realization",
-    "customer_retention",
-    "term_growth"
-  ],
-  "humanReviewNote": "Quantitative diagnostics for human reviewers; all capital approval decisions remain with the Investment Committee."
-}
+          "actualText": "-14.7%",
+          "detail": "Average outcome across worst 5% of scenarios (-14.7%) stays within committee limit (-50.0%).",
+          "id": "rule_cvar5",
+          "label": "Downside case (worst 5% average)",
+          "status": "pa
+... [truncated in Markdown summary; full verbatim JSON-RPC response saved in qa/v6-proof/V6-4/live-mcp-transcript.json]
 ```
 
-## Tool 3/9: `check_ic_gate` (GET)
-- **Request payload:** `{"thesisId":"TDOC-LVGO"}`
+## 4. path_to_clear (MARS-K)
+- **HTTP Status:** `200` | **Latency:** `2759 ms`
 
+**Request (JSON-RPC 2.0):**
 ```json
 {
-  "ok": true,
-  "snapshotNumber": 1,
-  "thesisId": "deal-tdoc-lvgo",
-  "code": "TDOC-LVGO",
-  "title": "Teladoc / Livongo",
-  "icIssueKey": "CD-114",
-  "gateStatus": "BLOCKED",
-  "gateLabel": "Blocked",
-  "gateThresholdBand": "Below 60% chance of clearing is Blocked; 60% to 75% is At risk; 75% or above Clears hurdle (assuming downside case is within -25% and no critical diligence issue is flagged).",
-  "summary": "Blocked: 2 failing check(s) and 0 warning(s).",
-  "metrics": {
-    "pHurdleMetPct": 2,
-    "downsideCasePct": -98.2,
-    "cvar5UpsidePct": -98.2,
-    "p50TargetPrice": 4451.97,
-    "p50UpsidePct": -75.62,
-    "openBlockerCount": 0,
-    "staleNodeCount": 0
-  },
-  "thresholds": {
-    "targetUpsidePct": 0,
-    "minHurdleProbability": 0.6,
-    "driftHurdleProbability": 0.75,
-    "maxCvar5LossPct": 25,
-    "blockOnCriticalJira": true,
-    "requirePositiveNpv": true,
-    "diligenceRules": {
-      "low": 1.25,
-      "medium": 1.5,
-      "high": 2,
-      "staleWideningEnabled": false,
-      "staleWideningFactor": 1.15
+  "jsonrpc": "2.0",
+  "id": 6,
+  "method": "tools/call",
+  "params": {
+    "name": "path_to_clear",
+    "arguments": {
+      "thesisId": "MARS-K"
     }
-  },
-  "proofs": [
-    {
-      "id": "rule_hurdle_prob",
-      "label": "Chance NPV is positive",
-      "status": "fail",
-      "actualText": "2%",
-      "thresholdText": ">= 75% (Blocked < 60%)",
-      "detail": "Below committee minimum (2% < 60%) for positive NPV (IRR > 7.6% hurdle). Deal blocked."
-    },
-    {
-      "id": "rule_cvar5",
-      "label": "Downside case (worst 5% average)",
-      "status": "fail",
-      "actualText": "-98.2%",
-      "thresholdText": ">= -25.0%",
-      "detail": "Downside case (-98.2%) breaches committee loss limit (-25.0%)."
-    },
-    {
-      "id": "rule_critical_jira",
-      "label": "Critical Jira Diligence Gate",
-      "status": "pass",
-      "actualText": "0 blockers",
-      "thresholdText": "0 critical flagged",
-      "detail": "Zero flagged Jira due-diligence blockers linked to model assumptions."
-    },
-    {
-      "id": "rule_freshness",
-      "label": "Evidence freshness",
-      "status": "pass",
-      "actualText": "All current",
-      "thresholdText": "0 stale, 0 overdue",
-      "detail": "All assumptions verified within their review window and all Jira diligence checks on schedule."
-    }
-  ],
-  "auditIntegrity": {
-    "valid": true,
-    "snapshotCount": 1,
-    "headHashPrefix": "e8ae1e6eae5b4088"
-  },
-  "humanReviewNote": "Rule checklist provided for human Investment Committee sign-off."
-}
-```
-
-## Tool 4/9: `path_to_clear` (GET)
-- **Request payload:** `{"thesisId":"MSFT-ATVI"}`
-
-```json
-{
-  "ok": true,
-  "snapshotNumber": 1,
-  "snapshotHashPrefix": "344ac104636d",
-  "dealCode": "MSFT-ATVI",
-  "dealTitle": "Microsoft / Activision Blizzard",
-  "gateStatus": "BLOCKED",
-  "gateLabel": "Blocked",
-  "gateThresholdBand": "Below 60% chance of clearing is Blocked; 60% to 75% is At risk; 75% or above Clears hurdle (assuming downside case is within -25% and no critical diligence issue is flagged).",
-  "verdict": "Approval blocked: critical diligence ticket CD-109 is flagged.",
-  "chanceOfClearingPct": 94,
-  "requiredChancePct": 60,
-  "targetChancePct": 75,
-  "downsideCasePct": -22.14,
-  "worst5PctAverage": -22.14,
-  "openDiligenceIssues": [
-    {
-      "issueKey": "CD-109",
-      "summary": "Review UK CMA cloud gaming remedy and Ubisoft streaming rights carve-out",
-      "nodeLabel": "Regulatory Remedy & Console Access Retention",
-      "jiraStatus": "Flagged",
-      "jiraAssignee": "Unassigned",
-      "hurdleDiligenceState": "flagged",
-      "state": "flagged",
-      "isCritical": true,
-      "uncertaintyRangeMultiplier": 2,
-      "varianceMultiplier": 2
-    }
-  ],
-  "whatHasToBeTrue": [
-    {
-      "driver": "Discount Rate (WACC)",
-      "key": "wacc",
-      "today": 0.0731,
-      "todayFormatted": "7.3%",
-      "threshold": 0.0753,
-      "thresholdFormatted": "7.5%",
-      "direction": "above",
-      "headroomPct": 3,
-      "varianceSharePct": 38,
-      "statement": "Deal fails if Discount Rate (WACC) rises above 7.5% (22 bps headroom)."
-    },
-    {
-      "driver": "5Y Revenue Growth (CAGR)",
-      "key": "rev_cagr",
-      "today": 0.09,
-      "todayFormatted": "9.0%",
-      "threshold": 0.079,
-      "thresholdFormatted": "7.9%",
-      "direction": "below",
-      "headroomPct": -12,
-      "varianceSharePct": 36,
-      "statement": "Deal fails if 5Y Revenue Growth (CAGR) falls below 7.9% (110 bps headroom)."
-    },
-    {
-      "driver": "EBITDA Margin",
-      "key": "ebitda_margin",
-      "today": 0.4221,
-      "todayFormatted": "42.2%",
-      "threshold": 0.4072,
-      "thresholdFormatted": "40.7%",
-      "direction": "below",
-      "headroomPct": -4,
-      "varianceSharePct": 13,
-      "statement": "Deal fails if EBITDA Margin falls below 40.7% (149 bps headroom)."
-    },
-    {
-      "driver": "Regulatory Remedy & Console Access Retention",
-      "key": "customer_retention",
-      "today": 1,
-      "todayFormatted": "1.00x",
-      "threshold": 0.9523,
-      "thresholdFormatted": "0.95x",
-      "direction": "below",
-      "headroomPct": -5,
-      "varianceSharePct": 6,
-      "statement": "Deal fails if Regulatory Remedy & Console Access Retention falls below 0.95x (4.8% headroom)."
-    },
-    {
-      "driver": "Terminal Growth Rate",
-      "key": "term_growth",
-      "today": 0.03,
-      "todayFormatted": "3.0%",
-      "threshold": 0.027,
-      "thresholdFormatted": "2.7%",
-      "direction": "below",
-      "headroomPct": -10,
-      "varianceSharePct": 4,
-      "statement": "Deal fails if Terminal Growth Rate falls below 2.7% (30 bps headroom)."
-    },
-    {
-      "driver": "Game Pass & Cloud Synergy Realization",
-      "key": "synergy_realization",
-      "today": 1,
-      "todayFormatted": "1.00x",
-      "threshold": 0.8405,
-      "thresholdFormatted": "0.84x",
-      "direction": "below",
-      "headroomPct": -16,
-      "varianceSharePct": 2,
-      "statement": "Deal fails if Game Pass & Cloud Synergy Realization falls below 0.84x (15.9% headroom)."
-    }
-  ],
-  "citationNote": "All thresholds computed from saved check #1 (Snapshot #1)."
-}
-```
-
-## Tool 5/9: `biggest_risk` (GET)
-- **Request payload:** `{"thesisId":"NSC-USS"}`
-
-```json
-{
-  "ok": true,
-  "snapshotNumber": 1,
-  "snapshotHashPrefix": "729a38cc8ae2",
-  "dealCode": "NSC-USS",
-  "dealTitle": "Nippon Steel / U.S. Steel (Cross-Border JPY/USD)",
-  "gateStatus": "BLOCKED",
-  "gateLabel": "Blocked",
-  "gateThresholdBand": "Below 60% chance of clearing is Blocked; 60% to 75% is At risk; 75% or above Clears hurdle (assuming downside case is within -25% and no critical diligence issue is flagged).",
-  "verdict": "Approval blocked: ~10% chance of positive NPV (committee minimum is 60%); downside case averages -137.1% (limit is -25%); critical diligence ticket CD-119 is flagged.",
-  "topRiskDrivers": [
-    {
-      "driver": "Through-Cycle Steel EBITDA Margin",
-      "riskSharePct": 73,
-      "breakevenStatement": "Needs Through-Cycle Steel EBITDA Margin above 23.9% to clear (today 11.8%).",
-      "unitSensitivity": "+100 bps -> +$1.89B NPV (+12.6%)"
-    },
-    {
-      "driver": "5Y Steel Revenue Growth (CAGR)",
-      "riskSharePct": 25,
-      "breakevenStatement": "5Y Steel Revenue Growth (CAGR) alone cannot clear the hurdle within its modeled range.",
-      "unitSensitivity": "+100 bps -> +$54M NPV (+0.4%)"
-    },
-    {
-      "driver": "Discount Rate (WACC)",
-      "riskSharePct": 1,
-      "breakevenStatement": "Discount Rate (WACC) alone cannot clear the hurdle within its modeled range.",
-      "unitSensitivity": "+100 bps -> -$677M NPV (-4.5%)"
-    }
-  ],
-  "tailRiskComparison": {
-    "downsideCasePct": -137.1,
-    "correlatedStudentTCvar5Pct": -137.1,
-    "independentNormalDownsidePct": -150.48,
-    "naiveIndependentNormalCvar5Pct": -150.48,
-    "extraDownsideWhenRisksCombinePp": -13.38,
-    "additionalTailDownsidePp": -13.38,
-    "explanation": "Because bad outcomes tend to happen together, the downside case is -13.4 percentage points worse than if each driver moved on its own (correlated Student-t vs independent normal model)."
-  },
-  "flaggedDiligenceTickets": [
-    {
-      "issueKey": "CD-119",
-      "summary": "Clear CFIUS national security review and United Steelworkers labor agreement",
-      "driver": "CFIUS & Union Commitment Scope",
-      "jiraStatus": "Flagged",
-      "jiraAssignee": "Unassigned",
-      "hurdleDiligenceState": "flagged",
-      "isCritical": true,
-      "effect": "Widens CFIUS & Union Commitment Scope uncertainty range by 2x and blocks approval"
-    }
-  ],
-  "citationNote": "Computed from saved check #1 (Snapshot #1). Final risk sign-off stays with human reviewers."
-}
-```
-
-## Tool 6/9: `preview_macro_shock` (GET (read-only))
-- **Request payload:** `{"thesisId":"AVGO-VMW","nodeKey":"wacc","delta":150,"mode":"bps"}`
-
-```json
-{
-  "ok": true,
-  "snapshotNumber": 1,
-  "thesisId": "deal-avgo-vmw",
-  "code": "AVGO-VMW",
-  "persisted": false,
-  "appliedShock": {
-    "nodeKey": "wacc",
-    "label": "Discount Rate (WACC)",
-    "unit": "percent",
-    "mode": "absolute",
-    "delta": 0.015,
-    "baseValue": 0.0811,
-    "baseFormatted": "8.1%",
-    "shockedValue": 0.0961,
-    "shockedFormatted": "9.6%"
-  },
-  "before": {
-    "gateStatus": "CLEARED",
-    "gateLabel": "Clears hurdle",
-    "pHurdleMetPct": 91,
-    "downsideCasePct": -20.5,
-    "cvar5UpsidePct": -20.5,
-    "p50Price": 91652.34,
-    "p50UpsidePct": 32.06
-  },
-  "after": {
-    "gateStatus": "BLOCKED",
-    "gateLabel": "Blocked",
-    "pHurdleMetPct": 63,
-    "downsideCasePct": -34.43,
-    "cvar5UpsidePct": -34.43,
-    "p50Price": 73198.86,
-    "p50UpsidePct": 5.47,
-    "p10Price": 57109.18,
-    "p90Price": 93537.48
-  },
-  "deltaImpact": {
-    "gateTransition": "Clears hurdle -> Blocked",
-    "pHurdleMetPctChange": -28,
-    "cvar5UpsidePctChange": -13.93,
-    "p50PriceChange": -18453.48
-  },
-  "topVarianceDrivers": [
-    {
-      "nodeKey": "wacc",
-      "label": "Discount Rate (WACC)",
-      "varianceSharePct": 30.98,
-      "rankCorrelation": -0.6024,
-      "downsideImpactPct": 13.58,
-      "upsideImpactPct": -10.88,
-      "deltaPerUnitText": "+100 bps -> -$8.73B NPV (-12.6%)"
-    },
-    {
-      "nodeKey": "rev_cagr",
-      "label": "5Y Revenue Growth (CAGR)",
-      "varianceSharePct": 26.04,
-      "rankCorrelation": 0.5523,
-      "downsideImpactPct": -7.16,
-      "upsideImpactPct": 7.87,
-      "deltaPerUnitText": "+100 bps -> +$1.93B NPV (+2.8%)"
-    },
-    {
-      "nodeKey": "ebitda_margin",
-      "label": "Standalone EBITDA Margin (GAAP)",
-      "varianceSharePct": 17.19,
-      "rankCorrelation": 0.4487,
-      "downsideImpactPct": -8.25,
-      "upsideImpactPct": 8.25,
-      "deltaPerUnitText": "+100 bps -> +$1.88B NPV (+2.7%)"
-    },
-    {
-      "nodeKey": "synergy_realization",
-      "label": "Synergy Plan Toward $8.5B EBITDA Target",
-      "varianceSharePct": 11.98,
-      "rankCorrelation": 0.3746,
-      "downsideImpactPct": -7.69,
-      "upsideImpactPct": 7.69,
-      "deltaPerUnitText": "+10 pp -> +$2.81B NPV (+4.0%)"
-    }
-  ],
-  "gateProofs": [
-    {
-      "id": "rule_hurdle_prob",
-      "label": "Chance NPV is positive",
-      "status": "warn",
-      "actualText": "63%",
-      "thresholdText": ">= 75% (Blocked < 60%)",
-      "detail": "Inside At risk band (60% to 75%). Review required before approval."
-    },
-    {
-      "id": "rule_cvar5",
-      "label": "Downside case (worst 5% average)",
-      "status": "fail",
-      "actualText": "-34.4%",
-      "thresholdText": ">= -25.0%",
-      "detail": "Downside case (-34.4%) breaches committee loss limit (-25.0%)."
-    },
-    {
-      "id": "rule_critical_jira",
-      "label": "Critical Jira Diligence Gate",
-      "status": "pass",
-      "actualText": "0 blockers",
-      "thresholdText": "0 critical flagged",
-      "detail": "Zero flagged Jira due-diligence blockers linked to model assumptions."
-    },
-    {
-      "id": "rule_freshness",
-      "label": "Evidence freshness",
-      "status": "pass",
-      "actualText": "All current",
-      "thresholdText": "0 stale, 0 overdue",
-      "detail": "All assumptions verified within their review window and all Jira diligence checks on schedule."
-    }
-  ],
-  "simulationMeta": {
-    "trials": 5000,
-    "degreesOfFreedom": 5,
-    "seed": 20261222,
-    "durationMs": 99.03
   }
 }
 ```
 
-## Tool 7/9: `commit_macro_shock` (TRIGGER (confirmed write))
-- **Request payload:** `{"thesisId":"MARS-K","nodeKey":"wacc","delta":25,"mode":"bps"}`
-
+**Response (JSON-RPC 2.0):**
 ```json
 {
-  "ok": true,
-  "snapshotNumber": 2,
-  "thesisId": "deal-mars-k",
-  "code": "MARS-K",
-  "persisted": true,
-  "auditHashPrefix": "2e19c966fba18274",
-  "appliedShock": {
-    "nodeKey": "wacc",
-    "label": "Discount Rate (WACC)",
-    "unit": "percent",
-    "mode": "absolute",
-    "delta": 0.0025,
-    "baseValue": 0.0718,
-    "baseFormatted": "7.2%",
-    "shockedValue": 0.0743,
-    "shockedFormatted": "7.4%"
-  },
-  "before": {
-    "gateStatus": "BLOCKED",
-    "gateLabel": "Blocked",
-    "pHurdleMetPct": 56,
-    "downsideCasePct": -36.72,
-    "cvar5UpsidePct": -36.72,
-    "p50Price": 37050.53,
-    "p50UpsidePct": 2.49
-  },
-  "after": {
-    "gateStatus": "BLOCKED",
-    "gateLabel": "Blocked",
-    "pHurdleMetPct": 44,
-    "downsideCasePct": -39.38,
-    "cvar5UpsidePct": -39.38,
-    "p50Price": 35214.81,
-    "p50UpsidePct": -2.59,
-    "p10Price": 27197.54,
-    "p90Price": 45876.15
-  },
-  "deltaImpact": {
-    "gateTransition": "Blocked (unchanged)",
-    "pHurdleMetPctChange": -12,
-    "cvar5UpsidePctChange": -2.66,
-    "p50PriceChange": -1835.72
-  },
-  "topVarianceDrivers": [
-    {
-      "nodeKey": "wacc",
-      "label": "Discount Rate (WACC)",
-      "varianceSharePct": 33.97,
-      "rankCorrelation": -0.6172,
-      "downsideImpactPct": 14.93,
-      "upsideImpactPct": -11.45,
-      "deltaPerUnitText": "+100 bps -> -$5.84B NPV (-16.2%)"
-    },
-    {
-      "nodeKey": "ebitda_margin",
-      "label": "Snacking Adjusted EBITDA Margin",
-      "varianceSharePct": 32.32,
-      "rankCorrelation": 0.602,
-      "downsideImpactPct": -11.98,
-      "upsideImpactPct": 11.98,
-      "deltaPerUnitText": "+100 bps -> +$2.38B NPV (+6.6%)"
-    },
-    {
-      "nodeKey": "rev_cagr",
-      "label": "5Y Global Snacking Revenue CAGR",
-      "varianceSharePct": 26.29,
-      "rankCorrelation": 0.5429,
-      "downsideImpactPct": -6.23,
-      "upsideImpactPct": 6.65,
-      "deltaPerUnitText": "+100 bps -> +$1.30B NPV (+3.6%)"
-    },
-    {
-      "nodeKey": "term_growth",
-      "label": "Terminal Growth Rate",
-      "varianceSharePct": 6.4,
-      "rankCorrelation": 0.2679,
-      "downsideImpactPct": -5.77,
-      "upsideImpactPct": 6.88,
-      "deltaPerUnitText": "+100 bps -> +$6.62B NPV (+18.3%)"
+  "jsonrpc": "2.0",
+  "id": 6,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\"ok\":true,\"snapshotNumber\":1,\"snapshotHashPrefix\":\"ee4c230ab0fc\",\"dealCode\":\"MARS-K\",\"dealTitle\":\"Mars / Kellanova\",\"gateStatus\":\"DRIFT\",\"gateLabel\":\"At risk\",\"gateThresholdBand\":\"Below 50% chance of clearing is Blocked; 50% to 70% is At risk; 70% or above Clears hurdle (assuming downside case is within -50% and no critical diligence issue is flagged).\",\"verdict\":\"At risk: ~60% chance of positive NPV (target is 70%).\",\"chanceOfClearingPct\":58,\"requiredChancePct\":50,\"targetChancePct\":70,\"downsideCasePct\":-37.2,\"worst5PctAverage\":-37.2,\"openDiligenceIssues\":[],\"whatHasToBeTrue\":[{\"driver\":\"Discount Rate (WACC)\",\"key\":\"wacc\",\"today\":0.0718,\"todayFormatted\":\"7.2%\",\"threshold\":0.0734,\"thresholdFormatted\":\"7.3%\",\"direction\":\"above\",\"headroomPct\":2,\"varianceSharePct\":34,\"statement\":\"Deal fails if Discount Rate (WACC) rises above 7.3% (16 bps headroom).\"},{\"driver\":\"5Y Global Snacking Revenue CAGR\",\"key\":\"rev_cagr\",\"today\":0.045,\"todayFormatted\":\"4.5%\",\"threshold\":0.0359,\"thresholdFormatted\":\"3.6%\",\"direction\":\"below\",\"headroomPct\":-20,\"varianceSharePct\":31,\"statement\":\"Deal fails if 5Y Global Snacking Revenue CAGR falls below 3.6% (91 bps headroom).\"},{\"driver\":\"Snacking Adjusted EBITDA Margin\",\"key\":\"ebitda_margin\",\"today\":0.175,\"todayFormatted\":\"17.5%\",\"threshold\":0.17,\"thresholdFormatted\":\"17.0%\",\"direction\":\"below\",\"headroomPct\":-3,\"varianceSharePct\":30,\"statement\":\"Deal fails if Snacking Adjusted EBITDA Margin falls below 17.0% (50 bps headroom).\"},{\"driver\":\"Terminal Growth Rate\",\"key\":\"term_growth\",\"today\":0.025,\"todayFormatted\":\"2.5%\",\"threshold\":0.0227,\"thresholdFormatted\":\"2.3%\",\"direction\":\"below\",\"headroomPct\":-9,\"varianceSharePct\":6,\"statement\":\"Deal fails if Terminal Growth Rate falls below 2.3% (23 bps headroom).\"},{\"driver\":\"Procurement & Distribution Synergy\",\"key\":\"synergy_realization\",\"today\":1,\"todayFormatted\":\"1.00x\",\"threshold\":0.7616,\"thresholdFormatted\":\"0.76x\",\"direction\":\"below\",\"headroomPct\":-24,\"varianceSharePct\":1,\"statement\":\"Deal fails if Procurement & Distribution Synergy falls below 0.76x (23.8% headroom).\"}],\"citationNote\":\"All thresholds computed from saved check #1 (Snapshot #1).\"}"
+      }
+    ],
+    "isError": false,
+    "structuredContent": {
+      "ok": true,
+      "snapshotNumber": 1,
+      "snapshotHashPrefix": "ee4c230ab0fc",
+      "dealCode": "MARS-K",
+      "dealTitle": "Mars / Kellanova",
+      "gateStatus": "DRIFT",
+      "gateLabel": "At risk",
+      "gateThresholdBand": "Below 50% chance of clearing is Blocked; 50% to 70% is At risk; 70% or above Clears hurdle (assuming downside case is within -50% and no critical diligence issue is flagged).",
+      "verdict": "At risk: ~60% chance of positive NPV (target is 70%).",
+      "chanceOfClearingPct": 58,
+      "requiredChancePct": 50,
+      "targetChancePct": 70,
+      "downsideCasePct": -37.2,
+      "worst5PctAverage": -37.2,
+      "openDiligenceIssues": [],
+      "whatHasToBeTrue": [
+        {
+          "driver": "Discount Rate (WACC)",
+          "key": "wacc",
+          "today": 0.0718,
+          "todayFormatted": "7.2%",
+          "threshold": 0.0734,
+          "thresholdFormatted": "7.3%",
+          "direction": "above",
+          "headroomPct": 2,
+          "varianceSharePct": 34,
+          "statement": "Deal fails if Discount Rate (WACC) rises above 7.3% (16 bps headroom)."
+        },
+        {
+          "driver": "5Y Global Snacking Revenue CAGR",
+          "key": "rev_cagr",
+          "today": 0.045,
+          "todayFormatted": "4.5%",
+          "threshold": 0.0359,
+          "thresholdFormatted": "3.6%",
+          "direction": "below",
+          "headroomPct": -20,
+          "varianceSharePct": 31,
+          "statement": "Deal fails if 5Y Global Snacking Revenue CAGR falls below 3.6% (91 bps headroom)."
+        },
+        {
+          "driver": "Snacking Adjusted EBITDA Margin",
+          "key": "ebitda_margin
+... [truncated in Markdown summary; full verbatim JSON-RPC response saved in qa/v6-proof/V6-4/live-mcp-transcript.json]
+```
+
+## 5. biggest_risk (NSC-USS)
+- **HTTP Status:** `200` | **Latency:** `3219 ms`
+
+**Request (JSON-RPC 2.0):**
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 7,
+  "method": "tools/call",
+  "params": {
+    "name": "biggest_risk",
+    "arguments": {
+      "thesisId": "NSC-USS"
     }
-  ],
-  "gateProofs": [
-    {
-      "id": "rule_hurdle_prob",
-      "label": "Chance NPV is positive",
-      "status": "fail",
-      "actualText": "44%",
-      "thresholdText": ">= 75% (Blocked < 60%)",
-      "detail": "Below committee minimum (44% < 60%) for positive NPV (IRR > 7.4% hurdle). Deal blocked."
-    },
-    {
-      "id": "rule_cvar5",
-      "label": "Downside case (worst 5% average)",
-      "status": "fail",
-      "actualText": "-39.4%",
-      "thresholdText": ">= -25.0%",
-      "detail": "Downside case (-39.4%) breaches committee loss limit (-25.0%)."
-    },
-    {
-      "id": "rule_critical_jira",
-      "label": "Critical Jira Diligence Gate",
-      "status": "pass",
-      "actualText": "0 blockers",
-      "thresholdText": "0 critical flagged",
-      "detail": "Zero flagged Jira due-diligence blockers linked to model assumptions."
-    },
-    {
-      "id": "rule_freshness",
-      "label": "Evidence freshness",
-      "status": "pass",
-      "actualText": "All current",
-      "thresholdText": "0 stale, 0 overdue",
-      "detail": "All assumptions verified within their review window and all Jira diligence checks on schedule."
-    }
-  ],
-  "simulationMeta": {
-    "trials": 5000,
-    "degreesOfFreedom": 5,
-    "seed": 20261222,
-    "durationMs": 76.22
   }
 }
 ```
 
-## Tool 8/9: `create_diligence_task` (CREATE)
-- **Request payload:** `{"thesisId":"ADBE-FIGMA","nodeKey":"rev_cagr","summary":"Verify UK CMA Phase 2 remedy timeline","isCritical":"true"}`
-
+**Response (JSON-RPC 2.0):**
 ```json
 {
-  "ok": true,
-  "snapshotNumber": 2,
-  "thesisId": "deal-adbe-figma",
-  "code": "ADBE-FIGMA",
-  "issueKey": "CD-128",
-  "summary": "Verify UK CMA Phase 2 remedy timeline",
-  "boundNodeKey": "rev_cagr",
-  "boundNodeLabel": "7Y ARR & Revenue Growth (CAGR)",
-  "isCritical": true,
-  "initialVarianceMultiplier": 1.25,
-  "gateTransition": "Blocked (unchanged)",
-  "metrics": {
-    "pHurdleMetPct": 10,
-    "downsideCasePct": -83.89,
-    "cvar5UpsidePct": -83.89,
-    "cvar5ChangePct": -1.45,
-    "openBlockerCount": 1
-  },
-  "auditHashPrefix": "2b531f7dae0ffb59",
-  "message": "Created Jira diligence task CD-128 bound to 7Y ARR & Revenue Growth (CAGR) (rev_cagr)."
+  "jsonrpc": "2.0",
+  "id": 7,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\"ok\":true,\"snapshotNumber\":1,\"snapshotHashPrefix\":\"69f9d003a53c\",\"dealCode\":\"NSC-USS\",\"dealTitle\":\"Nippon Steel / U.S. Steel (Cross-Border JPY/USD)\",\"gateStatus\":\"BLOCKED\",\"gateLabel\":\"Blocked\",\"gateThresholdBand\":\"Below 50% chance of clearing is Blocked; 50% to 70% is At risk; 70% or above Clears hurdle (assuming downside case is within -50% and no critical diligence issue is flagged).\",\"verdict\":\"Approval blocked: ~35% chance of positive NPV (committee minimum is 50%); downside case averages -85.5% (limit is -50%).\",\"topRiskDrivers\":[{\"driver\":\"Through-Cycle Steel EBITDA Margin\",\"riskSharePct\":62,\"breakevenStatement\":\"Needs Through-Cycle Steel EBITDA Margin above 17.5% to clear (today 11.8%).\",\"unitSensitivity\":\"+100 bps -> +$1.89B NPV (+12.6%)\"},{\"driver\":\"5Y Steel Revenue Growth (CAGR)\",\"riskSharePct\":31,\"breakevenStatement\":\"5Y Steel Revenue Growth (CAGR) alone cannot clear the hurdle within its modeled range.\",\"unitSensitivity\":\"+100 bps -> +$455M NPV (+3.0%)\"},{\"driver\":\"Discount Rate (WACC)\",\"riskSharePct\":5,\"breakevenStatement\":\"Discount Rate (WACC) alone cannot clear the hurdle within its modeled range.\",\"unitSensitivity\":\"+100 bps -> -$1.68B NPV (-11.1%)\"}],\"tailRiskComparison\":{\"downsideCasePct\":-85.45,\"correlatedStudentTCvar5Pct\":-85.45,\"independentNormalDownsidePct\":-85.47,\"naiveIndependentNormalCvar5Pct\":-85.47,\"extraDownsideWhenRisksCombinePp\":-0.02,\"additionalTailDownsidePp\":-0.02,\"explanation\":\"Because bad outcomes tend to happen together, the downside case is -0.0 percentage points worse than if each driver moved on its own (correlated Student-t vs independent normal model).\"},\"flaggedDiligenceTickets\":[],\"citationNote\":\"Computed from saved check #1 (Snapshot #1). Final risk sign-off stays with human reviewers.\"}"
+      }
+    ],
+    "isError": false,
+    "structuredContent": {
+      "ok": true,
+      "snapshotNumber": 1,
+      "snapshotHashPrefix": "69f9d003a53c",
+      "dealCode": "NSC-USS",
+      "dealTitle": "Nippon Steel / U.S. Steel (Cross-Border JPY/USD)",
+      "gateStatus": "BLOCKED",
+      "gateLabel": "Blocked",
+      "gateThresholdBand": "Below 50% chance of clearing is Blocked; 50% to 70% is At risk; 70% or above Clears hurdle (assuming downside case is within -50% and no critical diligence issue is flagged).",
+      "verdict": "Approval blocked: ~35% chance of positive NPV (committee minimum is 50%); downside case averages -85.5% (limit is -50%).",
+      "topRiskDrivers": [
+        {
+          "driver": "Through-Cycle Steel EBITDA Margin",
+          "riskSharePct": 62,
+          "breakevenStatement": "Needs Through-Cycle Steel EBITDA Margin above 17.5% to clear (today 11.8%).",
+          "unitSensitivity": "+100 bps -> +$1.89B NPV (+12.6%)"
+        },
+        {
+          "driver": "5Y Steel Revenue Growth (CAGR)",
+          "riskSharePct": 31,
+          "breakevenStatement": "5Y Steel Revenue Growth (CAGR) alone cannot clear the hurdle within its modeled range.",
+          "unitSensitivity": "+100 bps -> +$455M NPV (+3.0%)"
+        },
+        {
+          "driver": "Discount Rate (WACC)",
+          "riskSharePct": 5,
+          "breakevenStatement": "Discount Rate (WACC) alone cannot clear the hurdle within its modeled range.",
+          "unitSensitivity": "+100 bps -> -$1.68B NPV (-11.1%)"
+        }
+      ],
+      "tailRiskComparison": {
+        "downsideCasePct": -85.45,
+        "correlatedStudentTCvar5Pct": -85.45,
+        "independentNormalDownsidePct": -85.47,
+        "naiveIndependentNormalCvar5Pct": -85.47,
+        "extraDownsideWhenRisksCombinePp": -0.02,
+        "additionalTailDownsidePp": -0.02,
+        "explanation": "Because bad outcomes tend to happen together, the downside case is -0.0 percentage points worse than if each driver moved on its own (correlated Student-t vs independent normal model)."
+      },
+      "flaggedDiligenceTickets": [],
+      "citationNote": "Computed from saved check #1 (Snapshot #1). Final risk sign-off stays with human reviewers."
+    }
+  }
 }
 ```
 
-## Tool 9/9: `draft_ic_summary` (GET)
-- **Request payload:** `{"thesisId":"AVGO-VMW"}`
+## 6. preview_macro_shock (AVGO-VMW WACC +1.5pp)
+- **HTTP Status:** `200` | **Latency:** `4463 ms`
 
+**Request (JSON-RPC 2.0):**
 ```json
 {
-  "ok": true,
-  "snapshotNumber": 1,
-  "snapshotHashPrefix": "29dc7da7af6a",
-  "dealCode": "AVGO-VMW",
-  "gateStatus": "CLEARED",
-  "markdownSummary": "## Investment Committee Summary: Broadcom / VMware (AVGO-VMW)\n- **Approval Gate Status:** Clears hurdle (Snapshot #1, verified `29dc7da7af6a`)\n- **Verdict:** Clears hurdle: ~90% chance of positive NPV (15.0% IRR vs 8.1% hurdle), downside case -20.5%, zero open blockers.\n- **Deal Value vs Price Paid ($69.4B):** Median $91.7B (+32.1% NPV/Price), P10 to P90 range $70.1B to $121.5B.\n- **Downside case (average of worst 5% of scenarios):** -20.5% (committee limit: -25%).\n- **What Has to Be True:**\n  - Deal fails if Discount Rate (WACC) rises above 8.5% (43 bps headroom).\n  - Deal fails if 5Y Revenue Growth (CAGR) falls below 4.1% (236 bps headroom).\n  - Deal fails if Standalone EBITDA Margin (GAAP) falls below 25.1% (211 bps headroom).\n- **Since Last Committee Review:** No material change since snapshot #1.\n- **Decision Authority:** Draft summary for human Investment Committee sign-off."
+  "jsonrpc": "2.0",
+  "id": 8,
+  "method": "tools/call",
+  "params": {
+    "name": "preview_macro_shock",
+    "arguments": {
+      "thesisId": "AVGO-VMW",
+      "nodeKey": "wacc",
+      "delta": 0.015
+    }
+  }
 }
+```
+
+**Response (JSON-RPC 2.0):**
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 8,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\"ok\":true,\"snapshotNumber\":2,\"thesisId\":\"deal-avgo-vmw\",\"code\":\"AVGO-VMW\",\"persisted\":false,\"appliedShock\":{\"nodeKey\":\"wacc\",\"label\":\"Discount Rate (WACC)\",\"unit\":\"percent\",\"mode\":\"absolute\",\"delta\":0.015,\"baseValue\":0.0811,\"baseFormatted\":\"8.1%\",\"shockedValue\":0.0961,\"shockedFormatted\":\"9.6%\"},\"before\":{\"gateStatus\":\"CLEARED\",\"gateLabel\":\"Clears hurdle\",\"pHurdleMetPct\":92,\"downsideCasePct\":-17.03,\"cvar5UpsidePct\":-17.03,\"p50Price\":92207.02,\"p50UpsidePct\":32.86},\"after\":{\"gateStatus\":\"DRIFT\",\"gateLabel\":\"At risk\",\"pHurdleMetPct\":64,\"downsideCasePct\":-31.21,\"cvar5UpsidePct\":-31.21,\"p50Price\":73774.41,\"p50UpsidePct\":6.3,\"p10Price\":58791.02,\"p90Price\":93543.42},\"deltaImpact\":{\"gateTransition\":\"Clears hurdle -> At risk\",\"pHurdleMetPctChange\":-28,\"cvar5UpsidePctChange\":-14.18,\"p50PriceChange\":-18432.61},\"topVarianceDrivers\":[{\"nodeKey\":\"wacc\",\"label\":\"Discount Rate (WACC)\",\"varianceSharePct\":34.05,\"rankCorrelation\":-0.6345,\"downsideImpactPct\":13.61,\"upsideImpactPct\":-10.9,\"deltaPerUnitText\":\"+100 bps -> -$8.75B NPV (-12.6%)\"},{\"nodeKey\":\"rev_cagr\",\"label\":\"5Y Revenue Growth (CAGR)\",\"varianceSharePct\":29.56,\"rankCorrelation\":0.5912,\"downsideImpactPct\":-7.28,\"upsideImpactPct\":8.02,\"deltaPerUnitText\":\"+100 bps -> +$1.97B NPV (+2.8%)\"},{\"nodeKey\":\"ebitda_margin\",\"label\":\"Standalone EBITDA Margin (GAAP)\",\"varianceSharePct\":19.41,\"rankCorrelation\":0.4791,\"downsideImpactPct\":-8.25,\"upsideImpactPct\":8.25,\"deltaPerUnitText\":\"+100 bps -> +$1.88B NPV (+2.7%)\"},{\"nodeKey\":\"synergy_realization\",\"label\":\"Synergy Plan Toward $8.5B EBITDA Target\",\"varianceSharePct\":7.84,\"rankCorrelation\":0.3044,\"downsideImpactPct\":-6.15,\"upsideImpactPct\":6.15,\"deltaPerUnitText\":\"+10 pp -> +$2.81B NPV (+4.0%)\"}],\"gateProofs\":[{\"id\":\"rule_hurdle_prob\",\"label\":\"Chance NPV is positive\",\"status\":\"warn\",\"actualText\":\"64%\",\"thresholdText\":\">= 70% (Blocked < 50%)\",\"detail\":\"Inside At risk band (50% to 70%). Review required before approval.\"},{\"id\":\"rule_cvar5\",\"label\":\"Downside case (worst 5% average)\",\"status\":\"pass\",\"actualText\":\"-31.2%\",\"thresholdText\":\">= -50.0%\",\"detail\":\"Average outcome across worst 5% of scenarios (-31.2%) stays within committee limit (-50.0%).\"},{\"id\":\"rule_critical_jira\",\"label\":\"Critical Jira Diligence Gate\",\"status\":\"pass\",\"actualText\":\"0 blockers\",\"thresholdText\":\"0 critical flagged\",\"detail\":\"Zero flagged Jira due-diligence blockers linked to model assumptions.\"},{\"id\":\"rule_freshness\",\"label\":\"Evidence freshness\",\"status\":\"pass\",\"actualText\":\"All current\",\"thresholdText\":\"0 stale, 0 overdue\",\"detail\":\"All assumptions verified within their review window and all Jira diligence checks on schedule.\"}],\"simulationMeta\":{\"trials\":5000,\"degreesOfFreedom\":5,\"seed\":20261222,\"durationMs\":1177.08}}"
+      }
+    ],
+    "isError": false,
+    "structuredContent": {
+      "ok": true,
+      "snapshotNumber": 2,
+      "thesisId": "deal-avgo-vmw",
+      "code": "AVGO-VMW",
+      "persisted": false,
+      "appliedShock": {
+        "nodeKey": "wacc",
+        "label": "Discount Rate (WACC)",
+        "unit": "percent",
+        "mode": "absolute",
+        "delta": 0.015,
+        "baseValue": 0.0811,
+        "baseFormatted": "8.1%",
+        "shockedValue": 0.0961,
+        "shockedFormatted": "9.6%"
+      },
+      "before": {
+        "gateStatus": "CLEARED",
+        "gateLabel": "Clears hurdle",
+        "pHurdleMetPct": 92,
+        "downsideCasePct": -17.03,
+        "cvar5UpsidePct": -17.03,
+        "p50Price": 92207.02,
+        "p50UpsidePct": 32.86
+      },
+      "after": {
+        "gateStatus": "DRIFT",
+        "gateLabel": "At risk",
+        "pHurdleMetPct": 64,
+        "downsideCasePct": -31.21,
+        "cvar5UpsidePct": -31.21,
+        "p50Price": 73774.41,
+        "p50UpsidePct": 6.3,
+        "p10Price": 58791.02,
+        "p90Price": 93543.42
+      },
+     
+... [truncated in Markdown summary; full verbatim JSON-RPC response saved in qa/v6-proof/V6-4/live-mcp-transcript.json]
+```
+
+## 7. draft_ic_summary (AVGO-VMW)
+- **HTTP Status:** `200` | **Latency:** `2951 ms`
+
+**Request (JSON-RPC 2.0):**
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 9,
+  "method": "tools/call",
+  "params": {
+    "name": "draft_ic_summary",
+    "arguments": {
+      "thesisId": "AVGO-VMW"
+    }
+  }
+}
+```
+
+**Response (JSON-RPC 2.0):**
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 9,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\"ok\":true,\"snapshotNumber\":2,\"snapshotHashPrefix\":\"62960727d27c\",\"dealCode\":\"AVGO-VMW\",\"gateStatus\":\"CLEARED\",\"markdownSummary\":\"## Investment Committee Summary: Broadcom / VMware (AVGO-VMW)\\n- **Approval Gate Status:** Clears hurdle (Snapshot #2, verified `62960727d27c`)\\n- **Verdict:** Clears hurdle: ~90% chance of positive NPV (15.0% IRR vs 8.1% hurdle), downside case -17.0%, zero open blockers.\\n- **Deal Value vs Price Paid ($69.4B):** Median $92.2B (+32.9% NPV/Price), P10 to P90 range $71.8B to $121.7B.\\n- **Downside case (average of worst 5% of scenarios):** -17.0% (committee limit: -50%).\\n- **What Has to Be True:**\\n  - Deal fails if Discount Rate (WACC) rises above 10.1% (196 bps headroom).\\n  - Deal fails if 5Y Revenue Growth (CAGR) falls below -4.5% (1103 bps headroom).\\n  - Deal fails if Standalone EBITDA Margin (GAAP) falls below 17.5% (970 bps headroom).\\n- **Since Last Committee Review:** No material change since snapshot #1.\\n- **Decision Authority:** Draft summary for human Investment Committee sign-off.\"}"
+      }
+    ],
+    "isError": false,
+    "structuredContent": {
+      "ok": true,
+      "snapshotNumber": 2,
+      "snapshotHashPrefix": "62960727d27c",
+      "dealCode": "AVGO-VMW",
+      "gateStatus": "CLEARED",
+      "markdownSummary": "## Investment Committee Summary: Broadcom / VMware (AVGO-VMW)\n- **Approval Gate Status:** Clears hurdle (Snapshot #2, verified `62960727d27c`)\n- **Verdict:** Clears hurdle: ~90% chance of positive NPV (15.0% IRR vs 8.1% hurdle), downside case -17.0%, zero open blockers.\n- **Deal Value vs Price Paid ($69.4B):** Median $92.2B (+32.9% NPV/Price), P10 to P90 range $71.8B to $121.7B.\n- **Downside case (average of worst 5% of scenarios):** -17.0% (committee limit: -50%).\n- **What Has to Be True:**\n  - Deal fails if Discount Rate (WACC) rises above 10.1% (196 bps headroom).\n  - Deal fails if 5Y Revenue Growth (CAGR) falls below -4.5% (1103 bps headroom).\n  - Deal fails if Standalone EBITDA Margin (GAAP) falls below 17.5% (970 bps headroom).\n- **Since Last Committee Review:** No material change since snapshot #1.\n- **Decision Authority:** Draft summary for human Investment Committee sign-off."
+    }
+  }
+}
+```
+
+## 8. commit_macro_shock (AVGO-VMW +0.5pp test)
+- **HTTP Status:** `200` | **Latency:** `8309 ms`
+
+**Request (JSON-RPC 2.0):**
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 10,
+  "method": "tools/call",
+  "params": {
+    "name": "commit_macro_shock",
+    "arguments": {
+      "thesisId": "AVGO-VMW",
+      "nodeKey": "wacc",
+      "delta": 0.005,
+      "reason": "V6 live OAuth MCP tool verification (immediately reverted to baseline)"
+    }
+  }
+}
+```
+
+**Response (JSON-RPC 2.0):**
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 10,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\"ok\":true,\"snapshotNumber\":3,\"thesisId\":\"deal-avgo-vmw\",\"code\":\"AVGO-VMW\",\"persisted\":true,\"auditHashPrefix\":\"025fa30ed7feff59\",\"appliedShock\":{\"nodeKey\":\"wacc\",\"label\":\"Discount Rate (WACC)\",\"unit\":\"percent\",\"mode\":\"absolute\",\"delta\":0.005,\"baseValue\":0.0811,\"baseFormatted\":\"8.1%\",\"shockedValue\":0.08610000000000001,\"shockedFormatted\":\"8.6%\"},\"before\":{\"gateStatus\":\"CLEARED\",\"gateLabel\":\"Clears hurdle\",\"pHurdleMetPct\":92,\"downsideCasePct\":-17.03,\"cvar5UpsidePct\":-17.03,\"p50Price\":92207.02,\"p50UpsidePct\":32.86},\"after\":{\"gateStatus\":\"CLEARED\",\"gateLabel\":\"Clears hurdle\",\"pHurdleMetPct\":86,\"downsideCasePct\":-22.32,\"cvar5UpsidePct\":-22.32,\"p50Price\":85164.92,\"p50UpsidePct\":22.72,\"p10Price\":66895.14,\"p90Price\":110777.02},\"deltaImpact\":{\"gateTransition\":\"Clears hurdle (unchanged)\",\"pHurdleMetPctChange\":-6,\"cvar5UpsidePctChange\":-5.29,\"p50PriceChange\":-7042.1},\"topVarianceDrivers\":[{\"nodeKey\":\"wacc\",\"label\":\"Discount Rate (WACC)\",\"varianceSharePct\":38.37,\"rankCorrelation\":-0.6708,\"downsideImpactPct\":18.36,\"upsideImpactPct\":-14.2,\"deltaPerUnitText\":\"+100 bps -> -$11.36B NPV (-16.4%)\"},{\"nodeKey\":\"rev_cagr\",\"label\":\"5Y Revenue Growth (CAGR)\",\"varianceSharePct\":28.5,\"rankCorrelation\":0.5781,\"downsideImpactPct\":-8.63,\"upsideImpactPct\":9.52,\"deltaPerUnitText\":\"+100 bps -> +$2.34B NPV (+3.4%)\"},{\"nodeKey\":\"ebitda_margin\",\"label\":\"Standalone EBITDA Margin (GAAP)\",\"varianceSharePct\":17.44,\"rankCorrelation\":0.4522,\"downsideImpactPct\":-9.63,\"upsideImpactPct\":9.63,\"deltaPerUnitText\":\"+100 bps -> +$2.20B NPV (+3.2%)\"},{\"nodeKey\":\"synergy_realization\",\"label\":\"Synergy Plan Toward $8.5B EBITDA Target\",\"varianceSharePct\":6.61,\"rankCorrelation\":0.2783,\"downsideImpactPct\":-6.94,\"upsideImpactPct\":6.94,\"deltaPerUnitText\":\"+10 pp -> +$3.17B NPV (+4.6%)\"}],\"gateProofs\":[{\"id\":\"rule_hurdle_prob\",\"label\":\"Chance NPV is positive\",\"status\":\"pass\",\"actualText\":\"86%\",\"thresholdText\":\">= 70% (Blocked < 50%)\",\"detail\":\"Clears committee target (>= 70%) for positive NPV (IRR > 8.6% hurdle).\"},{\"id\":\"rule_cvar5\",\"label\":\"Downside case (worst 5% average)\",\"status\":\"pass\",\"actualText\":\"-22.3%\",\"thresholdText\":\">= -50.0%\",\"detail\":\"Average outcome across worst 5% of scenarios (-22.3%) stays within committee limit (-50.0%).\"},{\"id\":\"rule_critical_jira\",\"label\":\"Critical Jira Diligence Gate\",\"status\":\"pass\",\"actualText\":\"0 blockers\",\"thresholdText\":\"0 critical flagged\",\"detail\":\"Zero flagged Jira due-diligence blockers linked to model assumptions.\"},{\"id\":\"rule_freshness\",\"label\":\"Evidence freshness\",\"status\":\"pass\",\"actualText\":\"All current\",\"thresholdText\":\"0 stale, 0 overdue\",\"detail\":\"All assumptions verified within their review window and all Jira diligence checks on schedule.\"}],\"simulationMeta\":{\"trials\":5000,\"degreesOfFreedom\":5,\"seed\":20261222,\"durationMs\":1165.1}}"
+      }
+    ],
+    "isError": false,
+    "structuredContent": {
+      "ok": true,
+      "snapshotNumber": 3,
+      "thesisId": "deal-avgo-vmw",
+      "code": "AVGO-VMW",
+      "persisted": true,
+      "auditHashPrefix": "025fa30ed7feff59",
+      "appliedShock": {
+        "nodeKey": "wacc",
+        "label": "Discount Rate (WACC)",
+        "unit": "percent",
+        "mode": "absolute",
+        "delta": 0.005,
+        "baseValue": 0.0811,
+        "baseFormatted": "8.1%",
+        "shockedValue": 0.08610000000000001,
+        "shockedFormatted": "8.6%"
+      },
+      "before": {
+        "gateStatus": "CLEARED",
+        "gateLabel": "Clears hurdle",
+        "pHurdleMetPct": 92,
+        "downsideCasePct": -17.03,
+        "cvar5UpsidePct": -17.03,
+        "p50Price": 92207.02,
+        "p50UpsidePct": 32.86
+      },
+      "after": {
+        "gateStatus": "CLEARED",
+        "gateLabel": "Clears hurdle",
+        "pHurdleMetPct": 86,
+        "downsideCasePct": -22.32,
+        "cvar5UpsidePct": -22.32,
+  
+... [truncated in Markdown summary; full verbatim JSON-RPC response saved in qa/v6-proof/V6-4/live-mcp-transcript.json]
+```
+
+## 8b. commit_macro_shock (revert AVGO-VMW to 0)
+- **HTTP Status:** `200` | **Latency:** `4189 ms`
+
+**Request (JSON-RPC 2.0):**
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 11,
+  "method": "tools/call",
+  "params": {
+    "name": "commit_macro_shock",
+    "arguments": {
+      "thesisId": "AVGO-VMW",
+      "nodeKey": "wacc",
+      "delta": 0,
+      "reason": "Revert V6 live OAuth MCP verification shock to baseline"
+    }
+  }
+}
+```
+
+**Response (JSON-RPC 2.0):**
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 11,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\"ok\":true,\"snapshotNumber\":4,\"thesisId\":\"deal-avgo-vmw\",\"code\":\"AVGO-VMW\",\"persisted\":true,\"auditHashPrefix\":\"a46dd9ed458c61a9\",\"appliedShock\":{\"nodeKey\":\"wacc\",\"label\":\"Discount Rate (WACC)\",\"unit\":\"percent\",\"mode\":\"absolute\",\"delta\":0,\"baseValue\":0.0811,\"baseFormatted\":\"8.1%\",\"shockedValue\":0.0811,\"shockedFormatted\":\"8.1%\"},\"before\":{\"gateStatus\":\"CLEARED\",\"gateLabel\":\"Clears hurdle\",\"pHurdleMetPct\":86,\"downsideCasePct\":-22.32,\"cvar5UpsidePct\":-22.32,\"p50Price\":85164.92,\"p50UpsidePct\":22.72},\"after\":{\"gateStatus\":\"CLEARED\",\"gateLabel\":\"Clears hurdle\",\"pHurdleMetPct\":92,\"downsideCasePct\":-17.03,\"cvar5UpsidePct\":-17.03,\"p50Price\":92207.02,\"p50UpsidePct\":32.86,\"p10Price\":71822.74,\"p90Price\":121745.37},\"deltaImpact\":{\"gateTransition\":\"Clears hurdle (unchanged)\",\"pHurdleMetPctChange\":6,\"cvar5UpsidePctChange\":5.29,\"p50PriceChange\":7042.1},\"topVarianceDrivers\":[{\"nodeKey\":\"wacc\",\"label\":\"Discount Rate (WACC)\",\"varianceSharePct\":40.83,\"rankCorrelation\":-0.6903,\"downsideImpactPct\":21.75,\"upsideImpactPct\":-16.45,\"deltaPerUnitText\":\"+100 bps -> -$13.15B NPV (-18.9%)\"},{\"nodeKey\":\"rev_cagr\",\"label\":\"5Y Revenue Growth (CAGR)\",\"varianceSharePct\":27.77,\"rankCorrelation\":0.5693,\"downsideImpactPct\":-9.49,\"upsideImpactPct\":10.47,\"deltaPerUnitText\":\"+100 bps -> +$2.57B NPV (+3.7%)\"},{\"nodeKey\":\"ebitda_margin\",\"label\":\"Standalone EBITDA Margin (GAAP)\",\"varianceSharePct\":16.32,\"rankCorrelation\":0.4363,\"downsideImpactPct\":-10.5,\"upsideImpactPct\":10.5,\"deltaPerUnitText\":\"+100 bps -> +$2.40B NPV (+3.5%)\"},{\"nodeKey\":\"synergy_realization\",\"label\":\"Synergy Plan Toward $8.5B EBITDA Target\",\"varianceSharePct\":5.96,\"rankCorrelation\":0.2636,\"downsideImpactPct\":-7.41,\"upsideImpactPct\":7.41,\"deltaPerUnitText\":\"+10 pp -> +$3.38B NPV (+4.9%)\"}],\"gateProofs\":[{\"id\":\"rule_hurdle_prob\",\"label\":\"Chance NPV is positive\",\"status\":\"pass\",\"actualText\":\"92%\",\"thresholdText\":\">= 70% (Blocked < 50%)\",\"detail\":\"Clears committee target (>= 70%) for positive NPV (IRR > 8.1% hurdle).\"},{\"id\":\"rule_cvar5\",\"label\":\"Downside case (worst 5% average)\",\"status\":\"pass\",\"actualText\":\"-17.0%\",\"thresholdText\":\">= -50.0%\",\"detail\":\"Average outcome across worst 5% of scenarios (-17.0%) stays within committee limit (-50.0%).\"},{\"id\":\"rule_critical_jira\",\"label\":\"Critical Jira Diligence Gate\",\"status\":\"pass\",\"actualText\":\"0 blockers\",\"thresholdText\":\"0 critical flagged\",\"detail\":\"Zero flagged Jira due-diligence blockers linked to model assumptions.\"},{\"id\":\"rule_freshness\",\"label\":\"Evidence freshness\",\"status\":\"pass\",\"actualText\":\"All current\",\"thresholdText\":\"0 stale, 0 overdue\",\"detail\":\"All assumptions verified within their review window and all Jira diligence checks on schedule.\"}],\"simulationMeta\":{\"trials\":5000,\"degreesOfFreedom\":5,\"seed\":20261222,\"durationMs\":1157.88}}"
+      }
+    ],
+    "isError": false,
+    "structuredContent": {
+      "ok": true,
+      "snapshotNumber": 4,
+      "thesisId": "deal-avgo-vmw",
+      "code": "AVGO-VMW",
+      "persisted": true,
+      "auditHashPrefix": "a46dd9ed458c61a9",
+      "appliedShock": {
+        "nodeKey": "wacc",
+        "label": "Discount Rate (WACC)",
+        "unit": "percent",
+        "mode": "absolute",
+        "delta": 0,
+        "baseValue": 0.0811,
+        "baseFormatted": "8.1%",
+        "shockedValue": 0.0811,
+        "shockedFormatted": "8.1%"
+      },
+      "before": {
+        "gateStatus": "CLEARED",
+        "gateLabel": "Clears hurdle",
+        "pHurdleMetPct": 86,
+        "downsideCasePct": -22.32,
+        "cvar5UpsidePct": -22.32,
+        "p50Price": 85164.92,
+        "p50UpsidePct": 22.72
+      },
+      "after": {
+        "gateStatus": "CLEARED",
+        "gateLabel": "Clears hurdle",
+        "pHurdleMetPct": 92,
+        "downsideCasePct": -17.03,
+        "cvar5UpsidePct": -17.03,
+        "p50Price": 92207.02,
+     
+... [truncated in Markdown summary; full verbatim JSON-RPC response saved in qa/v6-proof/V6-4/live-mcp-transcript.json]
+```
+
+## 9. create_diligence_task (AVGO-VMW test check)
+- **HTTP Status:** `200` | **Latency:** `8839 ms`
+
+**Request (JSON-RPC 2.0):**
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 12,
+  "method": "tools/call",
+  "params": {
+    "name": "create_diligence_task",
+    "arguments": {
+      "thesisId": "AVGO-VMW",
+      "nodeKey": "ebitda_margin",
+      "summary": "V6 OAuth MCP live verification diligence check (low impact)",
+      "impactLevel": "low",
+      "isCritical": false
+    }
+  }
+}
+```
+
+**Response (JSON-RPC 2.0):**
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 12,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\"ok\":true,\"snapshotNumber\":5,\"thesisId\":\"deal-avgo-vmw\",\"code\":\"AVGO-VMW\",\"issueKey\":\"CD-239\",\"summary\":\"V6 OAuth MCP live verification diligence check (low impact)\",\"boundNodeKey\":\"ebitda_margin\",\"boundNodeLabel\":\"Standalone EBITDA Margin (GAAP)\",\"isCritical\":false,\"initialVarianceMultiplier\":1.25,\"gateTransition\":\"Clears hurdle (unchanged)\",\"metrics\":{\"pHurdleMetPct\":91,\"downsideCasePct\":-18.89,\"cvar5UpsidePct\":-18.89,\"cvar5ChangePct\":-1.86,\"openBlockerCount\":0},\"auditHashPrefix\":\"a773b13dc46ec8a3\",\"message\":\"Created Jira diligence task CD-239 bound to Standalone EBITDA Margin (GAAP) (ebitda_margin).\"}"
+      }
+    ],
+    "isError": false,
+    "structuredContent": {
+      "ok": true,
+      "snapshotNumber": 5,
+      "thesisId": "deal-avgo-vmw",
+      "code": "AVGO-VMW",
+      "issueKey": "CD-239",
+      "summary": "V6 OAuth MCP live verification diligence check (low impact)",
+      "boundNodeKey": "ebitda_margin",
+      "boundNodeLabel": "Standalone EBITDA Margin (GAAP)",
+      "isCritical": false,
+      "initialVarianceMultiplier": 1.25,
+      "gateTransition": "Clears hurdle (unchanged)",
+      "metrics": {
+        "pHurdleMetPct": 91,
+        "downsideCasePct": -18.89,
+        "cvar5UpsidePct": -18.89,
+        "cvar5ChangePct": -1.86,
+        "openBlockerCount": 0
+      },
+      "auditHashPrefix": "a773b13dc46ec8a3",
+      "message": "Created Jira diligence task CD-239 bound to Standalone EBITDA Margin (GAAP) (ebitda_margin)."
+    }
+  }
+}
+```
+
+## 10. check_ic_gate (unknown deal AAPL-NFLX refusal)
+- **HTTP Status:** `200` | **Latency:** `6456 ms`
+
+**Request (JSON-RPC 2.0):**
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 13,
+  "method": "tools/call",
+  "params": {
+    "name": "check_ic_gate",
+    "arguments": {
+      "thesisId": "AAPL-NFLX"
+    }
+  }
+}
+```
+
+**Response (JSON-RPC 2.0):**
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 13,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\"ok\":false,\"code\":\"NOT_FOUND\",\"message\":\"No active deal matched \\\"AAPL-NFLX\\\". Active deals in Hurdle: Broadcom / VMware (AVGO-VMW), ADNOC (XRG) / Covestro (EUR) (ADNOC-COV), Adobe / Figma (ADBE-FIGMA), Amazon / iRobot (AMZN-IRBT), Cisco / Splunk (CSCO-SPLK), Mars / Kellanova (MARS-K), Microsoft / Activision Blizzard (MSFT-ATVI), Nippon Steel / U.S. Steel (Cross-Border JPY/USD) (NSC-USS), Novo Holdings / Catalent (Cross-Border FX) (NOVO-CTLT), Pfizer / Seagen (PFE-SGEN), Renesas / Altium (Cross-Border AUD/USD) (RNECY-ALU), Teladoc / Livongo (TDOC-LVGO).\",\"requestedDeal\":\"AAPL-NFLX\",\"activeDeals\":[{\"id\":\"deal-avgo-vmw\",\"code\":\"AVGO-VMW\",\"title\":\"Broadcom / VMware\",\"gateLabel\":\"Clears hurdle\"},{\"id\":\"deal-adnoc-cov\",\"code\":\"ADNOC-COV\",\"title\":\"ADNOC (XRG) / Covestro (EUR)\",\"gateLabel\":\"Blocked\"},{\"id\":\"deal-adbe-figma\",\"code\":\"ADBE-FIGMA\",\"title\":\"Adobe / Figma\",\"gateLabel\":\"Blocked\"},{\"id\":\"deal-amzn-irbt\",\"code\":\"AMZN-IRBT\",\"title\":\"Amazon / iRobot\",\"gateLabel\":\"Blocked\"},{\"id\":\"deal-csco-splk\",\"code\":\"CSCO-SPLK\",\"title\":\"Cisco / Splunk\",\"gateLabel\":\"Blocked\"},{\"id\":\"deal-mars-k\",\"code\":\"MARS-K\",\"title\":\"Mars / Kellanova\",\"gateLabel\":\"At risk\"},{\"id\":\"deal-msft-atvi\",\"code\":\"MSFT-ATVI\",\"title\":\"Microsoft / Activision Blizzard\",\"gateLabel\":\"Clears hurdle\"},{\"id\":\"deal-nsc-uss\",\"code\":\"NSC-USS\",\"title\":\"Nippon Steel / U.S. Steel (Cross-Border JPY/USD)\",\"gateLabel\":\"Blocked\"},{\"id\":\"deal-novo-ctlt\",\"code\":\"NOVO-CTLT\",\"title\":\"Novo Holdings / Catalent (Cross-Border FX)\",\"gateLabel\":\"Blocked\"},{\"id\":\"deal-pfe-sgen\",\"code\":\"PFE-SGEN\",\"title\":\"Pfizer / Seagen\",\"gateLabel\":\"Blocked\"},{\"id\":\"deal-rnecy-alu\",\"code\":\"RNECY-ALU\",\"title\":\"Renesas / Altium (Cross-Border AUD/USD)\",\"gateLabel\":\"Blocked\"},{\"id\":\"deal-tdoc-lvgo\",\"code\":\"TDOC-LVGO\",\"title\":\"Teladoc / Livongo\",\"gateLabel\":\"Blocked\"}]}"
+      }
+    ],
+    "isError": false,
+    "structuredContent": {
+      "ok": false,
+      "code": "NOT_FOUND",
+      "message": "No active deal matched \"AAPL-NFLX\". Active deals in Hurdle: Broadcom / VMware (AVGO-VMW), ADNOC (XRG) / Covestro (EUR) (ADNOC-COV), Adobe / Figma (ADBE-FIGMA), Amazon / iRobot (AMZN-IRBT), Cisco / Splunk (CSCO-SPLK), Mars / Kellanova (MARS-K), Microsoft / Activision Blizzard (MSFT-ATVI), Nippon Steel / U.S. Steel (Cross-Border JPY/USD) (NSC-USS), Novo Holdings / Catalent (Cross-Border FX) (NOVO-CTLT), Pfizer / Seagen (PFE-SGEN), Renesas / Altium (Cross-Border AUD/USD) (RNECY-ALU), Teladoc / Livongo (TDOC-LVGO).",
+      "requestedDeal": "AAPL-NFLX",
+      "activeDeals": [
+        {
+          "id": "deal-avgo-vmw",
+          "code": "AVGO-VMW",
+          "title": "Broadcom / VMware",
+          "gateLabel": "Clears hurdle"
+        },
+        {
+          "id": "deal-adnoc-cov",
+          "code": "ADNOC-COV",
+          "title": "ADNOC (XRG) / Covestro (EUR)",
+          "gateLabel": "Blocked"
+        },
+        {
+          "id": "deal-adbe-figma",
+          "code": "ADBE-FIGMA",
+          "title": "Adobe / Figma",
+          "gateLabel": "Blocked"
+        },
+        {
+          "id": "deal-amzn-irbt",
+          "code": "AMZN-IRBT",
+          "title": "Amazon / iRobot",
+          "gateLabel": "Blocked"
+        },
+        {
+          "id": "deal-csco-splk",
+          "code": "CSCO-SPLK",
+          "title": "Cisco / Splunk",
+          "gateLabel": "Blocked"
+        },
+        {
+          "id": "deal-mars-k",
+          "code": "MARS-K",
+          "title": "Mars / Kellanova",
+          "gateLabel": "At risk"
+        },
+        {
+          "id": "deal-msft-atvi",
+          "code": "MSFT-ATVI",
+          "title": "Microsoft / Activision Blizzard",
+          "gateLabel": "Clears hurdle"
+        },
+        {
+          "id": "deal-nsc-uss",
+          "code": "NSC-USS",
+          "title": "Nippon Steel / U.S. Steel (Cross-Border JPY/USD)",
+          "gateLabel": "Blocked"
+        },
+        {
+          "id": "deal
+... [truncated in Markdown summary; full verbatim JSON-RPC response saved in qa/v6-proof/V6-4/live-mcp-transcript.json]
 ```

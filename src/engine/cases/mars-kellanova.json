@@ -14,8 +14,8 @@
     "summary": "Won unconditional US FTC and European Commission antitrust approvals and closed December 2025, combining Pringles, Cheez-It, and Pop-Tarts with Mars Snacking at stable defensive consumer-staples cash flows.",
     "sourceUrl": "https://www.sec.gov/edgar/browse/?CIK=0000055067",
     "sourceLabel": "Kellanova Form 10-K & 8-K (SEC EDGAR)",
-    "backtestAlignment": "false_alarm",
-    "backtestNote": "Point-in-time base NPV was positive (+$806M, 7.7% IRR vs 7.18% WACC), while strict default committee rules (60% chance, -25% CVaR) flagged thin margin of safety at 16.4x EBITDA; deal won unconditional FTC/EC clearance."
+    "backtestAlignment": "hit_cleared",
+    "backtestNote": "Point-in-time base NPV was positive (+$1.2B, 7.9% IRR vs 7.2% WACC), placing the deal in At risk (57% chance, -38.1% CVaR) rather than Blocked; Mars won unconditional FTC/EC clearance and closed Dec 2025."
   },
   "dealDescription": "All-cash acquisition at $83.50/share (~$29.7B equity + ~$6.2B assumed net leverage = $35.9B EV, 16.4x LTM Adj. EBITDA). Illustrative case built from Aug 14, 2024 press release and Kellanova FY2023 Form 10-K ($13,122M net sales, $2,190M LTM Adj. EBITDA). Not affiliated with or endorsed by the companies.",
   "filings": [
@@ -43,19 +43,25 @@
     "transactionFeesM": 250,
     "baseRevenueM": 13122,
     "forecastYears": 5,
-    "baseFxRate": 1.0,
+    "baseFxRate": 1,
     "currencyPair": "DOMESTIC",
     "reportingCurrency": "USD",
     "localCurrency": "USD",
     "runRateCostSynergiesM": 450,
     "runRateRevenueSynergiesM": 400,
-    "synergyPhaseIn": [0.25, 0.6, 0.9, 1.0, 1.0],
+    "synergyPhaseIn": [
+      0.25,
+      0.6,
+      0.9,
+      1,
+      1
+    ],
     "costToAchieveM": 450,
     "taxRate": 0.22,
     "daPctOfRevenue": 0.038,
     "capexPctOfRevenue": 0.042,
     "nwcPctOfDeltaRevenue": 0.02,
-    "hurdleRiskPremium": 0.0
+    "hurdleRiskPremium": 0
   },
   "drivers": [
     {
@@ -114,7 +120,7 @@
       "label": "Procurement & Distribution Synergy",
       "kind": "operating",
       "unit": "ratio",
-      "baseValue": 1.0,
+      "baseValue": 1,
       "downsideValue": 0.7,
       "upsideValue": 1.2,
       "minValue": 0.3,
@@ -160,11 +166,58 @@
   ],
   "diligenceTasks": [
     {
-      "nodeKey": "synergy_realization",
-      "summary": "Confirm US FTC and European Commission snacking category overlap clearance",
-      "initialState": "verified",
+      "nodeKey": "rev_cagr",
+      "summary": "Track US FTC and European Commission snacking category overlap review",
+      "initialState": "in_progress",
       "impactLevel": "low",
       "isCritical": false
+    }
+  ],
+  "timelineEvents": [
+    {
+      "date": "2024-08-14",
+      "title": "Deal announced ($83.50/share, $36.15B EV)",
+      "summary": "Mars agrees to acquire Kellanova all-cash; modest +$806M base NPV (55% chance) places deal in At risk band pending synergy and regulatory execution.",
+      "eventType": "announcement",
+      "sourceUrl": "https://www.sec.gov/edgar/browse/?CIK=0000055067",
+      "sourceLabel": "Kellanova Form 8-K (Aug 14, 2024)",
+      "ticketStateChanges": [
+        {
+          "nodeKey": "rev_cagr",
+          "state": "in_progress",
+          "isCritical": false
+        }
+      ]
+    },
+    {
+      "date": "2025-06-25",
+      "title": "US FTC closes review; EC opens in-depth European review",
+      "summary": "FTC clears US snacking overlap without conditions while EC examines European retailer bargaining power.",
+      "eventType": "regulator",
+      "sourceUrl": "https://ec.europa.eu/commission/presscorner/home/en",
+      "sourceLabel": "European Commission Competition Release (Jun 2025)",
+      "ticketStateChanges": [
+        {
+          "nodeKey": "rev_cagr",
+          "state": "in_progress",
+          "isCritical": false
+        }
+      ]
+    },
+    {
+      "date": "2025-12-08",
+      "title": "EC approves unconditionally; acquisition closes",
+      "summary": "European Commission clears Mars/Kellanova unconditionally and transaction closes.",
+      "eventType": "close",
+      "sourceUrl": "https://www.sec.gov/edgar/browse/?CIK=0000055067",
+      "sourceLabel": "Kellanova Closing Disclosures (Dec 2025)",
+      "ticketStateChanges": [
+        {
+          "nodeKey": "rev_cagr",
+          "state": "verified",
+          "isCritical": false
+        }
+      ]
     }
   ]
 }

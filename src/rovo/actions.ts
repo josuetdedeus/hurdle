@@ -583,7 +583,7 @@ export function createRovoActionHandlers(
         ok: true,
         count: summaries.length,
         gateThresholdGuide:
-          'Each deal has a gate band: below the minimum chance (typically 60%) is Blocked; between minimum and target (60% to 75%) is At risk; at or above target (75%+) Clears hurdle if downside case is within limit and no critical check is flagged.',
+          'Each deal has a gate band: below the minimum chance (default 50%) is Blocked; between minimum and target (50% to 70%) is At risk; at or above target (70%+) Clears hurdle if downside case stays within the committee loss limit (default -50%) and no critical check is flagged.',
         theses: summaries.map((s) => ({
           id: s.id,
           code: s.code,

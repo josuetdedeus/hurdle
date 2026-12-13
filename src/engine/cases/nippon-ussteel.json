@@ -15,7 +15,7 @@
     "sourceUrl": "https://www.sec.gov/edgar/browse/?CIK=0001163302",
     "sourceLabel": "United States Steel Corp. Form 10-K & 8-K (SEC EDGAR)",
     "backtestAlignment": "hit_blocked",
-    "backtestNote": "Point-in-time gate blocked on the critical CFIUS / USW diligence blocker and high cyclical Capex ($1.8B+ BR2 spend); CFIUS indeed blocked the original structure."
+    "backtestNote": "Blocked at announcement on cyclical steel valuation & Capex math (34% chance, -84.7% CVaR), then hit a critical CFIUS regulatory flag in Mar 2024 and Presidential block in Jan 2025 before closing under a National Security Agreement."
   },
   "dealDescription": "Cross-border all-cash offer by Japan's Nippon Steel at $55.00/share (~$14.1B equity + ~$0.8B net debt = ~$14.9B EV). Illustrative case built from Dec 18, 2023 Form 8-K and U.S. Steel FY2023 Form 10-K ($18,053M sales, $2,139M Adj. EBITDA). Not affiliated with or endorsed by the companies.",
   "filings": [
@@ -35,7 +35,7 @@
     "isPublicTarget": true,
     "currencySymbol": "$",
     "industryName": "Steel",
-    "currentPrice": 55.0,
+    "currentPrice": 55,
     "sharesOutstandingM": 256.4,
     "equityPurchasePriceM": 14100,
     "netDebtAssumedM": 800,
@@ -51,13 +51,19 @@
     "fxExposedRevenueShare": 0.3,
     "runRateCostSynergiesM": 350,
     "runRateRevenueSynergiesM": 0,
-    "synergyPhaseIn": [0.2, 0.5, 0.85, 1.0, 1.0],
+    "synergyPhaseIn": [
+      0.2,
+      0.5,
+      0.85,
+      1,
+      1
+    ],
     "costToAchieveM": 300,
     "taxRate": 0.21,
     "daPctOfRevenue": 0.0438,
     "capexPctOfRevenue": 0.085,
     "nwcPctOfDeltaRevenue": 0.05,
-    "hurdleRiskPremium": 0.005
+    "hurdleRiskPremium": 0
   },
   "drivers": [
     {
@@ -117,10 +123,10 @@
       "kind": "macro",
       "unit": "fx_rate",
       "baseValue": 142.8,
-      "downsideValue": 158.0,
-      "upsideValue": 126.0,
-      "minValue": 105.0,
-      "maxValue": 180.0,
+      "downsideValue": 158,
+      "upsideValue": 126,
+      "minValue": 105,
+      "maxValue": 180,
       "tooltip": "Cross-border JPY/USD funding & synergy translation rate at Dec 18, 2023 announcement (142.8 JPY per USD; 30% cross-border sensitivity).",
       "source": {
         "kind": "filing",
@@ -133,7 +139,7 @@
       "label": "CFIUS & Union Commitment Scope",
       "kind": "binary_catalyst",
       "unit": "ratio",
-      "baseValue": 1.0,
+      "baseValue": 1,
       "downsideValue": 0.85,
       "upsideValue": 1.04,
       "minValue": 0.65,
@@ -180,10 +186,74 @@
   "diligenceTasks": [
     {
       "nodeKey": "customer_retention",
-      "summary": "Clear CFIUS national security review and United Steelworkers labor agreement",
-      "initialState": "flagged",
-      "impactLevel": "high",
+      "summary": "Track CFIUS national security review and United Steelworkers labor discussions",
+      "initialState": "in_progress",
+      "impactLevel": "medium",
       "isCritical": true
+    }
+  ],
+  "timelineEvents": [
+    {
+      "date": "2023-12-18",
+      "title": "Deal announced ($55/share, $14.9B EV)",
+      "summary": "Nippon Steel agrees to acquire U.S. Steel all-cash; CFIUS filing and United Steelworkers discussions open on announcement day.",
+      "eventType": "announcement",
+      "sourceUrl": "https://www.sec.gov/edgar/browse/?CIK=0001163302",
+      "sourceLabel": "U.S. Steel Form 8-K (Dec 18, 2023)",
+      "ticketStateChanges": [
+        {
+          "nodeKey": "customer_retention",
+          "state": "in_progress",
+          "isCritical": true
+        }
+      ]
+    },
+    {
+      "date": "2024-03-14",
+      "title": "White House opposes foreign ownership during CFIUS review",
+      "summary": "President Biden issues public statement opposing foreign takeover; CFIUS national security ticket flips to Flagged.",
+      "eventType": "regulator",
+      "sourceUrl": "https://www.sec.gov/edgar/browse/?CIK=0001163302",
+      "sourceLabel": "U.S. Steel Form 8-K & Proxy Disclosures (2024)",
+      "ticketStateChanges": [
+        {
+          "nodeKey": "customer_retention",
+          "state": "flagged",
+          "isCritical": true,
+          "note": "CFIUS national security opposition"
+        }
+      ]
+    },
+    {
+      "date": "2025-01-03",
+      "title": "Presidential Executive Order blocks original transaction",
+      "summary": "President Biden formally prohibits the merger on national security grounds following CFIUS referral.",
+      "eventType": "regulator",
+      "sourceUrl": "https://www.sec.gov/edgar/browse/?CIK=0001163302",
+      "sourceLabel": "U.S. Steel Form 8-K (Jan 2025)",
+      "ticketStateChanges": [
+        {
+          "nodeKey": "customer_retention",
+          "state": "flagged",
+          "isCritical": true,
+          "note": "Presidential CFIUS prohibition order"
+        }
+      ]
+    },
+    {
+      "date": "2025-06-18",
+      "title": "Restructured deal closed under National Security Agreement",
+      "summary": "Completed under a revised National Security Agreement with $11B US investment commitments and US government golden share.",
+      "eventType": "close",
+      "sourceUrl": "https://www.sec.gov/edgar/browse/?CIK=0001163302",
+      "sourceLabel": "U.S. Steel Form 8-K (Jun 2025)",
+      "ticketStateChanges": [
+        {
+          "nodeKey": "customer_retention",
+          "state": "verified",
+          "isCritical": true
+        }
+      ]
     }
   ]
 }

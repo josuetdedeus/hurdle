@@ -4,16 +4,20 @@ import type {
   AssumptionUnit,
   CorrelationEntry,
   DealRegion,
+  DealTimelineEvent,
   DiligenceImpactLevel,
+  GateThresholds,
   InputSource,
   JiraDiligenceState,
   ShockDelta,
   ThesisGraph,
   ThesisMeta,
+  TimelineReplayPoint,
   ValuationModelConfig,
   ValuationModelType,
   WhatHappenedNextRecord,
 } from '../shared/types';
+import { evaluateDealTimelineReplay } from './timeline';
 
 export interface MacroShockPreset {
   id: string;
@@ -44,6 +48,20 @@ export const DEFAULT_SIMULATION_SEED = 20261222;
 export const PUBLIC_CASE_DISCLAIMER =
   'Illustrative case built from public filings. Not affiliated with or endorsed by the companies.';
 
+export const DEFAULT_COMMITTEE_THRESHOLDS: GateThresholds = {
+  targetUpsidePct: 0,
+  minHurdleProbability: 0.5,
+  driftHurdleProbability: 0.7,
+  maxCvar5LossPct: 50,
+  cvarWarningBufferPct: 10,
+  blockOnCriticalJira: true,
+  requirePositiveNpv: true,
+  diligenceRules: {
+    ...DEFAULT_DILIGENCE_IMPACT_RULES,
+    staleWideningEnabled: false,
+  },
+};
+
 export interface PublicCaseFile {
   id: string;
   code: string;
@@ -54,6 +72,7 @@ export interface PublicCaseFile {
   announcedDate: string;
   closedDate: string;
   whatHappenedNext?: WhatHappenedNextRecord;
+  timelineEvents?: DealTimelineEvent[];
   dealDescription: string;
   filings: Array<{ document: string; date: string; facts: string }>;
   model: ValuationModelConfig;
@@ -163,6 +182,8 @@ function stdDevFromDamodaranOrRange(
   return unit === 'percent' ? 0.02 : 0.08;
 }
 
+const DEFAULT_TIMELINE_REPLAY_CACHE = new Map<string, TimelineReplayPoint[]>();
+
 function buildDealFromPublicCase(
   caseDef: PublicCaseFile,
   projectKey: string,
@@ -177,6 +198,7 @@ function buildDealFromPublicCase(
     region: caseDef.region,
     announcedDate: caseDef.announcedDate,
     whatHappenedNext: caseDef.whatHappenedNext,
+    timelineEvents: caseDef.timelineEvents,
     dealDescription: caseDef.dealDescription,
     disclaimer: caseDef.disclaimer || PUBLIC_CASE_DISCLAIMER,
     template: 'ma_acquirer',
@@ -186,12 +208,7 @@ function buildDealFromPublicCase(
     updatedAt: nowIso,
     isDemo: true,
     thresholds: {
-      targetUpsidePct: 0,
-      minHurdleProbability: 0.6,
-      driftHurdleProbability: 0.75,
-      maxCvar5LossPct: 25,
-      blockOnCriticalJira: true,
-      requirePositiveNpv: true,
+      ...DEFAULT_COMMITTEE_THRESHOLDS,
       diligenceRules: {
         ...DEFAULT_DILIGENCE_IMPACT_RULES,
         staleWideningEnabled: false,
@@ -264,11 +281,25 @@ function buildDealFromPublicCase(
 
   const graph: ThesisGraph = {
     thesisId: caseDef.id,
-    model: { ...caseDef.model },
+    model: { ...caseDef.model, hurdleRiskPremium: caseDef.model.hurdleRiskPremium ?? 0 },
     nodes,
     correlations: [...caseDef.correlations],
     updatedAt: nowIso,
   };
+
+  if (meta.timelineEvents && meta.timelineEvents.length > 0) {
+    let cached = DEFAULT_TIMELINE_REPLAY_CACHE.get(caseDef.id);
+    if (!cached) {
+      cached = evaluateDealTimelineReplay(
+        meta,
+        graph,
+        Date.UTC(2026, 2, 1),
+        500,
+      );
+      DEFAULT_TIMELINE_REPLAY_CACHE.set(caseDef.id, cached);
+    }
+    meta.timelineReplay = cached.map((p) => ({ ...p }));
+  }
 
   return { meta, graph };
 }
@@ -328,12 +359,7 @@ export function createTemplateThesis(
       updatedAt: nowIso,
       isDemo: false,
       thresholds: {
-        targetUpsidePct: 0,
-        minHurdleProbability: 0.6,
-        driftHurdleProbability: 0.75,
-        maxCvar5LossPct: 25,
-        blockOnCriticalJira: true,
-        requirePositiveNpv: true,
+        ...DEFAULT_COMMITTEE_THRESHOLDS,
         diligenceRules: {
           ...DEFAULT_DILIGENCE_IMPACT_RULES,
           staleWideningEnabled: false,
@@ -501,11 +527,8 @@ export function createTemplateThesis(
       createdAt: nowIso,
       updatedAt: nowIso,
       thresholds: {
+        ...DEFAULT_COMMITTEE_THRESHOLDS,
         targetUpsidePct: 15,
-        minHurdleProbability: 0.6,
-        driftHurdleProbability: 0.75,
-        maxCvar5LossPct: 22,
-        blockOnCriticalJira: true,
       },
     };
 
@@ -637,11 +660,8 @@ export function createTemplateThesis(
     createdAt: nowIso,
     updatedAt: nowIso,
     thresholds: {
+      ...DEFAULT_COMMITTEE_THRESHOLDS,
       targetUpsidePct: 10,
-      minHurdleProbability: 0.65,
-      driftHurdleProbability: 0.8,
-      maxCvar5LossPct: 20,
-      blockOnCriticalJira: true,
     },
   };
 

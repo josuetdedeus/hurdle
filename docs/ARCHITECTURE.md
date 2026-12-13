@@ -1,6 +1,6 @@
 # Hurdle Architecture
 
-This document covers the technical design of Hurdle (`v5.0.0` / Forge production `v3.0.0`) inside Atlassian Forge. For the financial equations, valuation assumptions, validation appendix, and limitations, see [docs/METHODOLOGY.md](METHODOLOGY.md).
+This document covers the technical design of Hurdle (`v6.0.0` / Forge production `v3.3.0`) inside Atlassian Forge. For the financial equations, valuation assumptions, validation appendix, and limitations, see [docs/METHODOLOGY.md](METHODOLOGY.md).
 
 ## Runtime and Zero-Egress Boundary
 
@@ -74,4 +74,4 @@ Pure TypeScript module with zero Atlassian or network dependencies:
 
 - **Automated tests (`npm test`, `npm run test:ui`):** 60 passing tests (`55` backend/engine tests across 14 files + `5` React UI component tests) covering deterministic simulation, Excel `IRR()` parity, analytical Gaussian verification, Monte Carlo convergence, `fast-check` property invariants, 10 adversarial regression spreadsheets, all 29 Forge resolvers, `asUser()` permission refusal, concurrent 10-way audit writes, auto-revert loop safety, all 9 Rovo/MCP tools, and 12 point-in-time international deals.
 - **Independent rebuild verification:** `qa/v5-proof/deals/rebuild-12-deals.ts` independently rebuilds all 12 deals without calling `valuation.ts`; maximum standalone valuation difference is `0.0047M`.
-- **Live Forge verification:** 25-question Rovo transcript (`qa/rovo-transcript.md`), 9/9 Forge MCP tool transcript (`qa/mcp-transcript.md`), and live Forge production (`v3.0.0`) browser verification on `one-atlas-zqwo.atlassian.net`.
+- **Live Forge verification:** real live browser Rovo chat session (`qa/rovo-transcript.md`, 12 questions + screenshots), real live OAuth 2.1 PKCE MCP client session (`qa/mcp-transcript.md`, all 9/9 production tools via `https://mcp.atlassian.com/forge/86ef8c82-251e-4857-95fa-67837e29e99b`), and live Forge production (`v3.3.0`) browser verification on `one-atlas-zqwo.atlassian.net` (`64` automated tests: `59` backend/engine + `5` UI).

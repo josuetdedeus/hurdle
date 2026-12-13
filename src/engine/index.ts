@@ -9,4 +9,5 @@ export * from './gate';
 export * from './breakeven';
 export * from './explain';
 export * from './simulate';
+export * from './timeline';
 export * from './presets';

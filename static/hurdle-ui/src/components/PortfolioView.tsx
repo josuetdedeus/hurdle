@@ -113,31 +113,48 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({
   const [sortBy, setSortBy] = useState<'default' | 'chance_desc' | 'chance_asc' | 'downside_asc' | 'title'>('default');
 
   const backtestDeals = deals.filter((d) => Boolean(d.whatHappenedNext));
-  const resolvedBacktest = backtestDeals.filter(
-    (d) => d.whatHappenedNext && d.whatHappenedNext.backtestAlignment !== 'early_to_call',
-  );
-  const hitBlockedCount = resolvedBacktest.filter(
-    (d) => d.whatHappenedNext?.backtestAlignment === 'hit_blocked',
+  const isEarlyDeal = (d: ThesisSummaryItem) =>
+    d.whatHappenedNext?.backtestAlignment === 'early_to_call';
+  const isBadOutcome = (d: ThesisSummaryItem) =>
+    !isEarlyDeal(d) &&
+    (d.outcomeCategory === 'closed_impaired' ||
+      d.outcomeCategory === 'blocked_or_terminated' ||
+      d.code === 'NSC-USS');
+  const isGoodOutcome = (d: ThesisSummaryItem) => !isEarlyDeal(d) && !isBadOutcome(d);
+
+  const resolvedBacktest = backtestDeals.filter((d) => !isEarlyDeal(d));
+  const blockedFailedCount = resolvedBacktest.filter(
+    (d) => d.gateStatus === 'BLOCKED' && isBadOutcome(d),
   ).length;
-  const hitClearedCount = resolvedBacktest.filter(
-    (d) => d.whatHappenedNext?.backtestAlignment === 'hit_cleared',
+  const timelineWarnedFailedCount = resolvedBacktest.filter(
+    (d) =>
+      d.gateStatus !== 'BLOCKED' &&
+      isBadOutcome(d) &&
+      (d.timelineReplay ?? []).some((pt) => pt.gateStatus === 'BLOCKED'),
   ).length;
-  const falseAlarmCount = resolvedBacktest.filter(
-    (d) => d.whatHappenedNext?.backtestAlignment === 'false_alarm',
+  const totalBadResolved = resolvedBacktest.filter((d) => isBadOutcome(d)).length;
+  const blockedWorkedCount = resolvedBacktest.filter(
+    (d) => d.gateStatus === 'BLOCKED' && isGoodOutcome(d),
   ).length;
-  const missedBadCount = resolvedBacktest.filter(
-    (d) => d.whatHappenedNext?.backtestAlignment === 'missed_risk',
+  const clearedOrAtRiskWorkedCount = resolvedBacktest.filter(
+    (d) => d.gateStatus !== 'BLOCKED' && isGoodOutcome(d),
   ).length;
   const earlyCount = backtestDeals.length - resolvedBacktest.length;
 
-  const backtestBadge = (
-    verdict: NonNullable<ThesisSummaryItem['whatHappenedNext']>['backtestAlignment'],
-  ): { label: string; cls: string } => {
-    if (verdict === 'hit_blocked') return { label: 'Warned accurately', cls: 'cleared' };
-    if (verdict === 'hit_cleared') return { label: 'Cleared accurately', cls: 'cleared' };
-    if (verdict === 'false_alarm') return { label: 'False alarm', cls: 'drift' };
-    if (verdict === 'missed_risk') return { label: 'Missed warning', cls: 'blocked' };
-    return { label: 'Too early to call', cls: 'neutral' };
+  const dynamicBacktestBadge = (deal: ThesisSummaryItem): { label: string; cls: string } => {
+    if (isEarlyDeal(deal)) return { label: 'Too early to call', cls: 'neutral' };
+    if (isBadOutcome(deal)) {
+      if (deal.gateStatus === 'BLOCKED') {
+        return { label: 'Blocked at announcement', cls: 'cleared' };
+      }
+      if ((deal.timelineReplay ?? []).some((pt) => pt.gateStatus === 'BLOCKED')) {
+        return { label: 'Blocked on timeline event', cls: 'cleared' };
+      }
+      return { label: 'Missed warning', cls: 'blocked' };
+    }
+    if (deal.gateStatus === 'CLEARED') return { label: 'Cleared accurately', cls: 'cleared' };
+    if (deal.gateStatus === 'DRIFT') return { label: 'At risk (closed)', cls: 'drift' };
+    return { label: 'False alarm', cls: 'drift' };
   };
 
   const availableRegions = Array.from(
@@ -539,27 +556,29 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({
           <div className="h-metric-grid" style={{ marginBottom: 16 }}>
             <div className="h-metric-card">
               <div className="h-metric-value mono">
-                {hitBlockedCount} / {hitBlockedCount + missedBadCount}
+                {blockedFailedCount} / {totalBadResolved}
               </div>
-              <div className="h-metric-label">Warned before bad outcome</div>
+              <div className="h-metric-label">Blocked at announcement before bad outcome</div>
               <div className="h-metric-sub">
-                Impairments, terminations, or regulator blocks
+                +{timelineWarnedFailedCount} blocked on live timeline event ({blockedFailedCount + timelineWarnedFailedCount}/{totalBadResolved} total)
               </div>
             </div>
             <div className="h-metric-card">
               <div className="h-metric-value mono">
-                {hitClearedCount + hitBlockedCount} / {resolvedBacktest.length}
+                {clearedOrAtRiskWorkedCount} / {clearedOrAtRiskWorkedCount + blockedWorkedCount}
               </div>
-              <div className="h-metric-label">Resolved-deal alignment</div>
+              <div className="h-metric-label">Cleared / At risk among deals that worked</div>
               <div className="h-metric-sub">
-                {hitClearedCount} cleared accurately · {earlyCount} early / mixed
+                {blockedWorkedCount} false alarm (blocked, closed smoothly) · {earlyCount} early / mixed
               </div>
             </div>
             <div className="h-metric-card">
-              <div className="h-metric-value mono">{falseAlarmCount}</div>
-              <div className="h-metric-label">False alarms</div>
+              <div className="h-metric-value mono">
+                {clearedCount} / {driftCount} / {blockedCount}
+              </div>
+              <div className="h-metric-label">Announcement spread (Clears / At risk / Blocked)</div>
               <div className="h-metric-sub">
-                Blocked at announcement, later closed unconditionally
+                Zero hindsight tickets; click any deal to step through timeline dates
               </div>
             </div>
           </div>
@@ -575,10 +594,9 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({
               background: 'var(--bg-subtle)',
             }}
           >
-            <strong>Small-sample caveat (N = {backtestDeals.length} public deals, {resolvedBacktest.length} with resolved outcomes):</strong>{' '}
-            Every case uses announcement-date SEC/regulator filings and announcement-year WACC without hindsight tuning.
-            Conservative gate defaults naturally raise false alarms on high-premium strategic deals that still close.
-            These historical checks test discipline and do not predict future returns.
+            <strong>Point-in-time &amp; small-sample caveat (N = {backtestDeals.length} public deals, {resolvedBacktest.length} with resolved outcomes):</strong>{' '}
+            At announcement, tickets reflect only what was publicly known that day (never later regulator blocks).
+            Each row replays real public milestones chronologically. Twelve deals illustrate governance discipline and do not prove future predictive accuracy.
           </div>
 
           <div className="h-card" style={{ overflowX: 'auto' }}>
@@ -587,7 +605,7 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({
                 <tr>
                   <th>Deal</th>
                   <th>Announcement gate</th>
-                  <th>Chance / Downside</th>
+                  <th>Timeline replay (real public dates)</th>
                   <th>What happened next</th>
                   <th>Backtest check</th>
                   <th style={{ textAlign: 'right' }}>Source</th>
@@ -596,7 +614,8 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({
               <tbody>
                 {backtestDeals.map((deal) => {
                   const whn = deal.whatHappenedNext!;
-                  const badge = backtestBadge(whn.backtestAlignment);
+                  const badge = dynamicBacktestBadge(deal);
+                  const replay = deal.timelineReplay ?? [];
                   return (
                     <tr
                       key={deal.id}
@@ -625,14 +644,38 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({
                           <span className="h-pill-dot" />
                           {gateLabel(deal.gateStatus)}
                         </span>
-                      </td>
-                      <td className="mono" style={{ whiteSpace: 'nowrap' }}>
-                        <div style={{ fontWeight: 600 }}>{formatPct(deal.pHurdleMet, 0)}</div>
-                        <div className="h-caption" style={{ color: 'var(--text-subtle)' }}>
-                          {formatSignedPct(deal.cvar5UpsidePct, 1)}
+                        <div className="mono h-caption" style={{ color: 'var(--text-subtle)', marginTop: 4 }}>
+                          {formatPct(deal.pHurdleMet, 0)} · {formatSignedPct(deal.cvar5UpsidePct, 1)}
                         </div>
                       </td>
-                      <td style={{ maxWidth: 340 }}>
+                      <td style={{ minWidth: 230, maxWidth: 290 }}>
+                        {replay.length > 0 ? (
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, alignItems: 'center' }}>
+                            {replay.map((pt, idx) => (
+                              <React.Fragment key={`${deal.id}-${pt.date}-${idx}`}>
+                                <span
+                                  className={`h-pill ${gateClass(pt.gateStatus)}`}
+                                  title={`${pt.date}: ${pt.title} (${Math.round(pt.pHurdleMet * 100)}%, ${pt.cvar5UpsidePct.toFixed(1)}%)`}
+                                  style={{ fontSize: 11, padding: '2px 7px' }}
+                                >
+                                  <span className="h-pill-dot" />
+                                  <span className="mono">{pt.date.slice(0, 7)}</span>
+                                </span>
+                                {idx < replay.length - 1 && (
+                                  <span className="h-caption" style={{ color: 'var(--text-subtlest)' }}>
+                                    &rarr;
+                                  </span>
+                                )}
+                              </React.Fragment>
+                            ))}
+                          </div>
+                        ) : (
+                          <span className="h-caption" style={{ color: 'var(--text-subtlest)' }}>
+                            Announcement snapshot
+                          </span>
+                        )}
+                      </td>
+                      <td style={{ maxWidth: 300 }}>
                         <div style={{ fontWeight: 500, color: 'var(--text)' }}>
                           {whn.outcomeLabel} ({whn.dateLabel})
                         </div>

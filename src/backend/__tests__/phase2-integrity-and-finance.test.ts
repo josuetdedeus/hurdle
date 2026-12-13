@@ -167,9 +167,9 @@ describe('Phase 2: Integrity, Reliability, and Finance Method (F-09..F-20)', () 
       nowMs: () => NOW_MS,
     });
 
-    // Seed a BLOCKED deal (MSFT-ATVI has flagged critical UK CMA ticket)
+    // Seed a BLOCKED deal (TDOC-LVGO is blocked at 2% chance of clearing)
     const msft = createPortfolioDemoDeals('CD', NOW_ISO).find(
-      (d) => d.meta.code === 'MSFT-ATVI',
+      (d) => d.meta.code === 'TDOC-LVGO',
     )!;
     const res = runSimulation(
       msft.meta,

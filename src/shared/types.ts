@@ -127,6 +127,8 @@ export interface GateThresholds {
   minHurdleProbability: number;
   driftHurdleProbability: number;
   maxCvar5LossPct: number;
+  /** Optional warning buffer above maxCvar5LossPct for At risk band (default 10 pp). */
+  cvarWarningBufferPct?: number;
   blockOnCriticalJira: boolean;
   /** Optional acquirer M&A gate checks */
   requirePositiveNpv?: boolean;
@@ -203,6 +205,37 @@ export type DealOutcomeCategory =
   | 'closed_mixed_or_early'
   | 'blocked_or_terminated';
 
+export interface DealTimelineEvent {
+  date: string;
+  title: string;
+  summary: string;
+  eventType: 'announcement' | 'regulator' | 'remedy' | 'earnings' | 'close' | 'termination' | 'impairment';
+  sourceUrl: string;
+  sourceLabel: string;
+  /** Optional ticket state transitions that became publicly known on this exact date. */
+  ticketStateChanges?: Array<{
+    nodeKey: string;
+    state: JiraDiligenceState;
+    isCritical?: boolean;
+    note?: string;
+  }>;
+  /** Optional public assumption/macro shocks observed on this date (e.g. price cut or guidance reset). */
+  shocks?: ShockDelta[];
+}
+
+export interface TimelineReplayPoint {
+  date: string;
+  title: string;
+  summary: string;
+  eventType: DealTimelineEvent['eventType'];
+  sourceUrl: string;
+  sourceLabel: string;
+  gateStatus: GateStatus;
+  pHurdleMet: number;
+  cvar5UpsidePct: number;
+  verdictSentence: string;
+}
+
 export interface WhatHappenedNextRecord {
   outcomeCategory: DealOutcomeCategory;
   outcomeLabel: string;
@@ -228,6 +261,8 @@ export interface ThesisMeta {
   region?: DealRegion;
   announcedDate?: string;
   whatHappenedNext?: WhatHappenedNextRecord;
+  timelineEvents?: DealTimelineEvent[];
+  timelineReplay?: TimelineReplayPoint[];
   dealDescription?: string;
   disclaimer?: string;
   template: ValuationModelType;
@@ -268,6 +303,8 @@ export interface SimulationParams {
   triggerSource: TriggerSource;
   actor?: string;
   note?: string;
+  /** Skip breakevens/naive-normal/uncorrelated extras (used for fast timeline replay). */
+  skipExtras?: boolean;
 }
 
 export interface HistogramBin {
@@ -479,6 +516,7 @@ export interface ThesisSummaryItem {
   outcomeCategory?: DealOutcomeCategory;
   outcomeLabel?: string;
   whatHappenedNext?: WhatHappenedNextRecord;
+  timelineReplay?: TimelineReplayPoint[];
   template: ValuationModelType;
   projectKey: string;
   icIssueKey?: string;

@@ -15,7 +15,7 @@
     "sourceUrl": "https://www.sec.gov/edgar/browse/?CIK=0000796343",
     "sourceLabel": "Adobe Inc. Form 8-K (SEC EDGAR)",
     "backtestAlignment": "hit_blocked",
-    "backtestNote": "Point-in-time gate blocked on both 50x ARR valuation math and the critical UK CMA / EC horizontal antitrust diligence blocker."
+    "backtestNote": "Blocked on announcement-day valuation math alone (7% chance at 50x ARR, -$9.3B NPV); later added a critical regulatory block in Jul 2023 when UK CMA and EC opened Phase 2 before the $1B termination."
   },
   "dealDescription": "Proposed cash-and-stock acquisition at ~$20.0B (~50x Figma's ~$400M 2022 ARR) with $1.0B reverse termination fee. Illustrative case built from Adobe September 15, 2022 Form 8-K and investor presentation. Not affiliated with or endorsed by the companies.",
   "filings": [
@@ -43,19 +43,27 @@
     "transactionFeesM": 250,
     "baseRevenueM": 400,
     "forecastYears": 7,
-    "baseFxRate": 1.0,
+    "baseFxRate": 1,
     "currencyPair": "DOMESTIC",
     "reportingCurrency": "USD",
     "localCurrency": "USD",
     "runRateCostSynergiesM": 150,
     "runRateRevenueSynergiesM": 600,
-    "synergyPhaseIn": [0.15, 0.4, 0.7, 0.9, 1.0, 1.0, 1.0],
+    "synergyPhaseIn": [
+      0.15,
+      0.4,
+      0.7,
+      0.9,
+      1,
+      1,
+      1
+    ],
     "costToAchieveM": 300,
     "taxRate": 0.21,
     "daPctOfRevenue": 0.03,
     "capexPctOfRevenue": 0.03,
-    "nwcPctOfDeltaRevenue": 0.0,
-    "hurdleRiskPremium": 0.005,
+    "nwcPctOfDeltaRevenue": 0,
+    "hurdleRiskPremium": 0,
     "initialEbitdaMargin": 0.05,
     "marginRampYears": 5
   },
@@ -116,10 +124,10 @@
       "label": "Creative Cloud Cross-Sell Synergy",
       "kind": "operating",
       "unit": "ratio",
-      "baseValue": 1.0,
+      "baseValue": 1,
       "downsideValue": 0.5,
       "upsideValue": 1.3,
-      "minValue": 0.0,
+      "minValue": 0,
       "maxValue": 1.6,
       "tooltip": "Distribution synergy bringing Figma into Adobe Creative Cloud enterprise agreements.",
       "source": {
@@ -133,7 +141,7 @@
       "label": "Antitrust Clearance & Product Overlap Factor",
       "kind": "binary_catalyst",
       "unit": "ratio",
-      "baseValue": 1.0,
+      "baseValue": 1,
       "downsideValue": 0.8,
       "upsideValue": 1.05,
       "minValue": 0.5,
@@ -180,10 +188,58 @@
   "diligenceTasks": [
     {
       "nodeKey": "customer_retention",
-      "summary": "Assess UK CMA and EC Phase 2 antitrust risk on Adobe XD / Figma design overlap",
-      "initialState": "flagged",
-      "impactLevel": "high",
+      "summary": "Track US DOJ, European Commission, and UK CMA competition review on Adobe XD overlap",
+      "initialState": "in_progress",
+      "impactLevel": "low",
       "isCritical": true
+    }
+  ],
+  "timelineEvents": [
+    {
+      "date": "2022-09-15",
+      "title": "Deal announced ($20B EV, 50x Figma ARR)",
+      "summary": "Adobe announces $20B cash-and-stock acquisition of Figma (~$400M ARR); antitrust review opens as standard pre-close check, while price alone blocks the gate.",
+      "eventType": "announcement",
+      "sourceUrl": "https://www.sec.gov/edgar/browse/?CIK=0000796343",
+      "sourceLabel": "Adobe Form 8-K (Sep 15, 2022)",
+      "ticketStateChanges": [
+        {
+          "nodeKey": "customer_retention",
+          "state": "in_progress",
+          "isCritical": true
+        }
+      ]
+    },
+    {
+      "date": "2023-07-12",
+      "title": "UK CMA and EC open Phase 2 antitrust investigations",
+      "summary": "Both UK CMA (Jul 2023) and European Commission (Aug 2023) escalate to Phase 2 over product design competition; antitrust ticket flips to Flagged.",
+      "eventType": "regulator",
+      "sourceUrl": "https://www.gov.uk/cma-cases/adobe-slash-figma-merger-inquiry",
+      "sourceLabel": "UK CMA Phase 2 Referral (Jul 2023)",
+      "ticketStateChanges": [
+        {
+          "nodeKey": "customer_retention",
+          "state": "flagged",
+          "isCritical": true,
+          "note": "UK CMA and European Commission Phase 2 antitrust objections"
+        }
+      ]
+    },
+    {
+      "date": "2023-12-18",
+      "title": "Deal terminated ($1.0B breakup fee paid)",
+      "summary": "Adobe and Figma mutually terminate after UK CMA provisional adverse findings and EC Statement of Objections; Adobe pays $1.0B termination fee.",
+      "eventType": "termination",
+      "sourceUrl": "https://www.sec.gov/edgar/browse/?CIK=0000796343",
+      "sourceLabel": "Adobe Form 8-K (Dec 18, 2023)",
+      "ticketStateChanges": [
+        {
+          "nodeKey": "customer_retention",
+          "state": "flagged",
+          "isCritical": true
+        }
+      ]
     }
   ]
 }

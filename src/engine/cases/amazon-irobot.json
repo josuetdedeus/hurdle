@@ -15,7 +15,7 @@
     "sourceUrl": "https://www.sec.gov/edgar/browse/?CIK=0001159167",
     "sourceLabel": "iRobot Corp. Form 10-K & 8-K (SEC EDGAR)",
     "backtestAlignment": "hit_blocked",
-    "backtestNote": "Point-in-time gate blocked on thin hardware margins, intense Chinese robot-vacuum competition, and the critical European Commission self-preferencing diligence blocker."
+    "backtestNote": "Blocked at announcement on thin hardware margins (25% chance, -76.2% CVaR), then hit an EC Phase 2 critical flag in Jul 2023 and dropped to 4% after the Jul 2023 loan and price cut before the $94M termination."
   },
   "dealDescription": "Proposed all-cash acquisition at $61.00/share (~$1.7B enterprise value incl. net debt) announced August 5, 2022. Illustrative case built from Aug 5, 2022 Form 8-K and iRobot FY2021 Form 10-K ($1,565M revenue, $38.3M non-GAAP operating income). Not affiliated with or endorsed by the companies.",
   "filings": [
@@ -35,7 +35,7 @@
     "isPublicTarget": true,
     "currencySymbol": "$",
     "industryName": "Electronics (Consumer & Office)",
-    "currentPrice": 61.0,
+    "currentPrice": 61,
     "sharesOutstandingM": 27.1,
     "equityPurchasePriceM": 1650,
     "netDebtAssumedM": 50,
@@ -43,19 +43,25 @@
     "transactionFeesM": 40,
     "baseRevenueM": 1565,
     "forecastYears": 5,
-    "baseFxRate": 1.0,
+    "baseFxRate": 1,
     "currencyPair": "DOMESTIC",
     "reportingCurrency": "USD",
     "localCurrency": "USD",
     "runRateCostSynergiesM": 60,
     "runRateRevenueSynergiesM": 100,
-    "synergyPhaseIn": [0.2, 0.5, 0.85, 1.0, 1.0],
+    "synergyPhaseIn": [
+      0.2,
+      0.5,
+      0.85,
+      1,
+      1
+    ],
     "costToAchieveM": 50,
     "taxRate": 0.21,
     "daPctOfRevenue": 0.025,
     "capexPctOfRevenue": 0.022,
     "nwcPctOfDeltaRevenue": 0.08,
-    "hurdleRiskPremium": 0.005
+    "hurdleRiskPremium": 0
   },
   "drivers": [
     {
@@ -114,7 +120,7 @@
       "label": "EU Marketplace Antitrust & Retail Access",
       "kind": "binary_catalyst",
       "unit": "ratio",
-      "baseValue": 1.0,
+      "baseValue": 1,
       "downsideValue": 0.8,
       "upsideValue": 1.05,
       "minValue": 0.55,
@@ -161,10 +167,73 @@
   "diligenceTasks": [
     {
       "nodeKey": "customer_retention",
-      "summary": "Evaluate European Commission Phase 2 antitrust risk on Amazon marketplace self-preferencing",
-      "initialState": "flagged",
-      "impactLevel": "high",
+      "summary": "Track US FTC and European Commission antitrust review on smart-home marketplace overlap",
+      "initialState": "in_progress",
+      "impactLevel": "low",
       "isCritical": true
+    }
+  ],
+  "timelineEvents": [
+    {
+      "date": "2022-08-05",
+      "title": "Deal announced ($61/share, $1.74B EV)",
+      "summary": "Amazon agrees to acquire iRobot; US FTC and EU antitrust reviews open while iRobot margin compression already makes deal math fragile.",
+      "eventType": "announcement",
+      "sourceUrl": "https://www.sec.gov/edgar/browse/?CIK=0001159167",
+      "sourceLabel": "iRobot Form 8-K (Aug 5, 2022)",
+      "ticketStateChanges": [
+        {
+          "nodeKey": "customer_retention",
+          "state": "in_progress",
+          "isCritical": true
+        }
+      ]
+    },
+    {
+      "date": "2023-07-06",
+      "title": "European Commission opens Phase 2 investigation",
+      "summary": "EC investigates potential foreclosure of rival robot vacuums on Amazon marketplace; antitrust ticket flips to Flagged.",
+      "eventType": "regulator",
+      "sourceUrl": "https://ec.europa.eu/commission/presscorner/detail/en/ip_23_3708",
+      "sourceLabel": "European Commission IP/23/3708",
+      "ticketStateChanges": [
+        {
+          "nodeKey": "customer_retention",
+          "state": "flagged",
+          "isCritical": true,
+          "note": "European Commission Phase 2 marketplace foreclosure review"
+        }
+      ]
+    },
+    {
+      "date": "2023-07-25",
+      "title": "Price cut to $51.75/share as iRobot takes emergency loan",
+      "summary": "iRobot operating losses deepen; Amazon cuts equity offer ~15% to offset $200M new financing debt.",
+      "eventType": "earnings",
+      "sourceUrl": "https://www.sec.gov/edgar/browse/?CIK=0001159167",
+      "sourceLabel": "iRobot Form 8-K (Jul 25, 2023)",
+      "shocks": [
+        {
+          "nodeKey": "ebitda_margin",
+          "delta": -0.04,
+          "mode": "absolute"
+        }
+      ]
+    },
+    {
+      "date": "2024-01-29",
+      "title": "Deal terminated ($94M breakup fee paid)",
+      "summary": "Amazon and iRobot terminate after EC indicates it will block the transaction; Amazon pays $94M fee and iRobot cuts 31% of staff.",
+      "eventType": "termination",
+      "sourceUrl": "https://www.sec.gov/edgar/browse/?CIK=0001159167",
+      "sourceLabel": "iRobot Form 8-K (Jan 29, 2024)",
+      "ticketStateChanges": [
+        {
+          "nodeKey": "customer_retention",
+          "state": "flagged",
+          "isCritical": true
+        }
+      ]
     }
   ]
 }

@@ -1,0 +1,606 @@
+{
+  "counts": {
+    "CLEARED": 2,
+    "DRIFT": 1,
+    "BLOCKED": 9
+  },
+  "results": [
+    {
+      "code": "AVGO-VMW",
+      "title": "Broadcom / VMware",
+      "announcedDate": "2022-05-26",
+      "gateStatus": "CLEARED",
+      "pHurdlePct": 91.9,
+      "cvar5Pct": -15.7,
+      "npvM": 22723,
+      "standaloneM": 59288,
+      "irrPct": 15,
+      "waccPct": 8.1,
+      "outcomeLabel": "Closed (value created)",
+      "outcomeCategory": "closed_value_created",
+      "backtestAlignment": "hit_cleared",
+      "ticketSubjects": [
+        {
+          "summary": "Audit Year-3 $8.5B pro forma EBITDA target and integration plan",
+          "state": "verified",
+          "formattedBlocker": "Year-3 $8.5B pro forma EBITDA target flagged"
+        },
+        {
+          "summary": "Track US FTC, European Commission, UK CMA, and China SAMR antitrust clearances",
+          "state": "in_progress",
+          "formattedBlocker": "US FTC, European Commission, UK CMA flagged"
+        }
+      ],
+      "timelineReplay": [
+        {
+          "date": "2022-05-26",
+          "title": "Deal announced ($61B equity, $69.4B EV)",
+          "gate": "CLEARED",
+          "prob": "92%",
+          "cvar": "-16.4%"
+        },
+        {
+          "date": "2022-12-20",
+          "title": "European Commission opens Phase 2 investigation",
+          "gate": "BLOCKED",
+          "prob": "92%",
+          "cvar": "-16.4%"
+        },
+        {
+          "date": "2023-07-12",
+          "title": "EC approves with interoperability remedies",
+          "gate": "CLEARED",
+          "prob": "92%",
+          "cvar": "-15.8%"
+        },
+        {
+          "date": "2023-11-22",
+          "title": "Deal closed after final China SAMR approval",
+          "gate": "CLEARED",
+          "prob": "92%",
+          "cvar": "-15.8%"
+        }
+      ]
+    },
+    {
+      "code": "PFE-SGEN",
+      "title": "Pfizer / Seagen",
+      "announcedDate": "2023-03-13",
+      "gateStatus": "BLOCKED",
+      "pHurdlePct": 16.9,
+      "cvar5Pct": -73.8,
+      "npvM": -13738,
+      "standaloneM": 21885,
+      "irrPct": 4,
+      "waccPct": 9.3,
+      "outcomeLabel": "Closed (early / mixed)",
+      "outcomeCategory": "closed_mixed_or_early",
+      "backtestAlignment": "early_to_call",
+      "ticketSubjects": [
+        {
+          "summary": "Track $31B acquisition debt financing commitment and rating review",
+          "state": "in_progress",
+          "formattedBlocker": "$31B acquisition debt financing commitment and rating flagged"
+        },
+        {
+          "summary": "Track Seagen late-stage ADC clinical milestones and US FTC oncology review",
+          "state": "in_progress",
+          "formattedBlocker": "Seagen late-stage ADC clinical milestones and US flagged"
+        }
+      ],
+      "timelineReplay": [
+        {
+          "date": "2023-03-13",
+          "title": "Deal announced ($43.0B equity, $43.35B EV)",
+          "gate": "BLOCKED",
+          "prob": "16%",
+          "cvar": "-74.1%"
+        },
+        {
+          "date": "2023-05-19",
+          "title": "Pfizer prices $31B bond offering (4.93% blended)",
+          "gate": "BLOCKED",
+          "prob": "15%",
+          "cvar": "-73.2%"
+        },
+        {
+          "date": "2023-12-14",
+          "title": "Deal closed after FTC Bavencio royalty remedy",
+          "gate": "BLOCKED",
+          "prob": "15%",
+          "cvar": "-72.7%"
+        }
+      ]
+    },
+    {
+      "code": "MSFT-ATVI",
+      "title": "Microsoft / Activision Blizzard",
+      "announcedDate": "2022-01-18",
+      "gateStatus": "CLEARED",
+      "pHurdlePct": 95.3,
+      "cvar5Pct": -12.7,
+      "npvM": 47059,
+      "standaloneM": 97594,
+      "irrPct": 20,
+      "waccPct": 7.3,
+      "outcomeLabel": "Closed after remedies",
+      "outcomeCategory": "closed_remedied",
+      "backtestAlignment": "hit_blocked",
+      "ticketSubjects": [
+        {
+          "summary": "Assess console distribution and PlayStation licensing commitments",
+          "state": "in_progress",
+          "formattedBlocker": "Console distribution and PlayStation licensing commitments flagged"
+        },
+        {
+          "summary": "Track US FTC, European Commission, and UK CMA gaming antitrust reviews",
+          "state": "in_progress",
+          "formattedBlocker": "US FTC, European Commission, and UK CMA flagged"
+        }
+      ],
+      "timelineReplay": [
+        {
+          "date": "2022-01-18",
+          "title": "Deal announced ($95/share, $68.7B net of cash)",
+          "gate": "CLEARED",
+          "prob": "95%",
+          "cvar": "-13.4%"
+        },
+        {
+          "date": "2022-12-08",
+          "title": "US FTC files administrative lawsuit to block merger",
+          "gate": "BLOCKED",
+          "prob": "95%",
+          "cvar": "-13.4%"
+        },
+        {
+          "date": "2023-04-26",
+          "title": "UK CMA formally blocks merger over cloud gaming",
+          "gate": "BLOCKED",
+          "prob": "95%",
+          "cvar": "-13.4%"
+        },
+        {
+          "date": "2023-08-22",
+          "title": "Ubisoft cloud-streaming carve-out & Sony 10-year deal",
+          "gate": "CLEARED",
+          "prob": "95%",
+          "cvar": "-11.7%"
+        },
+        {
+          "date": "2023-10-13",
+          "title": "Deal closed ($68.7B)",
+          "gate": "CLEARED",
+          "prob": "95%",
+          "cvar": "-11.7%"
+        }
+      ]
+    },
+    {
+      "code": "NOVO-CTLT",
+      "title": "Novo Holdings / Catalent (Cross-Border FX)",
+      "announcedDate": "2024-02-05",
+      "gateStatus": "BLOCKED",
+      "pHurdlePct": 46.9,
+      "cvar5Pct": -76.1,
+      "npvM": -432,
+      "standaloneM": 12366,
+      "irrPct": 7.2,
+      "waccPct": 7.8,
+      "outcomeLabel": "Closed (carve-out)",
+      "outcomeCategory": "closed_remedied",
+      "backtestAlignment": "early_to_call",
+      "ticketSubjects": [
+        {
+          "summary": "Track FDA manufacturing remediation at Bloomington and Brussels fill-finish sites",
+          "state": "in_progress",
+          "formattedBlocker": "FDA manufacturing remediation flagged"
+        }
+      ],
+      "timelineReplay": [
+        {
+          "date": "2024-02-05",
+          "title": "Deal announced ($16.5B EV + $11B Novo Nordisk carve-out)",
+          "gate": "BLOCKED",
+          "prob": "47%",
+          "cvar": "-75.7%"
+        },
+        {
+          "date": "2024-05-02",
+          "title": "US FTC issues Second Request on vertical GLP-1 supply",
+          "gate": "BLOCKED",
+          "prob": "47%",
+          "cvar": "-75.7%"
+        },
+        {
+          "date": "2024-12-18",
+          "title": "Deal closed unconditionally after EU & US clearances",
+          "gate": "BLOCKED",
+          "prob": "46%",
+          "cvar": "-63.0%"
+        }
+      ]
+    },
+    {
+      "code": "ADBE-FIGMA",
+      "title": "Adobe / Figma",
+      "announcedDate": "2022-09-15",
+      "gateStatus": "BLOCKED",
+      "pHurdlePct": 7.2,
+      "cvar5Pct": -80.4,
+      "npvM": -9298,
+      "standaloneM": 7905,
+      "irrPct": -0.6,
+      "waccPct": 9,
+      "outcomeLabel": "Terminated (antitrust)",
+      "outcomeCategory": "blocked_or_terminated",
+      "backtestAlignment": "hit_blocked",
+      "ticketSubjects": [
+        {
+          "summary": "Track US DOJ, European Commission, and UK CMA competition review on Adobe XD overlap",
+          "state": "in_progress",
+          "formattedBlocker": "US DOJ, European Commission, and UK CMA flagged"
+        }
+      ],
+      "timelineReplay": [
+        {
+          "date": "2022-09-15",
+          "title": "Deal announced ($20B EV, 50x Figma ARR)",
+          "gate": "BLOCKED",
+          "prob": "7%",
+          "cvar": "-80.7%"
+        },
+        {
+          "date": "2023-07-12",
+          "title": "UK CMA and EC open Phase 2 antitrust investigations",
+          "gate": "BLOCKED",
+          "prob": "7%",
+          "cvar": "-80.7%"
+        },
+        {
+          "date": "2023-12-18",
+          "title": "Deal terminated ($1.0B breakup fee paid)",
+          "gate": "BLOCKED",
+          "prob": "7%",
+          "cvar": "-80.7%"
+        }
+      ]
+    },
+    {
+      "code": "TDOC-LVGO",
+      "title": "Teladoc / Livongo",
+      "announcedDate": "2020-08-05",
+      "gateStatus": "BLOCKED",
+      "pHurdlePct": 2.4,
+      "cvar5Pct": -96.3,
+      "npvM": -13355,
+      "standaloneM": 3363,
+      "irrPct": -11.2,
+      "waccPct": 7.1,
+      "outcomeLabel": "Closed ($13.4B write-down)",
+      "outcomeCategory": "closed_impaired",
+      "backtestAlignment": "hit_blocked",
+      "ticketSubjects": [
+        {
+          "summary": "Audit $500M cross-sell overlap across Teladoc and Livongo health-plan clients",
+          "state": "in_progress",
+          "formattedBlocker": "$500M cross-sell overlap flagged"
+        }
+      ],
+      "timelineReplay": [
+        {
+          "date": "2020-08-05",
+          "title": "Deal announced ($18.5B equity, 107x FY2019 revenue)",
+          "gate": "BLOCKED",
+          "prob": "2%",
+          "cvar": "-96.1%"
+        },
+        {
+          "date": "2020-10-30",
+          "title": "Merger closed at peak telehealth valuations",
+          "gate": "BLOCKED",
+          "prob": "2%",
+          "cvar": "-96.1%"
+        },
+        {
+          "date": "2022-04-27",
+          "title": "Q1 2022 $6.6B goodwill impairment and guidance cut",
+          "gate": "BLOCKED",
+          "prob": "0%",
+          "cvar": "-97.5%"
+        },
+        {
+          "date": "2023-02-22",
+          "title": "FY2022 Form 10-K confirms $13.4B total goodwill write-down",
+          "gate": "BLOCKED",
+          "prob": "0%",
+          "cvar": "-97.7%"
+        }
+      ]
+    },
+    {
+      "code": "CSCO-SPLK",
+      "title": "Cisco / Splunk",
+      "announcedDate": "2023-09-21",
+      "gateStatus": "BLOCKED",
+      "pHurdlePct": 28.4,
+      "cvar5Pct": -57.1,
+      "npvM": -4261,
+      "standaloneM": 21218,
+      "irrPct": 6,
+      "waccPct": 9.5,
+      "outcomeLabel": "Closed (on schedule)",
+      "outcomeCategory": "closed_value_created",
+      "backtestAlignment": "false_alarm",
+      "ticketSubjects": [
+        {
+          "summary": "Track Splunk Cloud ARR migration retention and US/EU antitrust review",
+          "state": "in_progress",
+          "formattedBlocker": "Splunk Cloud ARR migration retention and US/EU flagged"
+        }
+      ],
+      "timelineReplay": [
+        {
+          "date": "2023-09-21",
+          "title": "Deal announced ($28B equity, $30.1B EV)",
+          "gate": "BLOCKED",
+          "prob": "28%",
+          "cvar": "-56.3%"
+        },
+        {
+          "date": "2024-03-13",
+          "title": "European Commission grants unconditional approval",
+          "gate": "BLOCKED",
+          "prob": "26%",
+          "cvar": "-54.0%"
+        },
+        {
+          "date": "2024-03-18",
+          "title": "Deal closed ahead of schedule (+$4.2B ARR added)",
+          "gate": "BLOCKED",
+          "prob": "26%",
+          "cvar": "-54.0%"
+        }
+      ]
+    },
+    {
+      "code": "NSC-USS",
+      "title": "Nippon Steel / U.S. Steel (Cross-Border JPY/USD)",
+      "announcedDate": "2023-12-18",
+      "gateStatus": "BLOCKED",
+      "pHurdlePct": 33.9,
+      "cvar5Pct": -84.7,
+      "npvM": -2405,
+      "standaloneM": 10396,
+      "irrPct": 5.9,
+      "waccPct": 9.9,
+      "outcomeLabel": "Blocked then closed (NSA)",
+      "outcomeCategory": "closed_remedied",
+      "backtestAlignment": "hit_blocked",
+      "ticketSubjects": [
+        {
+          "summary": "Track CFIUS national security review and United Steelworkers labor discussions",
+          "state": "in_progress",
+          "formattedBlocker": "CFIUS national security review and United Steelworkers flagged"
+        }
+      ],
+      "timelineReplay": [
+        {
+          "date": "2023-12-18",
+          "title": "Deal announced ($55/share, $14.9B EV)",
+          "gate": "BLOCKED",
+          "prob": "32%",
+          "cvar": "-84.2%"
+        },
+        {
+          "date": "2024-03-14",
+          "title": "White House opposes foreign ownership during CFIUS review",
+          "gate": "BLOCKED",
+          "prob": "32%",
+          "cvar": "-84.2%"
+        },
+        {
+          "date": "2025-01-03",
+          "title": "Presidential Executive Order blocks original transaction",
+          "gate": "BLOCKED",
+          "prob": "32%",
+          "cvar": "-84.2%"
+        },
+        {
+          "date": "2025-06-18",
+          "title": "Restructured deal closed under National Security Agreement",
+          "gate": "BLOCKED",
+          "prob": "33%",
+          "cvar": "-84.2%"
+        }
+      ]
+    },
+    {
+      "code": "ADNOC-COV",
+      "title": "ADNOC (XRG) / Covestro (EUR)",
+      "announcedDate": "2024-10-01",
+      "gateStatus": "BLOCKED",
+      "pHurdlePct": 66.4,
+      "cvar5Pct": -66.3,
+      "npvM": 2630,
+      "standaloneM": 14514,
+      "irrPct": 12.1,
+      "waccPct": 8.3,
+      "outcomeLabel": "Closed (EU FSR)",
+      "outcomeCategory": "closed_remedied",
+      "backtestAlignment": "early_to_call",
+      "ticketSubjects": [
+        {
+          "summary": "Track European Commission Foreign Subsidies Regulation filing and German site commitments",
+          "state": "in_progress",
+          "formattedBlocker": "European Commission Foreign Subsidies Regulation filing flagged"
+        }
+      ],
+      "timelineReplay": [
+        {
+          "date": "2024-10-01",
+          "title": "Takeover announced (€62/share, €14.9B EV)",
+          "gate": "BLOCKED",
+          "prob": "68%",
+          "cvar": "-65.5%"
+        },
+        {
+          "date": "2025-07-28",
+          "title": "European Commission opens in-depth FSR investigation",
+          "gate": "BLOCKED",
+          "prob": "68%",
+          "cvar": "-65.5%"
+        },
+        {
+          "date": "2025-12-10",
+          "title": "Closed following EC FSR clearance with commitments",
+          "gate": "BLOCKED",
+          "prob": "68%",
+          "cvar": "-65.0%"
+        }
+      ]
+    },
+    {
+      "code": "RNECY-ALU",
+      "title": "Renesas / Altium (Cross-Border AUD/USD)",
+      "announcedDate": "2024-02-15",
+      "gateStatus": "BLOCKED",
+      "pHurdlePct": 5,
+      "cvar5Pct": -72.8,
+      "npvM": -2500,
+      "standaloneM": 2603,
+      "irrPct": 0.2,
+      "waccPct": 9.3,
+      "outcomeLabel": "Closed (fast, high multiple)",
+      "outcomeCategory": "closed_mixed_or_early",
+      "backtestAlignment": "early_to_call",
+      "ticketSubjects": [
+        {
+          "summary": "Track Australia FIRB and US CFIUS clearance alongside Altium 365 renewal rates",
+          "state": "in_progress",
+          "formattedBlocker": "Australia FIRB and US CFIUS clearance alongside flagged"
+        }
+      ],
+      "timelineReplay": [
+        {
+          "date": "2024-02-15",
+          "title": "Deal announced (A$68.50/share, $5.82B EV, 22x sales)",
+          "gate": "BLOCKED",
+          "prob": "5%",
+          "cvar": "-72.9%"
+        },
+        {
+          "date": "2024-07-19",
+          "title": "FIRB, CFIUS, and Altium shareholder approvals complete",
+          "gate": "BLOCKED",
+          "prob": "4%",
+          "cvar": "-71.0%"
+        },
+        {
+          "date": "2024-08-01",
+          "title": "Deal closed on schedule (early to judge long-term ROI)",
+          "gate": "BLOCKED",
+          "prob": "4%",
+          "cvar": "-71.0%"
+        }
+      ]
+    },
+    {
+      "code": "AMZN-IRBT",
+      "title": "Amazon / iRobot",
+      "announcedDate": "2022-08-05",
+      "gateStatus": "BLOCKED",
+      "pHurdlePct": 25.5,
+      "cvar5Pct": -76.2,
+      "npvM": -463,
+      "standaloneM": 777,
+      "irrPct": 1.5,
+      "waccPct": 8.4,
+      "outcomeLabel": "Terminated (EU antitrust)",
+      "outcomeCategory": "blocked_or_terminated",
+      "backtestAlignment": "hit_blocked",
+      "ticketSubjects": [
+        {
+          "summary": "Track US FTC and European Commission antitrust review on smart-home marketplace overlap",
+          "state": "in_progress",
+          "formattedBlocker": "US FTC and European Commission antitrust review flagged"
+        }
+      ],
+      "timelineReplay": [
+        {
+          "date": "2022-08-05",
+          "title": "Deal announced ($61/share, $1.74B EV)",
+          "gate": "BLOCKED",
+          "prob": "25%",
+          "cvar": "-75.9%"
+        },
+        {
+          "date": "2023-07-06",
+          "title": "European Commission opens Phase 2 investigation",
+          "gate": "BLOCKED",
+          "prob": "25%",
+          "cvar": "-75.9%"
+        },
+        {
+          "date": "2023-07-25",
+          "title": "Price cut to $51.75/share as iRobot takes emergency loan",
+          "gate": "BLOCKED",
+          "prob": "4%",
+          "cvar": "-78.7%"
+        },
+        {
+          "date": "2024-01-29",
+          "title": "Deal terminated ($94M breakup fee paid)",
+          "gate": "BLOCKED",
+          "prob": "4%",
+          "cvar": "-78.7%"
+        }
+      ]
+    },
+    {
+      "code": "MARS-K",
+      "title": "Mars / Kellanova",
+      "announcedDate": "2024-08-14",
+      "gateStatus": "DRIFT",
+      "pHurdlePct": 57.1,
+      "cvar5Pct": -38.1,
+      "npvM": 1189,
+      "standaloneM": 32417,
+      "irrPct": 7.9,
+      "waccPct": 7.2,
+      "outcomeLabel": "Closed (unconditional)",
+      "outcomeCategory": "closed_value_created",
+      "backtestAlignment": "false_alarm",
+      "ticketSubjects": [
+        {
+          "summary": "Track US FTC and European Commission snacking category overlap review",
+          "state": "in_progress",
+          "formattedBlocker": "US FTC and European Commission snacking category flagged"
+        }
+      ],
+      "timelineReplay": [
+        {
+          "date": "2024-08-14",
+          "title": "Deal announced ($83.50/share, $36.15B EV)",
+          "gate": "DRIFT",
+          "prob": "58%",
+          "cvar": "-37.1%"
+        },
+        {
+          "date": "2025-06-25",
+          "title": "US FTC closes review; EC opens in-depth European review",
+          "gate": "DRIFT",
+          "prob": "58%",
+          "cvar": "-37.1%"
+        },
+        {
+          "date": "2025-12-08",
+          "title": "EC approves unconditionally; acquisition closes",
+          "gate": "DRIFT",
+          "prob": "58%",
+          "cvar": "-35.8%"
+        }
+      ]
+    }
+  ]
+}

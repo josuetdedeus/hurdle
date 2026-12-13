@@ -40,7 +40,7 @@
     "isPublicTarget": true,
     "currencySymbol": "$",
     "industryName": "Drugs (Biotechnology)",
-    "currentPrice": 229.0,
+    "currentPrice": 229,
     "sharesOutstandingM": 187.8,
     "equityPurchasePriceM": 43000,
     "netDebtAssumedM": 0,
@@ -48,19 +48,28 @@
     "transactionFeesM": 350,
     "baseRevenueM": 1962,
     "forecastYears": 8,
-    "baseFxRate": 1.0,
+    "baseFxRate": 1,
     "currencyPair": "DOMESTIC",
     "reportingCurrency": "USD",
     "localCurrency": "USD",
     "runRateCostSynergiesM": 1000,
     "runRateRevenueSynergiesM": 0,
-    "synergyPhaseIn": [0.2, 0.55, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0],
+    "synergyPhaseIn": [
+      0.2,
+      0.55,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
     "costToAchieveM": 600,
     "taxRate": 0.15,
     "daPctOfRevenue": 0.04,
     "capexPctOfRevenue": 0.05,
     "nwcPctOfDeltaRevenue": 0.08,
-    "hurdleRiskPremium": 0.005,
+    "hurdleRiskPremium": 0,
     "initialEbitdaMargin": -0.25,
     "marginRampYears": 5,
     "financingDebtM": 31000,
@@ -75,7 +84,7 @@
       "baseValue": 0.226,
       "downsideValue": 0.13,
       "upsideValue": 0.29,
-      "minValue": 0.0,
+      "minValue": 0,
       "maxValue": 0.42,
       "tooltip": "Implied 8-year CAGR from Seagen FY2022 actual revenue ($1,962M) to Pfizer's >$10B risk-adjusted 2030 revenue goal. Revenue synergies are captured inside this trajectory with zero double-counting.",
       "source": {
@@ -123,7 +132,7 @@
       "label": "Cost & Commercial Synergy Realization",
       "kind": "operating",
       "unit": "ratio",
-      "baseValue": 1.0,
+      "baseValue": 1,
       "downsideValue": 0.6,
       "upsideValue": 1.2,
       "minValue": 0.2,
@@ -140,7 +149,7 @@
       "label": "Clinical Pipeline & Padcev/Adcetris Probability",
       "kind": "binary_catalyst",
       "unit": "ratio",
-      "baseValue": 1.0,
+      "baseValue": 1,
       "downsideValue": 0.72,
       "upsideValue": 1.15,
       "minValue": 0.45,
@@ -160,7 +169,7 @@
       "baseValue": 0.025,
       "downsideValue": 0.01,
       "upsideValue": 0.035,
-      "minValue": 0.0,
+      "minValue": 0,
       "maxValue": 0.04,
       "tooltip": "Post-2030 terminal cash flow growth reflecting patent lifecycle.",
       "source": {
@@ -192,18 +201,70 @@
   ],
   "diligenceTasks": [
     {
-      "nodeKey": "customer_retention",
-      "summary": "Review Phase 3 EV-302 Padcev first-line bladder cancer data and FTC divestiture scope",
+      "nodeKey": "wacc",
+      "summary": "Track $31B acquisition debt financing commitment and rating review",
       "initialState": "in_progress",
-      "impactLevel": "medium",
+      "impactLevel": "low",
       "isCritical": false
     },
     {
-      "nodeKey": "wacc",
-      "summary": "Verify $31B acquisition debt tranche covenant headroom and rating-agency impact",
-      "initialState": "verified",
+      "nodeKey": "customer_retention",
+      "summary": "Track Seagen late-stage ADC clinical milestones and US FTC oncology review",
+      "initialState": "in_progress",
       "impactLevel": "low",
-      "isCritical": false
+      "isCritical": true
+    }
+  ],
+  "timelineEvents": [
+    {
+      "date": "2023-03-13",
+      "title": "Deal announced ($43.0B equity, $43.35B EV)",
+      "summary": "Pfizer agrees to acquire Seagen for $229/share, projecting >$10B risk-adjusted 2030 sales; $31B debt financing and FTC review open.",
+      "eventType": "announcement",
+      "sourceUrl": "https://www.sec.gov/edgar/browse/?CIK=0000078003",
+      "sourceLabel": "Pfizer Form 8-K (Mar 13, 2023)",
+      "ticketStateChanges": [
+        {
+          "nodeKey": "wacc",
+          "state": "in_progress",
+          "isCritical": false
+        },
+        {
+          "nodeKey": "customer_retention",
+          "state": "in_progress",
+          "isCritical": true
+        }
+      ]
+    },
+    {
+      "date": "2023-05-19",
+      "title": "Pfizer prices $31B bond offering (4.93% blended)",
+      "summary": "Financing risk cleared as Pfizer completes $31B multi-tranche senior notes offering.",
+      "eventType": "remedy",
+      "sourceUrl": "https://www.sec.gov/edgar/browse/?CIK=0000078003",
+      "sourceLabel": "Pfizer FY2023 Form 10-K",
+      "ticketStateChanges": [
+        {
+          "nodeKey": "wacc",
+          "state": "verified",
+          "isCritical": false
+        }
+      ]
+    },
+    {
+      "date": "2023-12-14",
+      "title": "Deal closed after FTC Bavencio royalty remedy",
+      "summary": "Pfizer donates US Bavencio royalty rights to resolve FTC concern and closes Seagen; multi-year oncology ROI remains early to judge.",
+      "eventType": "close",
+      "sourceUrl": "https://www.ftc.gov/news-events/news/press-releases/2023/12/ftc-requires-pfizer-resolve-antitrust-concerns-order-complete-43-billion-acquisition-seagen",
+      "sourceLabel": "US FTC Press Release (Dec 2023)",
+      "ticketStateChanges": [
+        {
+          "nodeKey": "customer_retention",
+          "state": "verified",
+          "isCritical": true
+        }
+      ]
     }
   ]
 }

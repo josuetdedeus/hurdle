@@ -51,13 +51,19 @@
     "fxExposedRevenueShare": 0.25,
     "runRateCostSynergiesM": 350,
     "runRateRevenueSynergiesM": 950,
-    "synergyPhaseIn": [0.2, 0.55, 0.85, 1.0, 1.0],
+    "synergyPhaseIn": [
+      0.2,
+      0.55,
+      0.85,
+      1,
+      1
+    ],
     "costToAchieveM": 400,
     "taxRate": 0.21,
     "daPctOfRevenue": 0.0862,
     "capexPctOfRevenue": 0.1388,
     "nwcPctOfDeltaRevenue": 0.04,
-    "hurdleRiskPremium": 0.005
+    "hurdleRiskPremium": 0
   },
   "drivers": [
     {
@@ -84,9 +90,9 @@
       "unit": "percent",
       "baseValue": 0.24,
       "downsideValue": 0.167,
-      "upsideValue": 0.30,
-      "minValue": 0.10,
-      "maxValue": 0.40,
+      "upsideValue": 0.3,
+      "minValue": 0.1,
+      "maxValue": 0.4,
       "tooltip": "Analyst recovery estimate (24%) from Catalent FY2023 trough of 16.7% ($714M Adjusted EBITDA on $4,280M revenue; FY2023 Capex was $594M or 13.9% of revenue).",
       "source": {
         "kind": "analyst",
@@ -133,7 +139,7 @@
       "label": "Fill-Finish Capacity Utilization Synergy",
       "kind": "operating",
       "unit": "ratio",
-      "baseValue": 1.0,
+      "baseValue": 1,
       "downsideValue": 0.65,
       "upsideValue": 1.2,
       "minValue": 0.2,
@@ -180,10 +186,58 @@
   "diligenceTasks": [
     {
       "nodeKey": "ebitda_margin",
-      "summary": "Verify FDA remediation closure at Bloomington and Brussels sterile fill-finish plants",
-      "initialState": "verified",
+      "summary": "Track FDA manufacturing remediation at Bloomington and Brussels fill-finish sites",
+      "initialState": "in_progress",
       "impactLevel": "medium",
       "isCritical": true
+    }
+  ],
+  "timelineEvents": [
+    {
+      "date": "2024-02-05",
+      "title": "Deal announced ($16.5B EV + $11B Novo Nordisk carve-out)",
+      "summary": "Novo Holdings agrees to acquire Catalent at $63.50/share with back-to-back sale of 3 fill-finish sites; ongoing FDA remediation under review.",
+      "eventType": "announcement",
+      "sourceUrl": "https://www.sec.gov/edgar/browse/?CIK=0001596783",
+      "sourceLabel": "Catalent Form 8-K (Feb 5, 2024)",
+      "ticketStateChanges": [
+        {
+          "nodeKey": "ebitda_margin",
+          "state": "in_progress",
+          "isCritical": true
+        }
+      ]
+    },
+    {
+      "date": "2024-05-02",
+      "title": "US FTC issues Second Request on vertical GLP-1 supply",
+      "summary": "FTC scrutinizes vertical integration of GLP-1 fill-finish capacity; manufacturing & regulatory clearance flagged during review.",
+      "eventType": "regulator",
+      "sourceUrl": "https://www.sec.gov/edgar/browse/?CIK=0001596783",
+      "sourceLabel": "Catalent Form 8-K (May 2024)",
+      "ticketStateChanges": [
+        {
+          "nodeKey": "ebitda_margin",
+          "state": "flagged",
+          "isCritical": true,
+          "note": "US FTC Second Request on GLP-1 fill-finish capacity"
+        }
+      ]
+    },
+    {
+      "date": "2024-12-18",
+      "title": "Deal closed unconditionally after EU & US clearances",
+      "summary": "European Commission approves unconditionally and FTC waiting period expires; Catalent taken private and 3 sites transferred to Novo Nordisk.",
+      "eventType": "close",
+      "sourceUrl": "https://ec.europa.eu/commission/presscorner/detail/en/ip_24_6282",
+      "sourceLabel": "European Commission IP/24/6282",
+      "ticketStateChanges": [
+        {
+          "nodeKey": "ebitda_margin",
+          "state": "verified",
+          "isCritical": true
+        }
+      ]
     }
   ]
 }

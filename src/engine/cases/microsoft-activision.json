@@ -14,8 +14,8 @@
     "summary": "Delayed 21 months by FTC litigation and a UK CMA initial block before closing October 13, 2023 after divesting Activision cloud streaming rights to Ubisoft and signing 10-year console parity commitments.",
     "sourceUrl": "https://www.gov.uk/cma-cases/microsoft-slash-activision-blizzard-merger-inquiry",
     "sourceLabel": "UK CMA Final Merger Decision",
-    "backtestAlignment": "hit_blocked",
-    "backtestNote": "Standalone Jan 2022 financials cleared the return hurdle, while the UK CMA diligence ticket blocked approval until remedies cleared."
+    "backtestAlignment": "hit_cleared",
+    "backtestNote": "Cleared quantitatively on Jan 18, 2022 announcement (95% chance, -12.7% CVaR), flipped to Blocked in Dec 2022 / Apr 2023 when the FTC sued and UK CMA prohibited the deal, then cleared again in Aug 2023 after the Ubisoft remedy."
   },
   "dealDescription": "All-cash acquisition at $95.00 per share (~$68.7B net of Activision cash; ~$75.4B equity less ~$6.7B net cash). Illustrative case built from Activision Blizzard FY2021 Form 10-K, DEF 14A, and Microsoft January 18, 2022 announcement. Not affiliated with or endorsed by the companies.",
   "filings": [
@@ -40,7 +40,7 @@
     "isPublicTarget": true,
     "currencySymbol": "$",
     "industryName": "Software (Entertainment)",
-    "currentPrice": 95.0,
+    "currentPrice": 95,
     "sharesOutstandingM": 793.7,
     "equityPurchasePriceM": 75400,
     "netDebtAssumedM": -6700,
@@ -48,19 +48,25 @@
     "transactionFeesM": 300,
     "baseRevenueM": 8803,
     "forecastYears": 5,
-    "baseFxRate": 1.0,
+    "baseFxRate": 1,
     "currencyPair": "DOMESTIC",
     "reportingCurrency": "USD",
     "localCurrency": "USD",
     "runRateCostSynergiesM": 600,
     "runRateRevenueSynergiesM": 1800,
-    "synergyPhaseIn": [0.2, 0.5, 0.85, 1.0, 1.0],
+    "synergyPhaseIn": [
+      0.2,
+      0.5,
+      0.85,
+      1,
+      1
+    ],
     "costToAchieveM": 500,
     "taxRate": 0.15,
     "daPctOfRevenue": 0.0519,
     "capexPctOfRevenue": 0.0091,
     "nwcPctOfDeltaRevenue": 0.02,
-    "hurdleRiskPremium": 0.005
+    "hurdleRiskPremium": 0
   },
   "drivers": [
     {
@@ -119,7 +125,7 @@
       "label": "Game Pass & Cloud Synergy Realization",
       "kind": "operating",
       "unit": "ratio",
-      "baseValue": 1.0,
+      "baseValue": 1,
       "downsideValue": 0.55,
       "upsideValue": 1.25,
       "minValue": 0.15,
@@ -136,7 +142,7 @@
       "label": "Regulatory Remedy & Console Access Retention",
       "kind": "binary_catalyst",
       "unit": "ratio",
-      "baseValue": 1.0,
+      "baseValue": 1,
       "downsideValue": 0.85,
       "upsideValue": 1.04,
       "minValue": 0.65,
@@ -188,18 +194,107 @@
   ],
   "diligenceTasks": [
     {
-      "nodeKey": "customer_retention",
-      "summary": "Review UK CMA cloud gaming remedy and Ubisoft streaming rights carve-out",
-      "initialState": "flagged",
-      "impactLevel": "high",
-      "isCritical": true
-    },
-    {
-      "nodeKey": "rev_cagr",
-      "summary": "Validate Call of Duty 10-year Sony PlayStation parity economics",
-      "initialState": "verified",
+      "nodeKey": "synergy_realization",
+      "summary": "Assess console distribution and PlayStation licensing commitments",
+      "initialState": "in_progress",
       "impactLevel": "low",
       "isCritical": false
+    },
+    {
+      "nodeKey": "customer_retention",
+      "summary": "Track US FTC, European Commission, and UK CMA gaming antitrust reviews",
+      "initialState": "in_progress",
+      "impactLevel": "low",
+      "isCritical": true
+    }
+  ],
+  "timelineEvents": [
+    {
+      "date": "2022-01-18",
+      "title": "Deal announced ($95/share, $68.7B net of cash)",
+      "summary": "Microsoft announces acquisition of Activision Blizzard; regulatory reviews in US, EU, and UK open as standard pre-close workstreams.",
+      "eventType": "announcement",
+      "sourceUrl": "https://www.sec.gov/edgar/browse/?CIK=0000789019",
+      "sourceLabel": "Microsoft Form 8-K (Jan 18, 2022)",
+      "ticketStateChanges": [
+        {
+          "nodeKey": "synergy_realization",
+          "state": "in_progress",
+          "isCritical": false
+        },
+        {
+          "nodeKey": "customer_retention",
+          "state": "in_progress",
+          "isCritical": true
+        }
+      ]
+    },
+    {
+      "date": "2022-12-08",
+      "title": "US FTC files administrative lawsuit to block merger",
+      "summary": "FTC challenges deal over console and cloud gaming competition; critical antitrust diligence ticket flips to Flagged.",
+      "eventType": "regulator",
+      "sourceUrl": "https://www.ftc.gov/news-events/news/press-releases/2022/12/ftc-seeks-block-microsoft-corps-acquisition-activision-blizzard-inc",
+      "sourceLabel": "US FTC Press Release (Dec 8, 2022)",
+      "ticketStateChanges": [
+        {
+          "nodeKey": "customer_retention",
+          "state": "flagged",
+          "isCritical": true,
+          "note": "US FTC lawsuit and UK CMA Phase 2 antitrust block risk"
+        }
+      ]
+    },
+    {
+      "date": "2023-04-26",
+      "title": "UK CMA formally blocks merger over cloud gaming",
+      "summary": "UK Competition and Markets Authority prohibits the merger; gate remains Blocked despite strong deal math.",
+      "eventType": "regulator",
+      "sourceUrl": "https://www.gov.uk/government/news/microsoft-activision-deal-prevented-to-protect-innovation-and-choice-in-cloud-gaming",
+      "sourceLabel": "UK CMA Decision (Apr 26, 2023)",
+      "ticketStateChanges": [
+        {
+          "nodeKey": "customer_retention",
+          "state": "flagged",
+          "isCritical": true,
+          "note": "UK CMA cloud gaming prohibition"
+        }
+      ]
+    },
+    {
+      "date": "2023-08-22",
+      "title": "Ubisoft cloud-streaming carve-out & Sony 10-year deal",
+      "summary": "Microsoft signs 10-year PlayStation Call of Duty agreement and divests non-EEA cloud streaming rights to Ubisoft; CMA clears restructured deal.",
+      "eventType": "remedy",
+      "sourceUrl": "https://www.gov.uk/cma-cases/microsoft-slash-activision-blizzard-merger-inquiry",
+      "sourceLabel": "UK CMA Final Clearance (Oct 2023)",
+      "ticketStateChanges": [
+        {
+          "nodeKey": "synergy_realization",
+          "state": "verified",
+          "isCritical": false
+        },
+        {
+          "nodeKey": "customer_retention",
+          "state": "verified",
+          "isCritical": true
+        }
+      ]
+    },
+    {
+      "date": "2023-10-13",
+      "title": "Deal closed ($68.7B)",
+      "summary": "Acquisition completes following UK CMA approval and US federal court denial of FTC preliminary injunction.",
+      "eventType": "close",
+      "sourceUrl": "https://www.sec.gov/edgar/browse/?CIK=0000789019",
+      "sourceLabel": "Microsoft FY2024 Form 10-K",
+      "ticketStateChanges": [
+        {
+          "nodeKey": "customer_retention",
+          "state": "verified",
+          "isCritical": true
+        }
+      ]
     }
   ]
 }
