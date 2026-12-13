@@ -126,7 +126,7 @@ export class HurdleStore {
     return Array.isArray(ids) ? ids : [];
   }
 
-  private async setThesisIds(ids: string[]): Promise<void> {
+  public async setThesisIds(ids: string[]): Promise<void> {
     const deduped = Array.from(new Set(ids));
     await this.adapter.set(STORAGE_KEYS.thesisIndex, deduped);
   }
@@ -373,6 +373,9 @@ export class HurdleStore {
 
     await Promise.all([
       ...Array.from(issueKeys).map((k) => this.removeIssueMapping(k)),
+      ...Array.from(issueKeys).map((k) =>
+        this.adapter.delete(STORAGE_KEYS.revertCooldown(k)),
+      ),
       meta?.confluencePageId
         ? this.removePageMapping(meta.confluencePageId)
         : Promise.resolve(),
@@ -380,6 +383,7 @@ export class HurdleStore {
       this.adapter.delete(STORAGE_KEYS.thesisGraph(thesisId)),
       this.adapter.delete(STORAGE_KEYS.thesisLatest(thesisId)),
       this.adapter.delete(STORAGE_KEYS.thesisAudit(thesisId)),
+      this.adapter.delete(STORAGE_KEYS.thesisImportMap(thesisId)),
     ]);
 
     const ids = await this.listThesisIds();

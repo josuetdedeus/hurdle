@@ -43,6 +43,17 @@ function createLightweightMockClient(): ProductRequestClient {
       const path = routeStr(url);
       const method = (init?.method ?? 'GET').toUpperCase();
 
+      if (path.startsWith('/rest/api/3/mypermissions')) {
+        return mockResponse({
+          permissions: {
+            BROWSE_PROJECTS: { havePermission: true },
+            CREATE_ISSUES: { havePermission: true },
+            EDIT_ISSUES: { havePermission: true },
+            DELETE_ISSUES: { havePermission: true },
+            ADMINISTER_PROJECTS: { havePermission: true },
+          },
+        });
+      }
       if (path.startsWith('/rest/api/3/project/search')) {
         return mockResponse({
           values: [{ id: '1', key: 'KAN', name: 'Kanban' }],
@@ -145,10 +156,11 @@ describe('Chapter 4: Shared Rovo Agent & Forge MCP Server Actions', () => {
     expect((gate.proofs as unknown[]).length).toBe(4);
 
     // 4. run_macro_shock with flexible alias ("EUR/USD") on cross-border Novo/Catalent deal
+    // Standard EUR/USD = 1.0746 (USD per 1 EUR): a -8% drop weakens EUR and lowers USD value
     const fxShock = await actions.runMacroShock({
       thesisId: 'Novo Holdings',
       nodeKey: 'EUR/USD',
-      delta: '8',
+      delta: '-8',
       mode: 'relative_pct',
     });
     expect(fxShock.ok).toBe(true);
@@ -157,8 +169,7 @@ describe('Chapter 4: Shared Rovo Agent & Forge MCP Server Actions', () => {
       'fx_rate',
     );
     expect(
-      (fxShock.deltaImpact as { pHurdleMetPctChange: number })
-        .pHurdleMetPctChange,
+      (fxShock.deltaImpact as { p50PriceChange: number }).p50PriceChange,
     ).toBeLessThan(0);
 
     // Verify non-destructive preview did NOT add an audit snapshot

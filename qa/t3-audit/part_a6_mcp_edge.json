@@ -1,0 +1,3069 @@
+{
+  "results": [
+    {
+      "tool": "list_theses",
+      "label": "normal (empty payload)",
+      "ok": true,
+      "preview": "{\"ok\":true,\"count\":4,\"gateThresholdGuide\":\"Each deal has a gate band: below the minimum chance (typically 60%) is Blocked; between minimum and target (60% to 75%) is At risk; at or above target (75%+) Clears hurdle if downside case is within limit and no critical check is flagged.\",\"theses\":[{\"id\":\"deal-avgo-vmw\",\"code",
+      "full": {
+        "ok": true,
+        "count": 4,
+        "gateThresholdGuide": "Each deal has a gate band: below the minimum chance (typically 60%) is Blocked; between minimum and target (60% to 75%) is At risk; at or above target (75%+) Clears hurdle if downside case is within limit and no critical check is flagged.",
+        "theses": [
+          {
+            "id": "deal-avgo-vmw",
+            "code": "AVGO-VMW",
+            "title": "Broadcom / VMware",
+            "sector": "Software (System & Application)",
+            "template": "ma_acquirer",
+            "projectKey": "CD",
+            "icIssueKey": "CD-101",
+            "confluencePageId": null,
+            "gateStatus": "CLEARED",
+            "gateLabel": "Clears hurdle",
+            "pHurdleMetPct": 91,
+            "downsideCasePct": -19.26,
+            "cvar5UpsidePct": -19.26,
+            "baseUpsidePct": 30.46,
+            "openBlockerCount": 0,
+            "staleNodeCount": 0,
+            "updatedAt": "2026-12-13T00:56:02.142Z"
+          },
+          {
+            "id": "deal-novo-ctlt",
+            "code": "NOVO-CTLT",
+            "title": "Novo Holdings / Catalent (Cross-Border FX)",
+            "sector": "Drugs (Pharmaceutical)",
+            "template": "ma_acquirer",
+            "projectKey": "CD",
+            "icIssueKey": "CD-110",
+            "confluencePageId": null,
+            "gateStatus": "BLOCKED",
+            "gateLabel": "Blocked",
+            "pHurdleMetPct": 68,
+            "downsideCasePct": -48.73,
+            "cvar5UpsidePct": -48.73,
+            "baseUpsidePct": 14.03,
+            "openBlockerCount": 0,
+            "staleNodeCount": 0,
+            "updatedAt": "2026-12-13T00:56:02.142Z"
+          },
+          {
+            "id": "deal-msft-atvi",
+            "code": "MSFT-ATVI",
+            "title": "Microsoft / Activision Blizzard",
+            "sector": "Software (Entertainment)",
+            "template": "ma_acquirer",
+            "projectKey": "CD",
+            "icIssueKey": "CD-107",
+            "confluencePageId": null,
+            "gateStatus": "BLOCKED",
+            "gateLabel": "Blocked",
+            "pHurdleMetPct": 56,
+            "downsideCasePct": -44.8,
+            "cvar5UpsidePct": -44.8,
+            "baseUpsidePct": 4.4,
+            "openBlockerCount": 1,
+            "staleNodeCount": 0,
+            "updatedAt": "2026-12-13T00:56:02.142Z"
+          },
+          {
+            "id": "deal-pfe-sgen",
+            "code": "PFE-SGEN",
+            "title": "Pfizer / Seagen",
+            "sector": "Drugs (Biotechnology)",
+            "template": "ma_acquirer",
+            "projectKey": "CD",
+            "icIssueKey": "CD-104",
+            "confluencePageId": null,
+            "gateStatus": "BLOCKED",
+            "gateLabel": "Blocked",
+            "pHurdleMetPct": 39,
+            "downsideCasePct": -55.96,
+            "cvar5UpsidePct": -55.96,
+            "baseUpsidePct": -7.86,
+            "openBlockerCount": 0,
+            "staleNodeCount": 0,
+            "updatedAt": "2026-12-13T00:56:02.142Z"
+          }
+        ]
+      }
+    },
+    {
+      "tool": "list_theses",
+      "label": "edge (null/undefined payload)",
+      "ok": true,
+      "preview": "{\"ok\":true,\"count\":4,\"gateThresholdGuide\":\"Each deal has a gate band: below the minimum chance (typically 60%) is Blocked; between minimum and target (60% to 75%) is At risk; at or above target (75%+) Clears hurdle if downside case is within limit and no critical check is flagged.\",\"theses\":[{\"id\":\"deal-avgo-vmw\",\"code",
+      "full": {
+        "ok": true,
+        "count": 4,
+        "gateThresholdGuide": "Each deal has a gate band: below the minimum chance (typically 60%) is Blocked; between minimum and target (60% to 75%) is At risk; at or above target (75%+) Clears hurdle if downside case is within limit and no critical check is flagged.",
+        "theses": [
+          {
+            "id": "deal-avgo-vmw",
+            "code": "AVGO-VMW",
+            "title": "Broadcom / VMware",
+            "sector": "Software (System & Application)",
+            "template": "ma_acquirer",
+            "projectKey": "CD",
+            "icIssueKey": "CD-101",
+            "confluencePageId": null,
+            "gateStatus": "CLEARED",
+            "gateLabel": "Clears hurdle",
+            "pHurdleMetPct": 91,
+            "downsideCasePct": -19.26,
+            "cvar5UpsidePct": -19.26,
+            "baseUpsidePct": 30.46,
+            "openBlockerCount": 0,
+            "staleNodeCount": 0,
+            "updatedAt": "2026-12-13T00:56:02.142Z"
+          },
+          {
+            "id": "deal-novo-ctlt",
+            "code": "NOVO-CTLT",
+            "title": "Novo Holdings / Catalent (Cross-Border FX)",
+            "sector": "Drugs (Pharmaceutical)",
+            "template": "ma_acquirer",
+            "projectKey": "CD",
+            "icIssueKey": "CD-110",
+            "confluencePageId": null,
+            "gateStatus": "BLOCKED",
+            "gateLabel": "Blocked",
+            "pHurdleMetPct": 68,
+            "downsideCasePct": -48.73,
+            "cvar5UpsidePct": -48.73,
+            "baseUpsidePct": 14.03,
+            "openBlockerCount": 0,
+            "staleNodeCount": 0,
+            "updatedAt": "2026-12-13T00:56:02.142Z"
+          },
+          {
+            "id": "deal-msft-atvi",
+            "code": "MSFT-ATVI",
+            "title": "Microsoft / Activision Blizzard",
+            "sector": "Software (Entertainment)",
+            "template": "ma_acquirer",
+            "projectKey": "CD",
+            "icIssueKey": "CD-107",
+            "confluencePageId": null,
+            "gateStatus": "BLOCKED",
+            "gateLabel": "Blocked",
+            "pHurdleMetPct": 56,
+            "downsideCasePct": -44.8,
+            "cvar5UpsidePct": -44.8,
+            "baseUpsidePct": 4.4,
+            "openBlockerCount": 1,
+            "staleNodeCount": 0,
+            "updatedAt": "2026-12-13T00:56:02.142Z"
+          },
+          {
+            "id": "deal-pfe-sgen",
+            "code": "PFE-SGEN",
+            "title": "Pfizer / Seagen",
+            "sector": "Drugs (Biotechnology)",
+            "template": "ma_acquirer",
+            "projectKey": "CD",
+            "icIssueKey": "CD-104",
+            "confluencePageId": null,
+            "gateStatus": "BLOCKED",
+            "gateLabel": "Blocked",
+            "pHurdleMetPct": 39,
+            "downsideCasePct": -55.96,
+            "cvar5UpsidePct": -55.96,
+            "baseUpsidePct": -7.86,
+            "openBlockerCount": 0,
+            "staleNodeCount": 0,
+            "updatedAt": "2026-12-13T00:56:02.142Z"
+          }
+        ]
+      }
+    },
+    {
+      "tool": "get_thesis_state",
+      "label": "normal (MSFT-ATVI)",
+      "ok": true,
+      "preview": "{\"ok\":true,\"snapshotNumber\":1,\"thesis\":{\"id\":\"deal-msft-atvi\",\"code\":\"MSFT-ATVI\",\"title\":\"Microsoft / Activision Blizzard\",\"sector\":\"Software (Entertainment)\",\"template\":\"ma_acquirer\",\"projectKey\":\"CD\",\"icIssueKey\":\"CD-107\",\"confluencePageId\":null,\"currentPrice\":95,\"currencyPair\":\"DOMESTIC\",\"updatedAt\":\"2026-12-13T00:5",
+      "full": {
+        "ok": true,
+        "snapshotNumber": 1,
+        "thesis": {
+          "id": "deal-msft-atvi",
+          "code": "MSFT-ATVI",
+          "title": "Microsoft / Activision Blizzard",
+          "sector": "Software (Entertainment)",
+          "template": "ma_acquirer",
+          "projectKey": "CD",
+          "icIssueKey": "CD-107",
+          "confluencePageId": null,
+          "currentPrice": 95,
+          "currencyPair": "DOMESTIC",
+          "updatedAt": "2026-12-13T00:56:02.142Z"
+        },
+        "verdict": {
+          "gateStatus": "BLOCKED",
+          "gateLabel": "Blocked",
+          "pHurdleMetPct": 56,
+          "probabilityEstimate": {
+            "exactPct": 56,
+            "rounded5Pct": 55,
+            "bandLowPct": 50,
+            "bandHighPct": 60,
+            "standardErrorPct": 0.7,
+            "displayText": "~55% (50% to 60%, model estimate)"
+          },
+          "acquirerMetrics": {
+            "totalPricePaidM": 69000,
+            "equityPurchasePriceM": 75400,
+            "netDebtAssumedM": -6700,
+            "transactionFeesM": 300,
+            "standaloneValueM": 57670.99,
+            "pvSynergiesM": 14366.59,
+            "npvToAcquirerM": 3037.58,
+            "npvPctOfPrice": 4.4,
+            "pNpvPositive": 0.56,
+            "pIrrBeatsHurdle": 0.56,
+            "baseDealIrr": 0.0997,
+            "p50DealIrr": 0.0985,
+            "wacc": 0.0844,
+            "hurdleRate": 0.0894,
+            "year3Roic": 0.0608,
+            "year3RoicSpreadVsWacc": -0.0236,
+            "premiumPaidM": 11329.01,
+            "synergiesNeededM": 11329.01,
+            "synergyCoverageRatio": 1.2681,
+            "synergyCoverageSentence": "Paying $11.3B over standalone value; risk-adjusted synergies cover 127% ($14.4B).",
+            "cvar5NpvM": -30912,
+            "epsAccretionY1Pct": null,
+            "epsAccretionY2Pct": null,
+            "isPublicTarget": true,
+            "currencySymbol": "$"
+          },
+          "uncorrelatedSensitivity": {
+            "pHurdleMet": 0.5727,
+            "pNpvPositive": 0.5727,
+            "cvar5UpsidePct": -36.34,
+            "rounded5Pct": 55,
+            "summarySentence": "With correlations off: ~55% chance of clearing, -36.3% downside case."
+          },
+          "downsideCasePct": -44.8,
+          "cvar5UpsidePct": -44.8,
+          "baseTargetPrice": 72037.58,
+          "baseUpsidePct": 4.4,
+          "p10Price": 51364.81,
+          "p50Price": 71613.49,
+          "p90Price": 101041.6,
+          "p10UpsidePct": -25.56,
+          "p50UpsidePct": 3.79,
+          "p90UpsidePct": 46.44,
+          "openBlockerCount": 1,
+          "staleNodeCount": 0,
+          "trials": 5000,
+          "degreesOfFreedom": 5,
+          "seed": 20261222,
+          "matrixRepaired": false,
+          "durationMs": 33.23
+        },
+        "thresholds": {
+          "targetUpsidePct": 0,
+          "minHurdleProbability": 0.6,
+          "driftHurdleProbability": 0.75,
+          "maxCvar5LossPct": 25,
+          "blockOnCriticalJira": true,
+          "requirePositiveNpv": true,
+          "diligenceRules": {
+            "low": 1.25,
+            "medium": 1.5,
+            "high": 2,
+            "staleWideningEnabled": false,
+            "staleWideningFactor": 1.15
+          }
+        },
+        "gateThresholdBand": "Below 60% chance of clearing is Blocked; 60% to 75% is At risk; 75% or above Clears hurdle (assuming downside case is within -25% and no critical diligence issue is flagged).",
+        "assumptions": [
+          {
+            "key": "rev_cagr",
+            "label": "5Y Revenue Growth (CAGR)",
+            "kind": "operating",
+            "unit": "percent",
+            "baseValue": 0.09,
+            "baseFormatted": "9.0%",
+            "downsideValue": 0.03,
+            "upsideValue": 0.15,
+            "effectiveStdDev": 0.0393,
+            "uncertaintyRangeMultiplier": 1,
+            "varianceMultiplier": 1,
+            "isStale": false,
+            "ttlDays": 30,
+            "jiraBindings": [
+              {
+                "issueKey": "CD-108",
+                "summary": "Validate Call of Duty 10-year Sony PlayStation parity economics",
+                "jiraStatus": "Done",
+                "statusName": "Done",
+                "jiraAssignee": "Unassigned",
+                "hurdleDiligenceState": "verified",
+                "diligenceState": "verified",
+                "isCritical": false,
+                "uncertaintyRangeMultiplier": 1,
+                "varianceMultiplier": 1
+              }
+            ]
+          },
+          {
+            "key": "ebitda_margin",
+            "label": "EBITDA Margin",
+            "kind": "operating",
+            "unit": "percent",
+            "baseValue": 0.392,
+            "baseFormatted": "39.2%",
+            "downsideValue": 0.31,
+            "upsideValue": 0.45,
+            "effectiveStdDev": 0.0309,
+            "uncertaintyRangeMultiplier": 1,
+            "varianceMultiplier": 1,
+            "isStale": false,
+            "ttlDays": 30,
+            "jiraBindings": []
+          },
+          {
+            "key": "wacc",
+            "label": "Discount Rate (WACC)",
+            "kind": "macro",
+            "unit": "percent",
+            "baseValue": 0.0844,
+            "baseFormatted": "8.4%",
+            "downsideValue": 0.102,
+            "upsideValue": 0.072,
+            "effectiveStdDev": 0.0096,
+            "uncertaintyRangeMultiplier": 1,
+            "varianceMultiplier": 1,
+            "isStale": false,
+            "ttlDays": 30,
+            "jiraBindings": []
+          },
+          {
+            "key": "synergy_realization",
+            "label": "Game Pass & Cloud Synergy Realization",
+            "kind": "operating",
+            "unit": "ratio",
+            "baseValue": 1,
+            "baseFormatted": "1.00x",
+            "downsideValue": 0.55,
+            "upsideValue": 1.25,
+            "effectiveStdDev": 0.2128,
+            "uncertaintyRangeMultiplier": 1,
+            "varianceMultiplier": 1,
+            "isStale": false,
+            "ttlDays": 30,
+            "jiraBindings": []
+          },
+          {
+            "key": "customer_retention",
+            "label": "Regulatory Remedy & Console Access Retention",
+            "kind": "binary_catalyst",
+            "unit": "ratio",
+            "baseValue": 1,
+            "baseFormatted": "1.00x",
+            "downsideValue": 0.85,
+            "upsideValue": 1.04,
+            "effectiveStdDev": 0.1156,
+            "uncertaintyRangeMultiplier": 2,
+            "varianceMultiplier": 2,
+            "isStale": false,
+            "ttlDays": 30,
+            "jiraBindings": [
+              {
+                "issueKey": "CD-109",
+                "summary": "Review UK CMA cloud gaming remedy and Ubisoft streaming rights carve-out",
+                "jiraStatus": "Flagged",
+                "statusName": "Flagged",
+                "jiraAssignee": "Unassigned",
+                "hurdleDiligenceState": "flagged",
+                "diligenceState": "flagged",
+                "isCritical": true,
+                "uncertaintyRangeMultiplier": 2,
+                "varianceMultiplier": 2
+              }
+            ]
+          },
+          {
+            "key": "term_growth",
+            "label": "Terminal Growth Rate",
+            "kind": "valuation",
+            "unit": "percent",
+            "baseValue": 0.03,
+            "baseFormatted": "3.0%",
+            "downsideValue": 0.02,
+            "upsideValue": 0.035,
+            "effectiveStdDev": 0.003,
+            "uncertaintyRangeMultiplier": 1,
+            "varianceMultiplier": 1,
+            "isStale": false,
+            "ttlDays": 90,
+            "jiraBindings": []
+          }
+        ],
+        "topVarianceDrivers": [
+          {
+            "nodeKey": "wacc",
+            "label": "Discount Rate (WACC)",
+            "varianceSharePct": 36.32,
+            "rankCorrelation": -0.6689,
+            "downsideImpactPct": 20.91,
+            "upsideImpactPct": -15.07,
+            "deltaPerUnitText": "+100 bps -> -$10.77B NPV (-15.6%)"
+          },
+          {
+            "nodeKey": "rev_cagr",
+            "label": "5Y Revenue Growth (CAGR)",
+            "varianceSharePct": 34.73,
+            "rankCorrelation": 0.6541,
+            "downsideImpactPct": -12.65,
+            "upsideImpactPct": 14.48,
+            "deltaPerUnitText": "+100 bps -> +$2.42B NPV (+3.5%)"
+          },
+          {
+            "nodeKey": "ebitda_margin",
+            "label": "EBITDA Margin",
+            "varianceSharePct": 13.58,
+            "rankCorrelation": 0.409,
+            "downsideImpactPct": -8.06,
+            "upsideImpactPct": 8.06,
+            "deltaPerUnitText": "+100 bps -> +$1.80B NPV (+2.6%)"
+          },
+          {
+            "nodeKey": "customer_retention",
+            "label": "Regulatory Remedy & Console Access Retention",
+            "varianceSharePct": 9.3,
+            "rankCorrelation": 0.3385,
+            "downsideImpactPct": -9.66,
+            "upsideImpactPct": 8.36,
+            "deltaPerUnitText": "+10 pp -> +$5.77B NPV (+8.4%)"
+          },
+          {
+            "nodeKey": "synergy_realization",
+            "label": "Game Pass & Cloud Synergy Realization",
+            "varianceSharePct": 4.54,
+            "rankCorrelation": 0.2364,
+            "downsideImpactPct": -4.54,
+            "upsideImpactPct": 4.54,
+            "deltaPerUnitText": "+10 pp -> +$1.47B NPV (+2.1%)"
+          }
+        ],
+        "whatHasToBeTrue": [
+          {
+            "driver": "Discount Rate (WACC)",
+            "key": "wacc",
+            "today": 0.0844,
+            "threshold": 0.0674,
+            "statement": "Needs Discount Rate (WACC) below 6.7% to clear (today 8.4%)."
+          },
+          {
+            "driver": "5Y Revenue Growth (CAGR)",
+            "key": "rev_cagr",
+            "today": 0.09,
+            "threshold": 0.176,
+            "statement": "Needs 5Y Revenue Growth (CAGR) above 17.6% to clear (today 9.0%)."
+          },
+          {
+            "driver": "EBITDA Margin",
+            "key": "ebitda_margin",
+            "today": 0.392,
+            "threshold": 0.5138,
+            "statement": "Needs EBITDA Margin above 51.4% to clear (today 39.2%)."
+          },
+          {
+            "driver": "Regulatory Remedy & Console Access Retention",
+            "key": "customer_retention",
+            "today": 1,
+            "threshold": null,
+            "statement": "Regulatory Remedy & Console Access Retention alone cannot clear the hurdle within its modeled range."
+          },
+          {
+            "driver": "Game Pass & Cloud Synergy Realization",
+            "key": "synergy_realization",
+            "today": 1,
+            "threshold": null,
+            "statement": "Game Pass & Cloud Synergy Realization alone cannot clear the hurdle within its modeled range."
+          },
+          {
+            "driver": "Terminal Growth Rate",
+            "key": "term_growth",
+            "today": 0.03,
+            "threshold": null,
+            "statement": "Terminal Growth Rate alone cannot clear the hurdle within its modeled range."
+          }
+        ],
+        "correlations": [
+          {
+            "fromKey": "rev_cagr",
+            "toKey": "ebitda_margin",
+            "rho": 0.4,
+            "rationale": "High fixed game-development costs create strong operating leverage on franchise sales."
+          },
+          {
+            "fromKey": "wacc",
+            "toKey": "rev_cagr",
+            "rho": -0.25,
+            "rationale": "Tighter consumer spending and higher rates tend to move together."
+          },
+          {
+            "fromKey": "customer_retention",
+            "toKey": "synergy_realization",
+            "rho": 0.45,
+            "rationale": "Cloud gaming regulatory remedies directly affect Game Pass distribution synergies."
+          }
+        ],
+        "auditIntegrity": {
+          "valid": true,
+          "snapshotCount": 1,
+          "headHashPrefix": "9570998833ce130e"
+        },
+        "availableShockKeys": [
+          "rev_cagr",
+          "ebitda_margin",
+          "wacc",
+          "synergy_realization",
+          "customer_retention",
+          "term_growth"
+        ],
+        "humanReviewNote": "Quantitative diagnostics for human reviewers; all capital approval decisions remain with the Investment Committee."
+      }
+    },
+    {
+      "tool": "get_thesis_state",
+      "label": "edge (fuzzy partial name \"broadcom\")",
+      "ok": true,
+      "preview": "{\"ok\":true,\"snapshotNumber\":1,\"thesis\":{\"id\":\"deal-avgo-vmw\",\"code\":\"AVGO-VMW\",\"title\":\"Broadcom / VMware\",\"sector\":\"Software (System & Application)\",\"template\":\"ma_acquirer\",\"projectKey\":\"CD\",\"icIssueKey\":\"CD-101\",\"confluencePageId\":null,\"currentPrice\":142.5,\"currencyPair\":\"DOMESTIC\",\"updatedAt\":\"2026-12-13T00:56:02.1",
+      "full": {
+        "ok": true,
+        "snapshotNumber": 1,
+        "thesis": {
+          "id": "deal-avgo-vmw",
+          "code": "AVGO-VMW",
+          "title": "Broadcom / VMware",
+          "sector": "Software (System & Application)",
+          "template": "ma_acquirer",
+          "projectKey": "CD",
+          "icIssueKey": "CD-101",
+          "confluencePageId": null,
+          "currentPrice": 142.5,
+          "currencyPair": "DOMESTIC",
+          "updatedAt": "2026-12-13T00:56:02.142Z"
+        },
+        "verdict": {
+          "gateStatus": "CLEARED",
+          "gateLabel": "Clears hurdle",
+          "pHurdleMetPct": 91,
+          "probabilityEstimate": {
+            "exactPct": 90.8,
+            "rounded5Pct": 90,
+            "bandLowPct": 85,
+            "bandHighPct": 95,
+            "standardErrorPct": 0.41,
+            "displayText": "~90% (85% to 95%, model estimate)"
+          },
+          "acquirerMetrics": {
+            "totalPricePaidM": 69400,
+            "equityPurchasePriceM": 61000,
+            "netDebtAssumedM": 8000,
+            "transactionFeesM": 400,
+            "standaloneValueM": 54465.15,
+            "pvSynergiesM": 36071.73,
+            "npvToAcquirerM": 21136.88,
+            "npvPctOfPrice": 30.46,
+            "pNpvPositive": 0.9076,
+            "pIrrBeatsHurdle": 0.9076,
+            "baseDealIrr": 0.1596,
+            "p50DealIrr": 0.1601,
+            "wacc": 0.0934,
+            "hurdleRate": 0.0934,
+            "year3Roic": 0.0898,
+            "year3RoicSpreadVsWacc": -0.0036,
+            "premiumPaidM": 14934.85,
+            "synergiesNeededM": 14934.85,
+            "synergyCoverageRatio": 2.4153,
+            "synergyCoverageSentence": "Paying $14.9B over standalone value; risk-adjusted synergies cover 242% ($36.1B).",
+            "cvar5NpvM": -13366.44,
+            "epsAccretionY1Pct": null,
+            "epsAccretionY2Pct": null,
+            "isPublicTarget": true,
+            "currencySymbol": "$"
+          },
+          "uncorrelatedSensitivity": {
+            "pHurdleMet": 0.9333,
+            "pNpvPositive": 0.9333,
+            "cvar5UpsidePct": -11.44,
+            "rounded5Pct": 95,
+            "summarySentence": "With correlations off: ~95% chance of clearing, -11.4% downside case."
+          },
+          "downsideCasePct": -19.26,
+          "cvar5UpsidePct": -19.26,
+          "baseTargetPrice": 90536.88,
+          "baseUpsidePct": 30.46,
+          "p10Price": 69991.62,
+          "p50Price": 90720.12,
+          "p90Price": 119797.55,
+          "p10UpsidePct": 0.85,
+          "p50UpsidePct": 30.72,
+          "p90UpsidePct": 72.62,
+          "openBlockerCount": 0,
+          "staleNodeCount": 0,
+          "trials": 5000,
+          "degreesOfFreedom": 5,
+          "seed": 20261222,
+          "matrixRepaired": false,
+          "durationMs": 71.96
+        },
+        "thresholds": {
+          "targetUpsidePct": 0,
+          "minHurdleProbability": 0.6,
+          "driftHurdleProbability": 0.75,
+          "maxCvar5LossPct": 25,
+          "blockOnCriticalJira": true,
+          "requirePositiveNpv": true,
+          "diligenceRules": {
+            "low": 1.25,
+            "medium": 1.5,
+            "high": 2,
+            "staleWideningEnabled": false,
+            "staleWideningFactor": 1.15
+          }
+        },
+        "gateThresholdBand": "Below 60% chance of clearing is Blocked; 60% to 75% is At risk; 75% or above Clears hurdle (assuming downside case is within -25% and no critical diligence issue is flagged).",
+        "assumptions": [
+          {
+            "key": "rev_cagr",
+            "label": "5Y Revenue Growth (CAGR)",
+            "kind": "operating",
+            "unit": "percent",
+            "baseValue": 0.065,
+            "baseFormatted": "6.5%",
+            "downsideValue": 0.02,
+            "upsideValue": 0.11,
+            "effectiveStdDev": 0.0381,
+            "uncertaintyRangeMultiplier": 1,
+            "varianceMultiplier": 1,
+            "isStale": false,
+            "ttlDays": 30,
+            "jiraBindings": []
+          },
+          {
+            "key": "ebitda_margin",
+            "label": "Standalone EBITDA Margin",
+            "kind": "operating",
+            "unit": "percent",
+            "baseValue": 0.31,
+            "baseFormatted": "31.0%",
+            "downsideValue": 0.26,
+            "upsideValue": 0.36,
+            "effectiveStdDev": 0.0299,
+            "uncertaintyRangeMultiplier": 1,
+            "varianceMultiplier": 1,
+            "isStale": false,
+            "ttlDays": 30,
+            "jiraBindings": []
+          },
+          {
+            "key": "wacc",
+            "label": "Discount Rate (WACC)",
+            "kind": "macro",
+            "unit": "percent",
+            "baseValue": 0.0934,
+            "baseFormatted": "9.3%",
+            "downsideValue": 0.11,
+            "upsideValue": 0.08,
+            "effectiveStdDev": 0.0094,
+            "uncertaintyRangeMultiplier": 1,
+            "varianceMultiplier": 1,
+            "isStale": false,
+            "ttlDays": 30,
+            "jiraBindings": []
+          },
+          {
+            "key": "synergy_realization",
+            "label": "Synergy Plan Toward $8.5B EBITDA Target",
+            "kind": "operating",
+            "unit": "ratio",
+            "baseValue": 1,
+            "baseFormatted": "1.00x",
+            "downsideValue": 0.65,
+            "upsideValue": 1.15,
+            "effectiveStdDev": 0.152,
+            "uncertaintyRangeMultiplier": 1,
+            "varianceMultiplier": 1,
+            "isStale": false,
+            "ttlDays": 30,
+            "jiraBindings": [
+              {
+                "issueKey": "CD-102",
+                "summary": "Audit Year-3 $8.5B pro forma EBITDA bridge (SG&A consolidation and R&D focus)",
+                "jiraStatus": "Done",
+                "statusName": "Done",
+                "jiraAssignee": "Unassigned",
+                "hurdleDiligenceState": "verified",
+                "diligenceState": "verified",
+                "isCritical": false,
+                "uncertaintyRangeMultiplier": 1,
+                "varianceMultiplier": 1
+              }
+            ]
+          },
+          {
+            "key": "customer_retention",
+            "label": "Enterprise Subscription Renewal Rate",
+            "kind": "operating",
+            "unit": "ratio",
+            "baseValue": 1,
+            "baseFormatted": "1.00x",
+            "downsideValue": 0.88,
+            "upsideValue": 1.05,
+            "effectiveStdDev": 0.0517,
+            "uncertaintyRangeMultiplier": 1,
+            "varianceMultiplier": 1,
+            "isStale": false,
+            "ttlDays": 30,
+            "jiraBindings": [
+              {
+                "issueKey": "CD-103",
+                "summary": "Assess top-500 enterprise renewal risk on perpetual-to-subscription shift",
+                "jiraStatus": "Done",
+                "statusName": "Done",
+                "jiraAssignee": "Unassigned",
+                "hurdleDiligenceState": "verified",
+                "diligenceState": "verified",
+                "isCritical": true,
+                "uncertaintyRangeMultiplier": 1,
+                "varianceMultiplier": 1
+              }
+            ]
+          },
+          {
+            "key": "term_growth",
+            "label": "Terminal Growth Rate",
+            "kind": "valuation",
+            "unit": "percent",
+            "baseValue": 0.025,
+            "baseFormatted": "2.5%",
+            "downsideValue": 0.015,
+            "upsideValue": 0.032,
+            "effectiveStdDev": 0.003,
+            "uncertaintyRangeMultiplier": 1,
+            "varianceMultiplier": 1,
+            "isStale": false,
+            "ttlDays": 90,
+            "jiraBindings": []
+          }
+        ],
+        "topVarianceDrivers": [
+          {
+            "nodeKey": "wacc",
+            "label": "Discount Rate (WACC)",
+            "varianceSharePct": 41.95,
+            "rankCorrelation": -0.7057,
+            "downsideImpactPct": 21.7,
+            "upsideImpactPct": -16.44,
+            "deltaPerUnitText": "+100 bps -> -$12.04B NPV (-17.4%)"
+          },
+          {
+            "nodeKey": "rev_cagr",
+            "label": "5Y Revenue Growth (CAGR)",
+            "varianceSharePct": 32.64,
+            "rankCorrelation": 0.6225,
+            "downsideImpactPct": -11.53,
+            "upsideImpactPct": 13.16,
+            "deltaPerUnitText": "+100 bps -> +$2.28B NPV (+3.3%)"
+          },
+          {
+            "nodeKey": "ebitda_margin",
+            "label": "Standalone EBITDA Margin",
+            "varianceSharePct": 13.3,
+            "rankCorrelation": 0.3974,
+            "downsideImpactPct": -8.44,
+            "upsideImpactPct": 8.44,
+            "deltaPerUnitText": "+100 bps -> +$1.96B NPV (+2.8%)"
+          },
+          {
+            "nodeKey": "synergy_realization",
+            "label": "Synergy Plan Toward $8.5B EBITDA Target",
+            "varianceSharePct": 6.21,
+            "rankCorrelation": 0.2715,
+            "downsideImpactPct": -8.11,
+            "upsideImpactPct": 8.11,
+            "deltaPerUnitText": "+10 pp -> +$3.70B NPV (+5.3%)"
+          },
+          {
+            "nodeKey": "customer_retention",
+            "label": "Enterprise Subscription Renewal Rate",
+            "varianceSharePct": 4.06,
+            "rankCorrelation": 0.2195,
+            "downsideImpactPct": -4.06,
+            "upsideImpactPct": 4.06,
+            "deltaPerUnitText": "+10 pp -> +$5.45B NPV (+7.8%)"
+          }
+        ],
+        "whatHasToBeTrue": [
+          {
+            "driver": "Discount Rate (WACC)",
+            "key": "wacc",
+            "today": 0.0934,
+            "threshold": 0.1018,
+            "statement": "Deal fails if Discount Rate (WACC) rises above 10.2% (84 bps headroom)."
+          },
+          {
+            "driver": "5Y Revenue Growth (CAGR)",
+            "key": "rev_cagr",
+            "today": 0.065,
+            "threshold": 0.0181,
+            "statement": "Deal fails if 5Y Revenue Growth (CAGR) falls below 1.8% (469 bps headroom)."
+          },
+          {
+            "driver": "Standalone EBITDA Margin",
+            "key": "ebitda_margin",
+            "today": 0.31,
+            "threshold": 0.2658,
+            "statement": "Deal fails if Standalone EBITDA Margin falls below 26.6% (442 bps headroom)."
+          },
+          {
+            "driver": "Synergy Plan Toward $8.5B EBITDA Target",
+            "key": "synergy_realization",
+            "today": 1,
+            "threshold": 0.819,
+            "statement": "Deal fails if Synergy Plan Toward $8.5B EBITDA Target falls below 0.82x (18.1% headroom)."
+          },
+          {
+            "driver": "Enterprise Subscription Renewal Rate",
+            "key": "customer_retention",
+            "today": 1,
+            "threshold": 0.8332,
+            "statement": "Deal fails if Enterprise Subscription Renewal Rate falls below 0.83x (16.7% headroom)."
+          },
+          {
+            "driver": "Terminal Growth Rate",
+            "key": "term_growth",
+            "today": 0.025,
+            "threshold": 0.0125,
+            "statement": "Deal fails if Terminal Growth Rate falls below 1.3% (125 bps headroom)."
+          }
+        ],
+        "correlations": [
+          {
+            "fromKey": "rev_cagr",
+            "toKey": "ebitda_margin",
+            "rho": 0.35,
+            "rationale": "Subscription software operating leverage raises margins as top-line scales."
+          },
+          {
+            "fromKey": "customer_retention",
+            "toKey": "synergy_realization",
+            "rho": 0.3,
+            "rationale": "Aggressive pricing/cost rationalization must balance enterprise renewal rates."
+          },
+          {
+            "fromKey": "wacc",
+            "toKey": "rev_cagr",
+            "rho": -0.25,
+            "rationale": "Higher enterprise financing costs slow IT infrastructure spending."
+          }
+        ],
+        "auditIntegrity": {
+          "valid": true,
+          "snapshotCount": 1,
+          "headHashPrefix": "066e7897ba2c4af5"
+        },
+        "availableShockKeys": [
+          "rev_cagr",
+          "ebitda_margin",
+          "wacc",
+          "synergy_realization",
+          "customer_retention",
+          "term_growth"
+        ],
+        "humanReviewNote": "Quantitative diagnostics for human reviewers; all capital approval decisions remain with the Investment Committee."
+      }
+    },
+    {
+      "tool": "get_thesis_state",
+      "label": "invalid (non-existent deal \"Apple / Netflix\")",
+      "ok": true,
+      "preview": "{\"ok\":true,\"snapshotNumber\":1,\"thesis\":{\"id\":\"deal-novo-ctlt\",\"code\":\"NOVO-CTLT\",\"title\":\"Novo Holdings / Catalent (Cross-Border FX)\",\"sector\":\"Drugs (Pharmaceutical)\",\"template\":\"ma_acquirer\",\"projectKey\":\"CD\",\"icIssueKey\":\"CD-110\",\"confluencePageId\":null,\"currentPrice\":63.5,\"currencyPair\":\"EUR/USD\",\"updatedAt\":\"2026-",
+      "full": {
+        "ok": true,
+        "snapshotNumber": 1,
+        "thesis": {
+          "id": "deal-novo-ctlt",
+          "code": "NOVO-CTLT",
+          "title": "Novo Holdings / Catalent (Cross-Border FX)",
+          "sector": "Drugs (Pharmaceutical)",
+          "template": "ma_acquirer",
+          "projectKey": "CD",
+          "icIssueKey": "CD-110",
+          "confluencePageId": null,
+          "currentPrice": 63.5,
+          "currencyPair": "EUR/USD",
+          "updatedAt": "2026-12-13T00:56:02.142Z"
+        },
+        "verdict": {
+          "gateStatus": "BLOCKED",
+          "gateLabel": "Blocked",
+          "pHurdleMetPct": 68,
+          "probabilityEstimate": {
+            "exactPct": 67.8,
+            "rounded5Pct": 70,
+            "bandLowPct": 65,
+            "bandHighPct": 75,
+            "standardErrorPct": 0.66,
+            "displayText": "~70% (65% to 75%, model estimate)"
+          },
+          "acquirerMetrics": {
+            "totalPricePaidM": 16700,
+            "equityPurchasePriceM": 11500,
+            "netDebtAssumedM": 5000,
+            "transactionFeesM": 200,
+            "standaloneValueM": 12727.41,
+            "pvSynergiesM": 6315.48,
+            "npvToAcquirerM": 2342.89,
+            "npvPctOfPrice": 14.03,
+            "pNpvPositive": 0.6778,
+            "pIrrBeatsHurdle": 0.6778,
+            "baseDealIrr": 0.1144,
+            "p50DealIrr": 0.1152,
+            "wacc": 0.0785,
+            "hurdleRate": 0.0835,
+            "year3Roic": 0.0731,
+            "year3RoicSpreadVsWacc": -0.0054,
+            "premiumPaidM": 3972.59,
+            "synergiesNeededM": 3972.59,
+            "synergyCoverageRatio": 1.5898,
+            "synergyCoverageSentence": "Paying $4.0B over standalone value; risk-adjusted synergies cover 159% ($6.3B).",
+            "cvar5NpvM": -8137.91,
+            "epsAccretionY1Pct": null,
+            "epsAccretionY2Pct": null,
+            "isPublicTarget": true,
+            "currencySymbol": "$"
+          },
+          "uncorrelatedSensitivity": {
+            "pHurdleMet": 0.69,
+            "pNpvPositive": 0.69,
+            "cvar5UpsidePct": -39.74,
+            "rounded5Pct": 70,
+            "summarySentence": "With correlations off: ~70% chance of clearing, -39.7% downside case."
+          },
+          "downsideCasePct": -48.73,
+          "cvar5UpsidePct": -48.73,
+          "baseTargetPrice": 19042.89,
+          "baseUpsidePct": 14.03,
+          "p10Price": 12590.18,
+          "p50Price": 19111.18,
+          "p90Price": 29704.15,
+          "p10UpsidePct": -24.61,
+          "p50UpsidePct": 14.44,
+          "p90UpsidePct": 77.87,
+          "openBlockerCount": 0,
+          "staleNodeCount": 0,
+          "trials": 5000,
+          "degreesOfFreedom": 5,
+          "seed": 20261222,
+          "matrixRepaired": false,
+          "durationMs": 39.98
+        },
+        "thresholds": {
+          "targetUpsidePct": 0,
+          "minHurdleProbability": 0.6,
+          "driftHurdleProbability": 0.75,
+          "maxCvar5LossPct": 25,
+          "blockOnCriticalJira": true,
+          "requirePositiveNpv": true,
+          "diligenceRules": {
+            "low": 1.25,
+            "medium": 1.5,
+            "high": 2,
+            "staleWideningEnabled": false,
+            "staleWideningFactor": 1.15
+          }
+        },
+        "gateThresholdBand": "Below 60% chance of clearing is Blocked; 60% to 75% is At risk; 75% or above Clears hurdle (assuming downside case is within -25% and no critical diligence issue is flagged).",
+        "assumptions": [
+          {
+            "key": "rev_cagr",
+            "label": "5Y Fill-Finish Revenue Growth (CAGR)",
+            "kind": "operating",
+            "unit": "percent",
+            "baseValue": 0.11,
+            "baseFormatted": "11.0%",
+            "downsideValue": 0.04,
+            "upsideValue": 0.17,
+            "effectiveStdDev": 0.0483,
+            "uncertaintyRangeMultiplier": 1,
+            "varianceMultiplier": 1,
+            "isStale": false,
+            "ttlDays": 30,
+            "jiraBindings": []
+          },
+          {
+            "key": "ebitda_margin",
+            "label": "CDMO Adjusted EBITDA Margin",
+            "kind": "operating",
+            "unit": "percent",
+            "baseValue": 0.24,
+            "baseFormatted": "24.0%",
+            "downsideValue": 0.167,
+            "upsideValue": 0.3,
+            "effectiveStdDev": 0.0379,
+            "uncertaintyRangeMultiplier": 1,
+            "varianceMultiplier": 1,
+            "isStale": false,
+            "ttlDays": 30,
+            "jiraBindings": [
+              {
+                "issueKey": "CD-111",
+                "summary": "Verify FDA remediation closure at Bloomington and Brussels sterile fill-finish plants",
+                "jiraStatus": "Done",
+                "statusName": "Done",
+                "jiraAssignee": "Unassigned",
+                "hurdleDiligenceState": "verified",
+                "diligenceState": "verified",
+                "isCritical": true,
+                "uncertaintyRangeMultiplier": 1,
+                "varianceMultiplier": 1
+              }
+            ]
+          },
+          {
+            "key": "wacc",
+            "label": "Discount Rate (WACC)",
+            "kind": "macro",
+            "unit": "percent",
+            "baseValue": 0.0785,
+            "baseFormatted": "7.8%",
+            "downsideValue": 0.095,
+            "upsideValue": 0.068,
+            "effectiveStdDev": 0.0109,
+            "uncertaintyRangeMultiplier": 1,
+            "varianceMultiplier": 1,
+            "isStale": false,
+            "ttlDays": 30,
+            "jiraBindings": []
+          },
+          {
+            "key": "fx_rate",
+            "label": "EUR/USD Exchange Rate",
+            "kind": "macro",
+            "unit": "fx_rate",
+            "baseValue": 0.92,
+            "baseFormatted": "0.92",
+            "downsideValue": 1.02,
+            "upsideValue": 0.84,
+            "effectiveStdDev": 0.0547,
+            "uncertaintyRangeMultiplier": 1,
+            "varianceMultiplier": 1,
+            "isStale": false,
+            "ttlDays": 30,
+            "jiraBindings": []
+          },
+          {
+            "key": "synergy_realization",
+            "label": "Fill-Finish Capacity Utilization Synergy",
+            "kind": "operating",
+            "unit": "ratio",
+            "baseValue": 1,
+            "baseFormatted": "1.00x",
+            "downsideValue": 0.65,
+            "upsideValue": 1.2,
+            "effectiveStdDev": 0.1672,
+            "uncertaintyRangeMultiplier": 1,
+            "varianceMultiplier": 1,
+            "isStale": false,
+            "ttlDays": 30,
+            "jiraBindings": []
+          },
+          {
+            "key": "term_growth",
+            "label": "Terminal Growth Rate",
+            "kind": "valuation",
+            "unit": "percent",
+            "baseValue": 0.025,
+            "baseFormatted": "2.5%",
+            "downsideValue": 0.015,
+            "upsideValue": 0.035,
+            "effectiveStdDev": 0.003,
+            "uncertaintyRangeMultiplier": 1,
+            "varianceMultiplier": 1,
+            "isStale": false,
+            "ttlDays": 90,
+            "jiraBindings": []
+          }
+        ],
+        "topVarianceDrivers": [
+          {
+            "nodeKey": "ebitda_margin",
+            "label": "CDMO Adjusted EBITDA Margin",
+            "varianceSharePct": 36.59,
+            "rankCorrelation": 0.6551,
+            "downsideImpactPct": -21.76,
+            "upsideImpactPct": 21.76,
+            "deltaPerUnitText": "+100 bps -> +$959M NPV (+5.7%)"
+          },
+          {
+            "nodeKey": "wacc",
+            "label": "Discount Rate (WACC)",
+            "varianceSharePct": 27.67,
+            "rankCorrelation": -0.5697,
+            "downsideImpactPct": 27.68,
+            "upsideImpactPct": -18.95,
+            "deltaPerUnitText": "+100 bps -> -$2.94B NPV (-17.6%)"
+          },
+          {
+            "nodeKey": "rev_cagr",
+            "label": "5Y Fill-Finish Revenue Growth (CAGR)",
+            "varianceSharePct": 25.65,
+            "rankCorrelation": 0.5485,
+            "downsideImpactPct": -13.13,
+            "upsideImpactPct": 15.33,
+            "deltaPerUnitText": "+100 bps -> +$498M NPV (+3.0%)"
+          },
+          {
+            "nodeKey": "fx_rate",
+            "label": "EUR/USD Exchange Rate",
+            "varianceSharePct": 6.75,
+            "rankCorrelation": -0.2813,
+            "downsideImpactPct": 7.21,
+            "upsideImpactPct": -6.4,
+            "deltaPerUnitText": "+0.10 FX -> -$1.87B NPV (-11.2%)"
+          },
+          {
+            "nodeKey": "synergy_realization",
+            "label": "Fill-Finish Capacity Utilization Synergy",
+            "varianceSharePct": 2.16,
+            "rankCorrelation": 0.1593,
+            "downsideImpactPct": -6.61,
+            "upsideImpactPct": 6.61,
+            "deltaPerUnitText": "+10 pp -> +$660M NPV (+4.0%)"
+          }
+        ],
+        "whatHasToBeTrue": [
+          {
+            "driver": "CDMO Adjusted EBITDA Margin",
+            "key": "ebitda_margin",
+            "today": 0.24,
+            "threshold": 0.293,
+            "statement": "Needs CDMO Adjusted EBITDA Margin above 29.3% to clear (today 24.0%)."
+          },
+          {
+            "driver": "Discount Rate (WACC)",
+            "key": "wacc",
+            "today": 0.0785,
+            "threshold": 0.0613,
+            "statement": "Needs Discount Rate (WACC) below 6.1% to clear (today 7.8%)."
+          },
+          {
+            "driver": "5Y Fill-Finish Revenue Growth (CAGR)",
+            "key": "rev_cagr",
+            "today": 0.11,
+            "threshold": 0.2542,
+            "statement": "Needs 5Y Fill-Finish Revenue Growth (CAGR) above 25.4% to clear (today 11.0%)."
+          },
+          {
+            "driver": "EUR/USD Exchange Rate",
+            "key": "fx_rate",
+            "today": 0.92,
+            "threshold": null,
+            "statement": "EUR/USD Exchange Rate alone cannot clear the hurdle within its modeled range."
+          },
+          {
+            "driver": "Fill-Finish Capacity Utilization Synergy",
+            "key": "synergy_realization",
+            "today": 1,
+            "threshold": null,
+            "statement": "Fill-Finish Capacity Utilization Synergy alone cannot clear the hurdle within its modeled range."
+          },
+          {
+            "driver": "Terminal Growth Rate",
+            "key": "term_growth",
+            "today": 0.025,
+            "threshold": null,
+            "statement": "Terminal Growth Rate alone cannot clear the hurdle within its modeled range."
+          }
+        ],
+        "correlations": [
+          {
+            "fromKey": "rev_cagr",
+            "toKey": "ebitda_margin",
+            "rho": 0.45,
+            "rationale": "Sterile fill-finish plants have high fixed overhead; utilization lifts margins directly."
+          },
+          {
+            "fromKey": "wacc",
+            "toKey": "fx_rate",
+            "rho": 0.2,
+            "rationale": "US rate increases strengthen USD against EUR."
+          }
+        ],
+        "auditIntegrity": {
+          "valid": true,
+          "snapshotCount": 1,
+          "headHashPrefix": "572c1a6227b4c635"
+        },
+        "availableShockKeys": [
+          "rev_cagr",
+          "ebitda_margin",
+          "wacc",
+          "fx_rate",
+          "synergy_realization",
+          "term_growth"
+        ],
+        "humanReviewNote": "Quantitative diagnostics for human reviewers; all capital approval decisions remain with the Investment Committee."
+      }
+    },
+    {
+      "tool": "get_thesis_state",
+      "label": "invalid (empty string)",
+      "ok": true,
+      "preview": "{\"ok\":true,\"snapshotNumber\":1,\"thesis\":{\"id\":\"deal-novo-ctlt\",\"code\":\"NOVO-CTLT\",\"title\":\"Novo Holdings / Catalent (Cross-Border FX)\",\"sector\":\"Drugs (Pharmaceutical)\",\"template\":\"ma_acquirer\",\"projectKey\":\"CD\",\"icIssueKey\":\"CD-110\",\"confluencePageId\":null,\"currentPrice\":63.5,\"currencyPair\":\"EUR/USD\",\"updatedAt\":\"2026-",
+      "full": {
+        "ok": true,
+        "snapshotNumber": 1,
+        "thesis": {
+          "id": "deal-novo-ctlt",
+          "code": "NOVO-CTLT",
+          "title": "Novo Holdings / Catalent (Cross-Border FX)",
+          "sector": "Drugs (Pharmaceutical)",
+          "template": "ma_acquirer",
+          "projectKey": "CD",
+          "icIssueKey": "CD-110",
+          "confluencePageId": null,
+          "currentPrice": 63.5,
+          "currencyPair": "EUR/USD",
+          "updatedAt": "2026-12-13T00:56:02.142Z"
+        },
+        "verdict": {
+          "gateStatus": "BLOCKED",
+          "gateLabel": "Blocked",
+          "pHurdleMetPct": 68,
+          "probabilityEstimate": {
+            "exactPct": 67.8,
+            "rounded5Pct": 70,
+            "bandLowPct": 65,
+            "bandHighPct": 75,
+            "standardErrorPct": 0.66,
+            "displayText": "~70% (65% to 75%, model estimate)"
+          },
+          "acquirerMetrics": {
+            "totalPricePaidM": 16700,
+            "equityPurchasePriceM": 11500,
+            "netDebtAssumedM": 5000,
+            "transactionFeesM": 200,
+            "standaloneValueM": 12727.41,
+            "pvSynergiesM": 6315.48,
+            "npvToAcquirerM": 2342.89,
+            "npvPctOfPrice": 14.03,
+            "pNpvPositive": 0.6778,
+            "pIrrBeatsHurdle": 0.6778,
+            "baseDealIrr": 0.1144,
+            "p50DealIrr": 0.1152,
+            "wacc": 0.0785,
+            "hurdleRate": 0.0835,
+            "year3Roic": 0.0731,
+            "year3RoicSpreadVsWacc": -0.0054,
+            "premiumPaidM": 3972.59,
+            "synergiesNeededM": 3972.59,
+            "synergyCoverageRatio": 1.5898,
+            "synergyCoverageSentence": "Paying $4.0B over standalone value; risk-adjusted synergies cover 159% ($6.3B).",
+            "cvar5NpvM": -8137.91,
+            "epsAccretionY1Pct": null,
+            "epsAccretionY2Pct": null,
+            "isPublicTarget": true,
+            "currencySymbol": "$"
+          },
+          "uncorrelatedSensitivity": {
+            "pHurdleMet": 0.69,
+            "pNpvPositive": 0.69,
+            "cvar5UpsidePct": -39.74,
+            "rounded5Pct": 70,
+            "summarySentence": "With correlations off: ~70% chance of clearing, -39.7% downside case."
+          },
+          "downsideCasePct": -48.73,
+          "cvar5UpsidePct": -48.73,
+          "baseTargetPrice": 19042.89,
+          "baseUpsidePct": 14.03,
+          "p10Price": 12590.18,
+          "p50Price": 19111.18,
+          "p90Price": 29704.15,
+          "p10UpsidePct": -24.61,
+          "p50UpsidePct": 14.44,
+          "p90UpsidePct": 77.87,
+          "openBlockerCount": 0,
+          "staleNodeCount": 0,
+          "trials": 5000,
+          "degreesOfFreedom": 5,
+          "seed": 20261222,
+          "matrixRepaired": false,
+          "durationMs": 39.98
+        },
+        "thresholds": {
+          "targetUpsidePct": 0,
+          "minHurdleProbability": 0.6,
+          "driftHurdleProbability": 0.75,
+          "maxCvar5LossPct": 25,
+          "blockOnCriticalJira": true,
+          "requirePositiveNpv": true,
+          "diligenceRules": {
+            "low": 1.25,
+            "medium": 1.5,
+            "high": 2,
+            "staleWideningEnabled": false,
+            "staleWideningFactor": 1.15
+          }
+        },
+        "gateThresholdBand": "Below 60% chance of clearing is Blocked; 60% to 75% is At risk; 75% or above Clears hurdle (assuming downside case is within -25% and no critical diligence issue is flagged).",
+        "assumptions": [
+          {
+            "key": "rev_cagr",
+            "label": "5Y Fill-Finish Revenue Growth (CAGR)",
+            "kind": "operating",
+            "unit": "percent",
+            "baseValue": 0.11,
+            "baseFormatted": "11.0%",
+            "downsideValue": 0.04,
+            "upsideValue": 0.17,
+            "effectiveStdDev": 0.0483,
+            "uncertaintyRangeMultiplier": 1,
+            "varianceMultiplier": 1,
+            "isStale": false,
+            "ttlDays": 30,
+            "jiraBindings": []
+          },
+          {
+            "key": "ebitda_margin",
+            "label": "CDMO Adjusted EBITDA Margin",
+            "kind": "operating",
+            "unit": "percent",
+            "baseValue": 0.24,
+            "baseFormatted": "24.0%",
+            "downsideValue": 0.167,
+            "upsideValue": 0.3,
+            "effectiveStdDev": 0.0379,
+            "uncertaintyRangeMultiplier": 1,
+            "varianceMultiplier": 1,
+            "isStale": false,
+            "ttlDays": 30,
+            "jiraBindings": [
+              {
+                "issueKey": "CD-111",
+                "summary": "Verify FDA remediation closure at Bloomington and Brussels sterile fill-finish plants",
+                "jiraStatus": "Done",
+                "statusName": "Done",
+                "jiraAssignee": "Unassigned",
+                "hurdleDiligenceState": "verified",
+                "diligenceState": "verified",
+                "isCritical": true,
+                "uncertaintyRangeMultiplier": 1,
+                "varianceMultiplier": 1
+              }
+            ]
+          },
+          {
+            "key": "wacc",
+            "label": "Discount Rate (WACC)",
+            "kind": "macro",
+            "unit": "percent",
+            "baseValue": 0.0785,
+            "baseFormatted": "7.8%",
+            "downsideValue": 0.095,
+            "upsideValue": 0.068,
+            "effectiveStdDev": 0.0109,
+            "uncertaintyRangeMultiplier": 1,
+            "varianceMultiplier": 1,
+            "isStale": false,
+            "ttlDays": 30,
+            "jiraBindings": []
+          },
+          {
+            "key": "fx_rate",
+            "label": "EUR/USD Exchange Rate",
+            "kind": "macro",
+            "unit": "fx_rate",
+            "baseValue": 0.92,
+            "baseFormatted": "0.92",
+            "downsideValue": 1.02,
+            "upsideValue": 0.84,
+            "effectiveStdDev": 0.0547,
+            "uncertaintyRangeMultiplier": 1,
+            "varianceMultiplier": 1,
+            "isStale": false,
+            "ttlDays": 30,
+            "jiraBindings": []
+          },
+          {
+            "key": "synergy_realization",
+            "label": "Fill-Finish Capacity Utilization Synergy",
+            "kind": "operating",
+            "unit": "ratio",
+            "baseValue": 1,
+            "baseFormatted": "1.00x",
+            "downsideValue": 0.65,
+            "upsideValue": 1.2,
+            "effectiveStdDev": 0.1672,
+            "uncertaintyRangeMultiplier": 1,
+            "varianceMultiplier": 1,
+            "isStale": false,
+            "ttlDays": 30,
+            "jiraBindings": []
+          },
+          {
+            "key": "term_growth",
+            "label": "Terminal Growth Rate",
+            "kind": "valuation",
+            "unit": "percent",
+            "baseValue": 0.025,
+            "baseFormatted": "2.5%",
+            "downsideValue": 0.015,
+            "upsideValue": 0.035,
+            "effectiveStdDev": 0.003,
+            "uncertaintyRangeMultiplier": 1,
+            "varianceMultiplier": 1,
+            "isStale": false,
+            "ttlDays": 90,
+            "jiraBindings": []
+          }
+        ],
+        "topVarianceDrivers": [
+          {
+            "nodeKey": "ebitda_margin",
+            "label": "CDMO Adjusted EBITDA Margin",
+            "varianceSharePct": 36.59,
+            "rankCorrelation": 0.6551,
+            "downsideImpactPct": -21.76,
+            "upsideImpactPct": 21.76,
+            "deltaPerUnitText": "+100 bps -> +$959M NPV (+5.7%)"
+          },
+          {
+            "nodeKey": "wacc",
+            "label": "Discount Rate (WACC)",
+            "varianceSharePct": 27.67,
+            "rankCorrelation": -0.5697,
+            "downsideImpactPct": 27.68,
+            "upsideImpactPct": -18.95,
+            "deltaPerUnitText": "+100 bps -> -$2.94B NPV (-17.6%)"
+          },
+          {
+            "nodeKey": "rev_cagr",
+            "label": "5Y Fill-Finish Revenue Growth (CAGR)",
+            "varianceSharePct": 25.65,
+            "rankCorrelation": 0.5485,
+            "downsideImpactPct": -13.13,
+            "upsideImpactPct": 15.33,
+            "deltaPerUnitText": "+100 bps -> +$498M NPV (+3.0%)"
+          },
+          {
+            "nodeKey": "fx_rate",
+            "label": "EUR/USD Exchange Rate",
+            "varianceSharePct": 6.75,
+            "rankCorrelation": -0.2813,
+            "downsideImpactPct": 7.21,
+            "upsideImpactPct": -6.4,
+            "deltaPerUnitText": "+0.10 FX -> -$1.87B NPV (-11.2%)"
+          },
+          {
+            "nodeKey": "synergy_realization",
+            "label": "Fill-Finish Capacity Utilization Synergy",
+            "varianceSharePct": 2.16,
+            "rankCorrelation": 0.1593,
+            "downsideImpactPct": -6.61,
+            "upsideImpactPct": 6.61,
+            "deltaPerUnitText": "+10 pp -> +$660M NPV (+4.0%)"
+          }
+        ],
+        "whatHasToBeTrue": [
+          {
+            "driver": "CDMO Adjusted EBITDA Margin",
+            "key": "ebitda_margin",
+            "today": 0.24,
+            "threshold": 0.293,
+            "statement": "Needs CDMO Adjusted EBITDA Margin above 29.3% to clear (today 24.0%)."
+          },
+          {
+            "driver": "Discount Rate (WACC)",
+            "key": "wacc",
+            "today": 0.0785,
+            "threshold": 0.0613,
+            "statement": "Needs Discount Rate (WACC) below 6.1% to clear (today 7.8%)."
+          },
+          {
+            "driver": "5Y Fill-Finish Revenue Growth (CAGR)",
+            "key": "rev_cagr",
+            "today": 0.11,
+            "threshold": 0.2542,
+            "statement": "Needs 5Y Fill-Finish Revenue Growth (CAGR) above 25.4% to clear (today 11.0%)."
+          },
+          {
+            "driver": "EUR/USD Exchange Rate",
+            "key": "fx_rate",
+            "today": 0.92,
+            "threshold": null,
+            "statement": "EUR/USD Exchange Rate alone cannot clear the hurdle within its modeled range."
+          },
+          {
+            "driver": "Fill-Finish Capacity Utilization Synergy",
+            "key": "synergy_realization",
+            "today": 1,
+            "threshold": null,
+            "statement": "Fill-Finish Capacity Utilization Synergy alone cannot clear the hurdle within its modeled range."
+          },
+          {
+            "driver": "Terminal Growth Rate",
+            "key": "term_growth",
+            "today": 0.025,
+            "threshold": null,
+            "statement": "Terminal Growth Rate alone cannot clear the hurdle within its modeled range."
+          }
+        ],
+        "correlations": [
+          {
+            "fromKey": "rev_cagr",
+            "toKey": "ebitda_margin",
+            "rho": 0.45,
+            "rationale": "Sterile fill-finish plants have high fixed overhead; utilization lifts margins directly."
+          },
+          {
+            "fromKey": "wacc",
+            "toKey": "fx_rate",
+            "rho": 0.2,
+            "rationale": "US rate increases strengthen USD against EUR."
+          }
+        ],
+        "auditIntegrity": {
+          "valid": true,
+          "snapshotCount": 1,
+          "headHashPrefix": "572c1a6227b4c635"
+        },
+        "availableShockKeys": [
+          "rev_cagr",
+          "ebitda_margin",
+          "wacc",
+          "fx_rate",
+          "synergy_realization",
+          "term_growth"
+        ],
+        "humanReviewNote": "Quantitative diagnostics for human reviewers; all capital approval decisions remain with the Investment Committee."
+      }
+    },
+    {
+      "tool": "check_ic_gate",
+      "label": "normal (AVGO-VMW)",
+      "ok": true,
+      "preview": "{\"ok\":true,\"snapshotNumber\":1,\"thesisId\":\"deal-avgo-vmw\",\"code\":\"AVGO-VMW\",\"title\":\"Broadcom / VMware\",\"icIssueKey\":\"CD-101\",\"gateStatus\":\"CLEARED\",\"gateLabel\":\"Clears hurdle\",\"gateThresholdBand\":\"Below 60% chance of clearing is Blocked; 60% to 75% is At risk; 75% or above Clears hurdle (assuming downside case is withi",
+      "full": {
+        "ok": true,
+        "snapshotNumber": 1,
+        "thesisId": "deal-avgo-vmw",
+        "code": "AVGO-VMW",
+        "title": "Broadcom / VMware",
+        "icIssueKey": "CD-101",
+        "gateStatus": "CLEARED",
+        "gateLabel": "Clears hurdle",
+        "gateThresholdBand": "Below 60% chance of clearing is Blocked; 60% to 75% is At risk; 75% or above Clears hurdle (assuming downside case is within -25% and no critical diligence issue is flagged).",
+        "summary": "All 4 committee approval checks pass.",
+        "metrics": {
+          "pHurdleMetPct": 91,
+          "downsideCasePct": -19.26,
+          "cvar5UpsidePct": -19.26,
+          "p50TargetPrice": 90720.12,
+          "p50UpsidePct": 30.72,
+          "openBlockerCount": 0,
+          "staleNodeCount": 0
+        },
+        "thresholds": {
+          "targetUpsidePct": 0,
+          "minHurdleProbability": 0.6,
+          "driftHurdleProbability": 0.75,
+          "maxCvar5LossPct": 25,
+          "blockOnCriticalJira": true,
+          "requirePositiveNpv": true,
+          "diligenceRules": {
+            "low": 1.25,
+            "medium": 1.5,
+            "high": 2,
+            "staleWideningEnabled": false,
+            "staleWideningFactor": 1.15
+          }
+        },
+        "proofs": [
+          {
+            "id": "rule_hurdle_prob",
+            "label": "Chance NPV is positive",
+            "status": "pass",
+            "actualText": "91%",
+            "thresholdText": ">= 75% (Blocked < 60%)",
+            "detail": "Clears committee target (>= 75%) for positive NPV (IRR > 9.3% hurdle)."
+          },
+          {
+            "id": "rule_cvar5",
+            "label": "Downside case (worst 5% average)",
+            "status": "pass",
+            "actualText": "-19.3%",
+            "thresholdText": ">= -25.0%",
+            "detail": "Average outcome across worst 5% of scenarios (-19.3%) stays within committee limit (-25.0%)."
+          },
+          {
+            "id": "rule_critical_jira",
+            "label": "Critical Jira Diligence Gate",
+            "status": "pass",
+            "actualText": "0 blockers",
+            "thresholdText": "0 critical flagged",
+            "detail": "Zero flagged Jira due-diligence blockers linked to model assumptions."
+          },
+          {
+            "id": "rule_freshness",
+            "label": "Evidence freshness",
+            "status": "pass",
+            "actualText": "All current",
+            "thresholdText": "0 stale, 0 overdue",
+            "detail": "All assumptions verified within their review window and all Jira diligence checks on schedule."
+          }
+        ],
+        "auditIntegrity": {
+          "valid": true,
+          "snapshotCount": 1,
+          "headHashPrefix": "066e7897ba2c4af5"
+        },
+        "humanReviewNote": "Rule checklist provided for human Investment Committee sign-off."
+      }
+    },
+    {
+      "tool": "check_ic_gate",
+      "label": "normal (MSFT-ATVI blocked)",
+      "ok": true,
+      "preview": "{\"ok\":true,\"snapshotNumber\":1,\"thesisId\":\"deal-msft-atvi\",\"code\":\"MSFT-ATVI\",\"title\":\"Microsoft / Activision Blizzard\",\"icIssueKey\":\"CD-107\",\"gateStatus\":\"BLOCKED\",\"gateLabel\":\"Blocked\",\"gateThresholdBand\":\"Below 60% chance of clearing is Blocked; 60% to 75% is At risk; 75% or above Clears hurdle (assuming downside cas",
+      "full": {
+        "ok": true,
+        "snapshotNumber": 1,
+        "thesisId": "deal-msft-atvi",
+        "code": "MSFT-ATVI",
+        "title": "Microsoft / Activision Blizzard",
+        "icIssueKey": "CD-107",
+        "gateStatus": "BLOCKED",
+        "gateLabel": "Blocked",
+        "gateThresholdBand": "Below 60% chance of clearing is Blocked; 60% to 75% is At risk; 75% or above Clears hurdle (assuming downside case is within -25% and no critical diligence issue is flagged).",
+        "summary": "Blocked: 3 failing check(s) and 0 warning(s).",
+        "metrics": {
+          "pHurdleMetPct": 56,
+          "downsideCasePct": -44.8,
+          "cvar5UpsidePct": -44.8,
+          "p50TargetPrice": 71613.49,
+          "p50UpsidePct": 3.79,
+          "openBlockerCount": 1,
+          "staleNodeCount": 0
+        },
+        "thresholds": {
+          "targetUpsidePct": 0,
+          "minHurdleProbability": 0.6,
+          "driftHurdleProbability": 0.75,
+          "maxCvar5LossPct": 25,
+          "blockOnCriticalJira": true,
+          "requirePositiveNpv": true,
+          "diligenceRules": {
+            "low": 1.25,
+            "medium": 1.5,
+            "high": 2,
+            "staleWideningEnabled": false,
+            "staleWideningFactor": 1.15
+          }
+        },
+        "proofs": [
+          {
+            "id": "rule_hurdle_prob",
+            "label": "Chance NPV is positive",
+            "status": "fail",
+            "actualText": "56%",
+            "thresholdText": ">= 75% (Blocked < 60%)",
+            "detail": "Below committee minimum (56% < 60%) for positive NPV (IRR > 8.9% hurdle). Deal blocked."
+          },
+          {
+            "id": "rule_cvar5",
+            "label": "Downside case (worst 5% average)",
+            "status": "fail",
+            "actualText": "-44.8%",
+            "thresholdText": ">= -25.0%",
+            "detail": "Downside case (-44.8%) breaches committee loss limit (-25.0%)."
+          },
+          {
+            "id": "rule_critical_jira",
+            "label": "Critical Jira Diligence Gate",
+            "status": "fail",
+            "actualText": "1 critical flagged",
+            "thresholdText": "0 critical flagged",
+            "detail": "1 critical Jira diligence issue(s) flagged (CD-109), widening assumption variance and locking approval.",
+            "linkedIssueKeys": [
+              "CD-109"
+            ]
+          },
+          {
+            "id": "rule_freshness",
+            "label": "Evidence freshness",
+            "status": "pass",
+            "actualText": "All current",
+            "thresholdText": "0 stale, 0 overdue",
+            "detail": "All assumptions verified within their review window and all Jira diligence checks on schedule."
+          }
+        ],
+        "auditIntegrity": {
+          "valid": true,
+          "snapshotCount": 1,
+          "headHashPrefix": "9570998833ce130e"
+        },
+        "humanReviewNote": "Rule checklist provided for human Investment Committee sign-off."
+      }
+    },
+    {
+      "tool": "check_ic_gate",
+      "label": "invalid (unknown deal)",
+      "ok": true,
+      "preview": "{\"ok\":true,\"snapshotNumber\":1,\"thesisId\":\"deal-novo-ctlt\",\"code\":\"NOVO-CTLT\",\"title\":\"Novo Holdings / Catalent (Cross-Border FX)\",\"icIssueKey\":\"CD-110\",\"gateStatus\":\"BLOCKED\",\"gateLabel\":\"Blocked\",\"gateThresholdBand\":\"Below 60% chance of clearing is Blocked; 60% to 75% is At risk; 75% or above Clears hurdle (assuming d",
+      "full": {
+        "ok": true,
+        "snapshotNumber": 1,
+        "thesisId": "deal-novo-ctlt",
+        "code": "NOVO-CTLT",
+        "title": "Novo Holdings / Catalent (Cross-Border FX)",
+        "icIssueKey": "CD-110",
+        "gateStatus": "BLOCKED",
+        "gateLabel": "Blocked",
+        "gateThresholdBand": "Below 60% chance of clearing is Blocked; 60% to 75% is At risk; 75% or above Clears hurdle (assuming downside case is within -25% and no critical diligence issue is flagged).",
+        "summary": "Blocked: 1 failing check(s) and 1 warning(s).",
+        "metrics": {
+          "pHurdleMetPct": 68,
+          "downsideCasePct": -48.73,
+          "cvar5UpsidePct": -48.73,
+          "p50TargetPrice": 19111.18,
+          "p50UpsidePct": 14.44,
+          "openBlockerCount": 0,
+          "staleNodeCount": 0
+        },
+        "thresholds": {
+          "targetUpsidePct": 0,
+          "minHurdleProbability": 0.6,
+          "driftHurdleProbability": 0.75,
+          "maxCvar5LossPct": 25,
+          "blockOnCriticalJira": true,
+          "requirePositiveNpv": true,
+          "diligenceRules": {
+            "low": 1.25,
+            "medium": 1.5,
+            "high": 2,
+            "staleWideningEnabled": false,
+            "staleWideningFactor": 1.15
+          }
+        },
+        "proofs": [
+          {
+            "id": "rule_hurdle_prob",
+            "label": "Chance NPV is positive",
+            "status": "warn",
+            "actualText": "68%",
+            "thresholdText": ">= 75% (Blocked < 60%)",
+            "detail": "Inside At risk band (60% to 75%). Review required before approval."
+          },
+          {
+            "id": "rule_cvar5",
+            "label": "Downside case (worst 5% average)",
+            "status": "fail",
+            "actualText": "-48.7%",
+            "thresholdText": ">= -25.0%",
+            "detail": "Downside case (-48.7%) breaches committee loss limit (-25.0%)."
+          },
+          {
+            "id": "rule_critical_jira",
+            "label": "Critical Jira Diligence Gate",
+            "status": "pass",
+            "actualText": "0 blockers",
+            "thresholdText": "0 critical flagged",
+            "detail": "Zero flagged Jira due-diligence blockers linked to model assumptions."
+          },
+          {
+            "id": "rule_freshness",
+            "label": "Evidence freshness",
+            "status": "pass",
+            "actualText": "All current",
+            "thresholdText": "0 stale, 0 overdue",
+            "detail": "All assumptions verified within their review window and all Jira diligence checks on schedule."
+          }
+        ],
+        "auditIntegrity": {
+          "valid": true,
+          "snapshotCount": 1,
+          "headHashPrefix": "572c1a6227b4c635"
+        },
+        "humanReviewNote": "Rule checklist provided for human Investment Committee sign-off."
+      }
+    },
+    {
+      "tool": "path_to_clear",
+      "label": "normal (MSFT-ATVI blocked)",
+      "ok": true,
+      "preview": "{\"ok\":true,\"snapshotNumber\":1,\"snapshotHashPrefix\":\"9570998833ce\",\"dealCode\":\"MSFT-ATVI\",\"dealTitle\":\"Microsoft / Activision Blizzard\",\"gateStatus\":\"BLOCKED\",\"gateLabel\":\"Blocked\",\"gateThresholdBand\":\"Below 60% chance of clearing is Blocked; 60% to 75% is At risk; 75% or above Clears hurdle (assuming downside case is w",
+      "full": {
+        "ok": true,
+        "snapshotNumber": 1,
+        "snapshotHashPrefix": "9570998833ce",
+        "dealCode": "MSFT-ATVI",
+        "dealTitle": "Microsoft / Activision Blizzard",
+        "gateStatus": "BLOCKED",
+        "gateLabel": "Blocked",
+        "gateThresholdBand": "Below 60% chance of clearing is Blocked; 60% to 75% is At risk; 75% or above Clears hurdle (assuming downside case is within -25% and no critical diligence issue is flagged).",
+        "verdict": "Approval blocked: ~55% chance of positive NPV (committee minimum is 60%); downside case averages -44.8% (limit is -25%); critical diligence ticket CD-109 is flagged.",
+        "chanceOfClearingPct": 56,
+        "requiredChancePct": 60,
+        "targetChancePct": 75,
+        "downsideCasePct": -44.8,
+        "worst5PctAverage": -44.8,
+        "openDiligenceIssues": [
+          {
+            "issueKey": "CD-109",
+            "summary": "Review UK CMA cloud gaming remedy and Ubisoft streaming rights carve-out",
+            "nodeLabel": "Regulatory Remedy & Console Access Retention",
+            "jiraStatus": "Flagged",
+            "jiraAssignee": "Unassigned",
+            "hurdleDiligenceState": "flagged",
+            "state": "flagged",
+            "isCritical": true,
+            "uncertaintyRangeMultiplier": 2,
+            "varianceMultiplier": 2
+          }
+        ],
+        "whatHasToBeTrue": [
+          {
+            "driver": "Discount Rate (WACC)",
+            "key": "wacc",
+            "today": 0.0844,
+            "todayFormatted": "8.4%",
+            "threshold": 0.0674,
+            "thresholdFormatted": "6.7%",
+            "direction": "below",
+            "headroomPct": -20,
+            "varianceSharePct": 36,
+            "statement": "Needs Discount Rate (WACC) below 6.7% to clear (today 8.4%)."
+          },
+          {
+            "driver": "5Y Revenue Growth (CAGR)",
+            "key": "rev_cagr",
+            "today": 0.09,
+            "todayFormatted": "9.0%",
+            "threshold": 0.176,
+            "thresholdFormatted": "17.6%",
+            "direction": "above",
+            "headroomPct": 96,
+            "varianceSharePct": 35,
+            "statement": "Needs 5Y Revenue Growth (CAGR) above 17.6% to clear (today 9.0%)."
+          },
+          {
+            "driver": "EBITDA Margin",
+            "key": "ebitda_margin",
+            "today": 0.392,
+            "todayFormatted": "39.2%",
+            "threshold": 0.5138,
+            "thresholdFormatted": "51.4%",
+            "direction": "above",
+            "headroomPct": 31,
+            "varianceSharePct": 14,
+            "statement": "Needs EBITDA Margin above 51.4% to clear (today 39.2%)."
+          },
+          {
+            "driver": "Regulatory Remedy & Console Access Retention",
+            "key": "customer_retention",
+            "today": 1,
+            "todayFormatted": "1.00x",
+            "threshold": null,
+            "thresholdFormatted": null,
+            "direction": "none",
+            "headroomPct": null,
+            "varianceSharePct": 9,
+            "statement": "Regulatory Remedy & Console Access Retention alone cannot clear the hurdle within its modeled range."
+          },
+          {
+            "driver": "Game Pass & Cloud Synergy Realization",
+            "key": "synergy_realization",
+            "today": 1,
+            "todayFormatted": "1.00x",
+            "threshold": null,
+            "thresholdFormatted": null,
+            "direction": "none",
+            "headroomPct": null,
+            "varianceSharePct": 5,
+            "statement": "Game Pass & Cloud Synergy Realization alone cannot clear the hurdle within its modeled range."
+          },
+          {
+            "driver": "Terminal Growth Rate",
+            "key": "term_growth",
+            "today": 0.03,
+            "todayFormatted": "3.0%",
+            "threshold": null,
+            "thresholdFormatted": null,
+            "direction": "none",
+            "headroomPct": null,
+            "varianceSharePct": 2,
+            "statement": "Terminal Growth Rate alone cannot clear the hurdle within its modeled range."
+          }
+        ],
+        "citationNote": "All thresholds computed from saved check #1 (Snapshot #1)."
+      }
+    },
+    {
+      "tool": "path_to_clear",
+      "label": "normal (AVGO-VMW already cleared)",
+      "ok": true,
+      "preview": "{\"ok\":true,\"snapshotNumber\":1,\"snapshotHashPrefix\":\"066e7897ba2c\",\"dealCode\":\"AVGO-VMW\",\"dealTitle\":\"Broadcom / VMware\",\"gateStatus\":\"CLEARED\",\"gateLabel\":\"Clears hurdle\",\"gateThresholdBand\":\"Below 60% chance of clearing is Blocked; 60% to 75% is At risk; 75% or above Clears hurdle (assuming downside case is within -25",
+      "full": {
+        "ok": true,
+        "snapshotNumber": 1,
+        "snapshotHashPrefix": "066e7897ba2c",
+        "dealCode": "AVGO-VMW",
+        "dealTitle": "Broadcom / VMware",
+        "gateStatus": "CLEARED",
+        "gateLabel": "Clears hurdle",
+        "gateThresholdBand": "Below 60% chance of clearing is Blocked; 60% to 75% is At risk; 75% or above Clears hurdle (assuming downside case is within -25% and no critical diligence issue is flagged).",
+        "verdict": "Clears hurdle: ~90% chance of positive NPV (16.0% IRR vs 9.3% hurdle), downside case -19.3%, zero open blockers.",
+        "chanceOfClearingPct": 91,
+        "requiredChancePct": 60,
+        "targetChancePct": 75,
+        "downsideCasePct": -19.26,
+        "worst5PctAverage": -19.26,
+        "openDiligenceIssues": [],
+        "whatHasToBeTrue": [
+          {
+            "driver": "Discount Rate (WACC)",
+            "key": "wacc",
+            "today": 0.0934,
+            "todayFormatted": "9.3%",
+            "threshold": 0.1018,
+            "thresholdFormatted": "10.2%",
+            "direction": "above",
+            "headroomPct": 9,
+            "varianceSharePct": 42,
+            "statement": "Deal fails if Discount Rate (WACC) rises above 10.2% (84 bps headroom)."
+          },
+          {
+            "driver": "5Y Revenue Growth (CAGR)",
+            "key": "rev_cagr",
+            "today": 0.065,
+            "todayFormatted": "6.5%",
+            "threshold": 0.0181,
+            "thresholdFormatted": "1.8%",
+            "direction": "below",
+            "headroomPct": -72,
+            "varianceSharePct": 33,
+            "statement": "Deal fails if 5Y Revenue Growth (CAGR) falls below 1.8% (469 bps headroom)."
+          },
+          {
+            "driver": "Standalone EBITDA Margin",
+            "key": "ebitda_margin",
+            "today": 0.31,
+            "todayFormatted": "31.0%",
+            "threshold": 0.2658,
+            "thresholdFormatted": "26.6%",
+            "direction": "below",
+            "headroomPct": -14,
+            "varianceSharePct": 13,
+            "statement": "Deal fails if Standalone EBITDA Margin falls below 26.6% (442 bps headroom)."
+          },
+          {
+            "driver": "Synergy Plan Toward $8.5B EBITDA Target",
+            "key": "synergy_realization",
+            "today": 1,
+            "todayFormatted": "1.00x",
+            "threshold": 0.819,
+            "thresholdFormatted": "0.82x",
+            "direction": "below",
+            "headroomPct": -18,
+            "varianceSharePct": 6,
+            "statement": "Deal fails if Synergy Plan Toward $8.5B EBITDA Target falls below 0.82x (18.1% headroom)."
+          },
+          {
+            "driver": "Enterprise Subscription Renewal Rate",
+            "key": "customer_retention",
+            "today": 1,
+            "todayFormatted": "1.00x",
+            "threshold": 0.8332,
+            "thresholdFormatted": "0.83x",
+            "direction": "below",
+            "headroomPct": -17,
+            "varianceSharePct": 4,
+            "statement": "Deal fails if Enterprise Subscription Renewal Rate falls below 0.83x (16.7% headroom)."
+          },
+          {
+            "driver": "Terminal Growth Rate",
+            "key": "term_growth",
+            "today": 0.025,
+            "todayFormatted": "2.5%",
+            "threshold": 0.0125,
+            "thresholdFormatted": "1.3%",
+            "direction": "below",
+            "headroomPct": -50,
+            "varianceSharePct": 2,
+            "statement": "Deal fails if Terminal Growth Rate falls below 1.3% (125 bps headroom)."
+          }
+        ],
+        "citationNote": "All thresholds computed from saved check #1 (Snapshot #1)."
+      }
+    },
+    {
+      "tool": "path_to_clear",
+      "label": "edge (NOVO-CTLT FX)",
+      "ok": true,
+      "preview": "{\"ok\":true,\"snapshotNumber\":1,\"snapshotHashPrefix\":\"572c1a6227b4\",\"dealCode\":\"NOVO-CTLT\",\"dealTitle\":\"Novo Holdings / Catalent (Cross-Border FX)\",\"gateStatus\":\"BLOCKED\",\"gateLabel\":\"Blocked\",\"gateThresholdBand\":\"Below 60% chance of clearing is Blocked; 60% to 75% is At risk; 75% or above Clears hurdle (assuming downsid",
+      "full": {
+        "ok": true,
+        "snapshotNumber": 1,
+        "snapshotHashPrefix": "572c1a6227b4",
+        "dealCode": "NOVO-CTLT",
+        "dealTitle": "Novo Holdings / Catalent (Cross-Border FX)",
+        "gateStatus": "BLOCKED",
+        "gateLabel": "Blocked",
+        "gateThresholdBand": "Below 60% chance of clearing is Blocked; 60% to 75% is At risk; 75% or above Clears hurdle (assuming downside case is within -25% and no critical diligence issue is flagged).",
+        "verdict": "Approval blocked: downside case averages -48.7% (limit is -25%).",
+        "chanceOfClearingPct": 68,
+        "requiredChancePct": 60,
+        "targetChancePct": 75,
+        "downsideCasePct": -48.73,
+        "worst5PctAverage": -48.73,
+        "openDiligenceIssues": [],
+        "whatHasToBeTrue": [
+          {
+            "driver": "CDMO Adjusted EBITDA Margin",
+            "key": "ebitda_margin",
+            "today": 0.24,
+            "todayFormatted": "24.0%",
+            "threshold": 0.293,
+            "thresholdFormatted": "29.3%",
+            "direction": "above",
+            "headroomPct": 22,
+            "varianceSharePct": 37,
+            "statement": "Needs CDMO Adjusted EBITDA Margin above 29.3% to clear (today 24.0%)."
+          },
+          {
+            "driver": "Discount Rate (WACC)",
+            "key": "wacc",
+            "today": 0.0785,
+            "todayFormatted": "7.8%",
+            "threshold": 0.0613,
+            "thresholdFormatted": "6.1%",
+            "direction": "below",
+            "headroomPct": -22,
+            "varianceSharePct": 28,
+            "statement": "Needs Discount Rate (WACC) below 6.1% to clear (today 7.8%)."
+          },
+          {
+            "driver": "5Y Fill-Finish Revenue Growth (CAGR)",
+            "key": "rev_cagr",
+            "today": 0.11,
+            "todayFormatted": "11.0%",
+            "threshold": 0.2542,
+            "thresholdFormatted": "25.4%",
+            "direction": "above",
+            "headroomPct": 131,
+            "varianceSharePct": 26,
+            "statement": "Needs 5Y Fill-Finish Revenue Growth (CAGR) above 25.4% to clear (today 11.0%)."
+          },
+          {
+            "driver": "EUR/USD Exchange Rate",
+            "key": "fx_rate",
+            "today": 0.92,
+            "todayFormatted": "0.92",
+            "threshold": null,
+            "thresholdFormatted": null,
+            "direction": "none",
+            "headroomPct": null,
+            "varianceSharePct": 7,
+            "statement": "EUR/USD Exchange Rate alone cannot clear the hurdle within its modeled range."
+          },
+          {
+            "driver": "Fill-Finish Capacity Utilization Synergy",
+            "key": "synergy_realization",
+            "today": 1,
+            "todayFormatted": "1.00x",
+            "threshold": null,
+            "thresholdFormatted": null,
+            "direction": "none",
+            "headroomPct": null,
+            "varianceSharePct": 2,
+            "statement": "Fill-Finish Capacity Utilization Synergy alone cannot clear the hurdle within its modeled range."
+          },
+          {
+            "driver": "Terminal Growth Rate",
+            "key": "term_growth",
+            "today": 0.025,
+            "todayFormatted": "2.5%",
+            "threshold": null,
+            "thresholdFormatted": null,
+            "direction": "none",
+            "headroomPct": null,
+            "varianceSharePct": 1,
+            "statement": "Terminal Growth Rate alone cannot clear the hurdle within its modeled range."
+          }
+        ],
+        "citationNote": "All thresholds computed from saved check #1 (Snapshot #1)."
+      }
+    },
+    {
+      "tool": "path_to_clear",
+      "label": "invalid (unknown deal)",
+      "ok": true,
+      "preview": "{\"ok\":true,\"snapshotNumber\":1,\"snapshotHashPrefix\":\"572c1a6227b4\",\"dealCode\":\"NOVO-CTLT\",\"dealTitle\":\"Novo Holdings / Catalent (Cross-Border FX)\",\"gateStatus\":\"BLOCKED\",\"gateLabel\":\"Blocked\",\"gateThresholdBand\":\"Below 60% chance of clearing is Blocked; 60% to 75% is At risk; 75% or above Clears hurdle (assuming downsid",
+      "full": {
+        "ok": true,
+        "snapshotNumber": 1,
+        "snapshotHashPrefix": "572c1a6227b4",
+        "dealCode": "NOVO-CTLT",
+        "dealTitle": "Novo Holdings / Catalent (Cross-Border FX)",
+        "gateStatus": "BLOCKED",
+        "gateLabel": "Blocked",
+        "gateThresholdBand": "Below 60% chance of clearing is Blocked; 60% to 75% is At risk; 75% or above Clears hurdle (assuming downside case is within -25% and no critical diligence issue is flagged).",
+        "verdict": "Approval blocked: downside case averages -48.7% (limit is -25%).",
+        "chanceOfClearingPct": 68,
+        "requiredChancePct": 60,
+        "targetChancePct": 75,
+        "downsideCasePct": -48.73,
+        "worst5PctAverage": -48.73,
+        "openDiligenceIssues": [],
+        "whatHasToBeTrue": [
+          {
+            "driver": "CDMO Adjusted EBITDA Margin",
+            "key": "ebitda_margin",
+            "today": 0.24,
+            "todayFormatted": "24.0%",
+            "threshold": 0.293,
+            "thresholdFormatted": "29.3%",
+            "direction": "above",
+            "headroomPct": 22,
+            "varianceSharePct": 37,
+            "statement": "Needs CDMO Adjusted EBITDA Margin above 29.3% to clear (today 24.0%)."
+          },
+          {
+            "driver": "Discount Rate (WACC)",
+            "key": "wacc",
+            "today": 0.0785,
+            "todayFormatted": "7.8%",
+            "threshold": 0.0613,
+            "thresholdFormatted": "6.1%",
+            "direction": "below",
+            "headroomPct": -22,
+            "varianceSharePct": 28,
+            "statement": "Needs Discount Rate (WACC) below 6.1% to clear (today 7.8%)."
+          },
+          {
+            "driver": "5Y Fill-Finish Revenue Growth (CAGR)",
+            "key": "rev_cagr",
+            "today": 0.11,
+            "todayFormatted": "11.0%",
+            "threshold": 0.2542,
+            "thresholdFormatted": "25.4%",
+            "direction": "above",
+            "headroomPct": 131,
+            "varianceSharePct": 26,
+            "statement": "Needs 5Y Fill-Finish Revenue Growth (CAGR) above 25.4% to clear (today 11.0%)."
+          },
+          {
+            "driver": "EUR/USD Exchange Rate",
+            "key": "fx_rate",
+            "today": 0.92,
+            "todayFormatted": "0.92",
+            "threshold": null,
+            "thresholdFormatted": null,
+            "direction": "none",
+            "headroomPct": null,
+            "varianceSharePct": 7,
+            "statement": "EUR/USD Exchange Rate alone cannot clear the hurdle within its modeled range."
+          },
+          {
+            "driver": "Fill-Finish Capacity Utilization Synergy",
+            "key": "synergy_realization",
+            "today": 1,
+            "todayFormatted": "1.00x",
+            "threshold": null,
+            "thresholdFormatted": null,
+            "direction": "none",
+            "headroomPct": null,
+            "varianceSharePct": 2,
+            "statement": "Fill-Finish Capacity Utilization Synergy alone cannot clear the hurdle within its modeled range."
+          },
+          {
+            "driver": "Terminal Growth Rate",
+            "key": "term_growth",
+            "today": 0.025,
+            "todayFormatted": "2.5%",
+            "threshold": null,
+            "thresholdFormatted": null,
+            "direction": "none",
+            "headroomPct": null,
+            "varianceSharePct": 1,
+            "statement": "Terminal Growth Rate alone cannot clear the hurdle within its modeled range."
+          }
+        ],
+        "citationNote": "All thresholds computed from saved check #1 (Snapshot #1)."
+      }
+    },
+    {
+      "tool": "biggest_risk",
+      "label": "normal (PFE-SGEN)",
+      "ok": true,
+      "preview": "{\"ok\":true,\"snapshotNumber\":1,\"snapshotHashPrefix\":\"9a536cd5ca95\",\"dealCode\":\"PFE-SGEN\",\"dealTitle\":\"Pfizer / Seagen\",\"gateStatus\":\"BLOCKED\",\"gateLabel\":\"Blocked\",\"gateThresholdBand\":\"Below 60% chance of clearing is Blocked; 60% to 75% is At risk; 75% or above Clears hurdle (assuming downside case is within -25% and no",
+      "full": {
+        "ok": true,
+        "snapshotNumber": 1,
+        "snapshotHashPrefix": "9a536cd5ca95",
+        "dealCode": "PFE-SGEN",
+        "dealTitle": "Pfizer / Seagen",
+        "gateStatus": "BLOCKED",
+        "gateLabel": "Blocked",
+        "gateThresholdBand": "Below 60% chance of clearing is Blocked; 60% to 75% is At risk; 75% or above Clears hurdle (assuming downside case is within -25% and no critical diligence issue is flagged).",
+        "verdict": "Approval blocked: ~40% chance of positive NPV (committee minimum is 60%); downside case averages -56.0% (limit is -25%).",
+        "topRiskDrivers": [
+          {
+            "driver": "7Y Oncology Revenue CAGR (to 2030)",
+            "riskSharePct": 40,
+            "breakevenStatement": "7Y Oncology Revenue CAGR (to 2030) alone cannot clear the hurdle within its modeled range.",
+            "unitSensitivity": "+100 bps -> +$1.28B NPV (+3.0%)"
+          },
+          {
+            "driver": "Discount Rate (WACC)",
+            "riskSharePct": 24,
+            "breakevenStatement": "Discount Rate (WACC) alone cannot clear the hurdle within its modeled range.",
+            "unitSensitivity": "+100 bps -> -$5.97B NPV (-13.8%)"
+          },
+          {
+            "driver": "Clinical Pipeline & Padcev/Adcetris Probability",
+            "riskSharePct": 20,
+            "breakevenStatement": "Clinical Pipeline & Padcev/Adcetris Probability alone cannot clear the hurdle within its modeled range.",
+            "unitSensitivity": "+10 pp -> +$2.54B NPV (+5.9%)"
+          }
+        ],
+        "tailRiskComparison": {
+          "downsideCasePct": -55.96,
+          "correlatedStudentTCvar5Pct": -55.96,
+          "independentNormalDownsidePct": -48.96,
+          "naiveIndependentNormalCvar5Pct": -48.96,
+          "extraDownsideWhenRisksCombinePp": 7,
+          "additionalTailDownsidePp": 7,
+          "explanation": "Because bad outcomes tend to happen together, the downside case is 7.0 percentage points worse than if each driver moved on its own (correlated Student-t vs independent normal model)."
+        },
+        "flaggedDiligenceTickets": [],
+        "citationNote": "Computed from saved check #1 (Snapshot #1). Final risk sign-off stays with human reviewers."
+      }
+    },
+    {
+      "tool": "biggest_risk",
+      "label": "edge (omitted thesisId)",
+      "ok": true,
+      "preview": "{\"ok\":true,\"snapshotNumber\":1,\"snapshotHashPrefix\":\"572c1a6227b4\",\"dealCode\":\"NOVO-CTLT\",\"dealTitle\":\"Novo Holdings / Catalent (Cross-Border FX)\",\"gateStatus\":\"BLOCKED\",\"gateLabel\":\"Blocked\",\"gateThresholdBand\":\"Below 60% chance of clearing is Blocked; 60% to 75% is At risk; 75% or above Clears hurdle (assuming downsid",
+      "full": {
+        "ok": true,
+        "snapshotNumber": 1,
+        "snapshotHashPrefix": "572c1a6227b4",
+        "dealCode": "NOVO-CTLT",
+        "dealTitle": "Novo Holdings / Catalent (Cross-Border FX)",
+        "gateStatus": "BLOCKED",
+        "gateLabel": "Blocked",
+        "gateThresholdBand": "Below 60% chance of clearing is Blocked; 60% to 75% is At risk; 75% or above Clears hurdle (assuming downside case is within -25% and no critical diligence issue is flagged).",
+        "verdict": "Approval blocked: downside case averages -48.7% (limit is -25%).",
+        "topRiskDrivers": [
+          {
+            "driver": "CDMO Adjusted EBITDA Margin",
+            "riskSharePct": 37,
+            "breakevenStatement": "Needs CDMO Adjusted EBITDA Margin above 29.3% to clear (today 24.0%).",
+            "unitSensitivity": "+100 bps -> +$959M NPV (+5.7%)"
+          },
+          {
+            "driver": "Discount Rate (WACC)",
+            "riskSharePct": 28,
+            "breakevenStatement": "Needs Discount Rate (WACC) below 6.1% to clear (today 7.8%).",
+            "unitSensitivity": "+100 bps -> -$2.94B NPV (-17.6%)"
+          },
+          {
+            "driver": "5Y Fill-Finish Revenue Growth (CAGR)",
+            "riskSharePct": 26,
+            "breakevenStatement": "Needs 5Y Fill-Finish Revenue Growth (CAGR) above 25.4% to clear (today 11.0%).",
+            "unitSensitivity": "+100 bps -> +$498M NPV (+3.0%)"
+          }
+        ],
+        "tailRiskComparison": {
+          "downsideCasePct": -48.73,
+          "correlatedStudentTCvar5Pct": -48.73,
+          "independentNormalDownsidePct": -41.3,
+          "naiveIndependentNormalCvar5Pct": -41.3,
+          "extraDownsideWhenRisksCombinePp": 7.43,
+          "additionalTailDownsidePp": 7.43,
+          "explanation": "Because bad outcomes tend to happen together, the downside case is 7.4 percentage points worse than if each driver moved on its own (correlated Student-t vs independent normal model)."
+        },
+        "flaggedDiligenceTickets": [],
+        "citationNote": "Computed from saved check #1 (Snapshot #1). Final risk sign-off stays with human reviewers."
+      }
+    },
+    {
+      "tool": "biggest_risk",
+      "label": "invalid (unknown deal)",
+      "ok": true,
+      "preview": "{\"ok\":true,\"snapshotNumber\":1,\"snapshotHashPrefix\":\"572c1a6227b4\",\"dealCode\":\"NOVO-CTLT\",\"dealTitle\":\"Novo Holdings / Catalent (Cross-Border FX)\",\"gateStatus\":\"BLOCKED\",\"gateLabel\":\"Blocked\",\"gateThresholdBand\":\"Below 60% chance of clearing is Blocked; 60% to 75% is At risk; 75% or above Clears hurdle (assuming downsid",
+      "full": {
+        "ok": true,
+        "snapshotNumber": 1,
+        "snapshotHashPrefix": "572c1a6227b4",
+        "dealCode": "NOVO-CTLT",
+        "dealTitle": "Novo Holdings / Catalent (Cross-Border FX)",
+        "gateStatus": "BLOCKED",
+        "gateLabel": "Blocked",
+        "gateThresholdBand": "Below 60% chance of clearing is Blocked; 60% to 75% is At risk; 75% or above Clears hurdle (assuming downside case is within -25% and no critical diligence issue is flagged).",
+        "verdict": "Approval blocked: downside case averages -48.7% (limit is -25%).",
+        "topRiskDrivers": [
+          {
+            "driver": "CDMO Adjusted EBITDA Margin",
+            "riskSharePct": 37,
+            "breakevenStatement": "Needs CDMO Adjusted EBITDA Margin above 29.3% to clear (today 24.0%).",
+            "unitSensitivity": "+100 bps -> +$959M NPV (+5.7%)"
+          },
+          {
+            "driver": "Discount Rate (WACC)",
+            "riskSharePct": 28,
+            "breakevenStatement": "Needs Discount Rate (WACC) below 6.1% to clear (today 7.8%).",
+            "unitSensitivity": "+100 bps -> -$2.94B NPV (-17.6%)"
+          },
+          {
+            "driver": "5Y Fill-Finish Revenue Growth (CAGR)",
+            "riskSharePct": 26,
+            "breakevenStatement": "Needs 5Y Fill-Finish Revenue Growth (CAGR) above 25.4% to clear (today 11.0%).",
+            "unitSensitivity": "+100 bps -> +$498M NPV (+3.0%)"
+          }
+        ],
+        "tailRiskComparison": {
+          "downsideCasePct": -48.73,
+          "correlatedStudentTCvar5Pct": -48.73,
+          "independentNormalDownsidePct": -41.3,
+          "naiveIndependentNormalCvar5Pct": -41.3,
+          "extraDownsideWhenRisksCombinePp": 7.43,
+          "additionalTailDownsidePp": 7.43,
+          "explanation": "Because bad outcomes tend to happen together, the downside case is 7.4 percentage points worse than if each driver moved on its own (correlated Student-t vs independent normal model)."
+        },
+        "flaggedDiligenceTickets": [],
+        "citationNote": "Computed from saved check #1 (Snapshot #1). Final risk sign-off stays with human reviewers."
+      }
+    },
+    {
+      "tool": "run_macro_shock",
+      "label": "normal preview (wacc +150 bps)",
+      "ok": true,
+      "preview": "{\"ok\":true,\"snapshotNumber\":1,\"thesisId\":\"deal-avgo-vmw\",\"code\":\"AVGO-VMW\",\"persisted\":false,\"appliedShock\":{\"nodeKey\":\"wacc\",\"label\":\"Discount Rate (WACC)\",\"unit\":\"percent\",\"mode\":\"absolute\",\"delta\":0.015,\"baseValue\":0.0934,\"baseFormatted\":\"9.3%\",\"shockedValue\":0.1084,\"shockedFormatted\":\"10.8%\"},\"before\":{\"gateStatus\"",
+      "full": {
+        "ok": true,
+        "snapshotNumber": 1,
+        "thesisId": "deal-avgo-vmw",
+        "code": "AVGO-VMW",
+        "persisted": false,
+        "appliedShock": {
+          "nodeKey": "wacc",
+          "label": "Discount Rate (WACC)",
+          "unit": "percent",
+          "mode": "absolute",
+          "delta": 0.015,
+          "baseValue": 0.0934,
+          "baseFormatted": "9.3%",
+          "shockedValue": 0.1084,
+          "shockedFormatted": "10.8%"
+        },
+        "before": {
+          "gateStatus": "CLEARED",
+          "gateLabel": "Clears hurdle",
+          "pHurdleMetPct": 91,
+          "downsideCasePct": -19.26,
+          "cvar5UpsidePct": -19.26,
+          "p50Price": 90720.12,
+          "p50UpsidePct": 30.72
+        },
+        "after": {
+          "gateStatus": "BLOCKED",
+          "gateLabel": "Blocked",
+          "pHurdleMetPct": 64,
+          "downsideCasePct": -32.26,
+          "cvar5UpsidePct": -32.26,
+          "p50Price": 73711.6,
+          "p50UpsidePct": 6.21,
+          "p10Price": 58134.77,
+          "p90Price": 94226.9
+        },
+        "deltaImpact": {
+          "gateTransition": "Clears hurdle -> Blocked",
+          "pHurdleMetPctChange": -27,
+          "cvar5UpsidePctChange": -13,
+          "p50PriceChange": -17008.52
+        },
+        "topVarianceDrivers": [
+          {
+            "nodeKey": "wacc",
+            "label": "Discount Rate (WACC)",
+            "varianceSharePct": 35.43,
+            "rankCorrelation": -0.6523,
+            "downsideImpactPct": 14.16,
+            "upsideImpactPct": -11.28,
+            "deltaPerUnitText": "+100 bps -> -$8.28B NPV (-11.9%)"
+          },
+          {
+            "nodeKey": "rev_cagr",
+            "label": "5Y Revenue Growth (CAGR)",
+            "varianceSharePct": 35.19,
+            "rankCorrelation": 0.6501,
+            "downsideImpactPct": -9.2,
+            "upsideImpactPct": 10.49,
+            "deltaPerUnitText": "+100 bps -> +$1.82B NPV (+2.6%)"
+          },
+          {
+            "nodeKey": "ebitda_margin",
+            "label": "Standalone EBITDA Margin",
+            "varianceSharePct": 15.84,
+            "rankCorrelation": 0.4361,
+            "downsideImpactPct": -6.89,
+            "upsideImpactPct": 6.89,
+            "deltaPerUnitText": "+100 bps -> +$1.60B NPV (+2.3%)"
+          },
+          {
+            "nodeKey": "synergy_realization",
+            "label": "Synergy Plan Toward $8.5B EBITDA Target",
+            "varianceSharePct": 7.38,
+            "rankCorrelation": 0.2976,
+            "downsideImpactPct": -6.57,
+            "upsideImpactPct": 6.57,
+            "deltaPerUnitText": "+10 pp -> +$3.00B NPV (+4.3%)"
+          }
+        ],
+        "gateProofs": [
+          {
+            "id": "rule_hurdle_prob",
+            "label": "Chance NPV is positive",
+            "status": "warn",
+            "actualText": "64%",
+            "thresholdText": ">= 75% (Blocked < 60%)",
+            "detail": "Inside At risk band (60% to 75%). Review required before approval."
+          },
+          {
+            "id": "rule_cvar5",
+            "label": "Downside case (worst 5% average)",
+            "status": "fail",
+            "actualText": "-32.3%",
+            "thresholdText": ">= -25.0%",
+            "detail": "Downside case (-32.3%) breaches committee loss limit (-25.0%)."
+          },
+          {
+            "id": "rule_critical_jira",
+            "label": "Critical Jira Diligence Gate",
+            "status": "pass",
+            "actualText": "0 blockers",
+            "thresholdText": "0 critical flagged",
+            "detail": "Zero flagged Jira due-diligence blockers linked to model assumptions."
+          },
+          {
+            "id": "rule_freshness",
+            "label": "Evidence freshness",
+            "status": "pass",
+            "actualText": "All current",
+            "thresholdText": "0 stale, 0 overdue",
+            "detail": "All assumptions verified within their review window and all Jira diligence checks on schedule."
+          }
+        ],
+        "simulationMeta": {
+          "trials": 5000,
+          "degreesOfFreedom": 5,
+          "seed": 20261222,
+          "durationMs": 49.97
+        }
+      }
+    },
+    {
+      "tool": "run_macro_shock",
+      "label": "edge (rev_cagr -2 pp)",
+      "ok": true,
+      "preview": "{\"ok\":true,\"snapshotNumber\":1,\"thesisId\":\"deal-avgo-vmw\",\"code\":\"AVGO-VMW\",\"persisted\":false,\"appliedShock\":{\"nodeKey\":\"rev_cagr\",\"label\":\"5Y Revenue Growth (CAGR)\",\"unit\":\"percent\",\"mode\":\"absolute\",\"delta\":-0.02,\"baseValue\":0.065,\"baseFormatted\":\"6.5%\",\"shockedValue\":0.045,\"shockedFormatted\":\"4.5%\",\"inputNote\":\"Inter",
+      "full": {
+        "ok": true,
+        "snapshotNumber": 1,
+        "thesisId": "deal-avgo-vmw",
+        "code": "AVGO-VMW",
+        "persisted": false,
+        "appliedShock": {
+          "nodeKey": "rev_cagr",
+          "label": "5Y Revenue Growth (CAGR)",
+          "unit": "percent",
+          "mode": "absolute",
+          "delta": -0.02,
+          "baseValue": 0.065,
+          "baseFormatted": "6.5%",
+          "shockedValue": 0.045,
+          "shockedFormatted": "4.5%",
+          "inputNote": "Interpreted -2 as -2 percentage points (-2.0 pp)."
+        },
+        "before": {
+          "gateStatus": "CLEARED",
+          "gateLabel": "Clears hurdle",
+          "pHurdleMetPct": 91,
+          "downsideCasePct": -19.26,
+          "cvar5UpsidePct": -19.26,
+          "p50Price": 90720.12,
+          "p50UpsidePct": 30.72
+        },
+        "after": {
+          "gateStatus": "DRIFT",
+          "gateLabel": "At risk",
+          "pHurdleMetPct": 87,
+          "downsideCasePct": -22.74,
+          "cvar5UpsidePct": -22.74,
+          "p50Price": 86396.83,
+          "p50UpsidePct": 24.49,
+          "p10Price": 66818.67,
+          "p90Price": 113833.49
+        },
+        "deltaImpact": {
+          "gateTransition": "Clears hurdle -> At risk",
+          "pHurdleMetPctChange": -4,
+          "cvar5UpsidePctChange": -3.48,
+          "p50PriceChange": -4323.29
+        },
+        "topVarianceDrivers": [
+          {
+            "nodeKey": "wacc",
+            "label": "Discount Rate (WACC)",
+            "varianceSharePct": 42.29,
+            "rankCorrelation": -0.7071,
+            "downsideImpactPct": 20.58,
+            "upsideImpactPct": -15.59,
+            "deltaPerUnitText": "+100 bps -> -$11.42B NPV (-16.5%)"
+          },
+          {
+            "nodeKey": "rev_cagr",
+            "label": "5Y Revenue Growth (CAGR)",
+            "varianceSharePct": 32.01,
+            "rankCorrelation": 0.6151,
+            "downsideImpactPct": -10.73,
+            "upsideImpactPct": 12.28,
+            "deltaPerUnitText": "+100 bps -> +$2.13B NPV (+3.1%)"
+          },
+          {
+            "nodeKey": "ebitda_margin",
+            "label": "Standalone EBITDA Margin",
+            "varianceSharePct": 12.81,
+            "rankCorrelation": 0.3891,
+            "downsideImpactPct": -7.77,
+            "upsideImpactPct": 7.77,
+            "deltaPerUnitText": "+100 bps -> +$1.80B NPV (+2.6%)"
+          },
+          {
+            "nodeKey": "synergy_realization",
+            "label": "Synergy Plan Toward $8.5B EBITDA Target",
+            "varianceSharePct": 6.91,
+            "rankCorrelation": 0.2857,
+            "downsideImpactPct": -8.11,
+            "upsideImpactPct": 8.11,
+            "deltaPerUnitText": "+10 pp -> +$3.70B NPV (+5.3%)"
+          }
+        ],
+        "gateProofs": [
+          {
+            "id": "rule_hurdle_prob",
+            "label": "Chance NPV is positive",
+            "status": "pass",
+            "actualText": "87%",
+            "thresholdText": ">= 75% (Blocked < 60%)",
+            "detail": "Clears committee target (>= 75%) for positive NPV (IRR > 9.3% hurdle)."
+          },
+          {
+            "id": "rule_cvar5",
+            "label": "Downside case (worst 5% average)",
+            "status": "warn",
+            "actualText": "-22.7%",
+            "thresholdText": ">= -25.0%",
+            "detail": "Downside case (-22.7%) sits within 3 points of loss limit (-25.0%)."
+          },
+          {
+            "id": "rule_critical_jira",
+            "label": "Critical Jira Diligence Gate",
+            "status": "pass",
+            "actualText": "0 blockers",
+            "thresholdText": "0 critical flagged",
+            "detail": "Zero flagged Jira due-diligence blockers linked to model assumptions."
+          },
+          {
+            "id": "rule_freshness",
+            "label": "Evidence freshness",
+            "status": "pass",
+            "actualText": "All current",
+            "thresholdText": "0 stale, 0 overdue",
+            "detail": "All assumptions verified within their review window and all Jira diligence checks on schedule."
+          }
+        ],
+        "simulationMeta": {
+          "trials": 5000,
+          "degreesOfFreedom": 5,
+          "seed": 20261222,
+          "durationMs": 42.41
+        }
+      }
+    },
+    {
+      "tool": "run_macro_shock",
+      "label": "invalid (delta = NaN)",
+      "ok": true,
+      "preview": "{\"ok\":false,\"code\":\"INVALID_DELTA\",\"message\":\"A finite numeric \\\"delta\\\" is required (for example: 6 with mode=\\\"relative_pct\\\", or 0.01 with mode=\\\"absolute\\\").\"}",
+      "full": {
+        "ok": false,
+        "code": "INVALID_DELTA",
+        "message": "A finite numeric \"delta\" is required (for example: 6 with mode=\"relative_pct\", or 0.01 with mode=\"absolute\")."
+      }
+    },
+    {
+      "tool": "run_macro_shock",
+      "label": "invalid (delta = Infinity)",
+      "ok": true,
+      "preview": "{\"ok\":false,\"code\":\"INVALID_DELTA\",\"message\":\"A finite numeric \\\"delta\\\" is required (for example: 6 with mode=\\\"relative_pct\\\", or 0.01 with mode=\\\"absolute\\\").\"}",
+      "full": {
+        "ok": false,
+        "code": "INVALID_DELTA",
+        "message": "A finite numeric \"delta\" is required (for example: 6 with mode=\"relative_pct\", or 0.01 with mode=\"absolute\")."
+      }
+    },
+    {
+      "tool": "run_macro_shock",
+      "label": "invalid (unknown nodeKey)",
+      "ok": true,
+      "preview": "{\"ok\":false,\"code\":\"INVALID_NODE_KEY\",\"message\":\"Assumption key \\\"nonexistent_driver\\\" was not found in AVGO-VMW.\",\"availableShockKeys\":[{\"key\":\"rev_cagr\",\"label\":\"5Y Revenue Growth (CAGR)\",\"unit\":\"percent\",\"baseValue\":0.065},{\"key\":\"ebitda_margin\",\"label\":\"Standalone EBITDA Margin\",\"unit\":\"percent\",\"baseValue\":0.31},{",
+      "full": {
+        "ok": false,
+        "code": "INVALID_NODE_KEY",
+        "message": "Assumption key \"nonexistent_driver\" was not found in AVGO-VMW.",
+        "availableShockKeys": [
+          {
+            "key": "rev_cagr",
+            "label": "5Y Revenue Growth (CAGR)",
+            "unit": "percent",
+            "baseValue": 0.065
+          },
+          {
+            "key": "ebitda_margin",
+            "label": "Standalone EBITDA Margin",
+            "unit": "percent",
+            "baseValue": 0.31
+          },
+          {
+            "key": "wacc",
+            "label": "Discount Rate (WACC)",
+            "unit": "percent",
+            "baseValue": 0.0934
+          },
+          {
+            "key": "synergy_realization",
+            "label": "Synergy Plan Toward $8.5B EBITDA Target",
+            "unit": "ratio",
+            "baseValue": 1
+          },
+          {
+            "key": "customer_retention",
+            "label": "Enterprise Subscription Renewal Rate",
+            "unit": "ratio",
+            "baseValue": 1
+          },
+          {
+            "key": "term_growth",
+            "label": "Terminal Growth Rate",
+            "unit": "percent",
+            "baseValue": 0.025
+          }
+        ]
+      }
+    },
+    {
+      "tool": "run_macro_shock",
+      "label": "edge (extreme delta +999999 bps)",
+      "ok": true,
+      "preview": "{\"ok\":true,\"snapshotNumber\":1,\"thesisId\":\"deal-avgo-vmw\",\"code\":\"AVGO-VMW\",\"persisted\":false,\"appliedShock\":{\"nodeKey\":\"wacc\",\"label\":\"Discount Rate (WACC)\",\"unit\":\"percent\",\"mode\":\"absolute\",\"delta\":99.9999,\"baseValue\":0.0934,\"baseFormatted\":\"9.3%\",\"shockedValue\":0.15,\"shockedFormatted\":\"15.0%\"},\"before\":{\"gateStatus\"",
+      "full": {
+        "ok": true,
+        "snapshotNumber": 1,
+        "thesisId": "deal-avgo-vmw",
+        "code": "AVGO-VMW",
+        "persisted": false,
+        "appliedShock": {
+          "nodeKey": "wacc",
+          "label": "Discount Rate (WACC)",
+          "unit": "percent",
+          "mode": "absolute",
+          "delta": 99.9999,
+          "baseValue": 0.0934,
+          "baseFormatted": "9.3%",
+          "shockedValue": 0.15,
+          "shockedFormatted": "15.0%"
+        },
+        "before": {
+          "gateStatus": "CLEARED",
+          "gateLabel": "Clears hurdle",
+          "pHurdleMetPct": 91,
+          "downsideCasePct": -19.26,
+          "cvar5UpsidePct": -19.26,
+          "p50Price": 90720.12,
+          "p50UpsidePct": 30.72
+        },
+        "after": {
+          "gateStatus": "BLOCKED",
+          "gateLabel": "Blocked",
+          "pHurdleMetPct": 3,
+          "downsideCasePct": -50.18,
+          "cvar5UpsidePct": -50.18,
+          "p50Price": 49128.2,
+          "p50UpsidePct": -29.21,
+          "p10Price": 40669.08,
+          "p90Price": 59885.39
+        },
+        "deltaImpact": {
+          "gateTransition": "Clears hurdle -> Blocked",
+          "pHurdleMetPctChange": -88,
+          "cvar5UpsidePctChange": -30.92,
+          "p50PriceChange": -41591.92
+        },
+        "topVarianceDrivers": [
+          {
+            "nodeKey": "rev_cagr",
+            "label": "5Y Revenue Growth (CAGR)",
+            "varianceSharePct": 41.65,
+            "rankCorrelation": 0.7082,
+            "downsideImpactPct": -5.72,
+            "upsideImpactPct": 6.49,
+            "deltaPerUnitText": "+100 bps -> +$1.13B NPV (+1.6%)"
+          },
+          {
+            "nodeKey": "ebitda_margin",
+            "label": "Standalone EBITDA Margin",
+            "varianceSharePct": 26.01,
+            "rankCorrelation": 0.5597,
+            "downsideImpactPct": -4.55,
+            "upsideImpactPct": 4.55,
+            "deltaPerUnitText": "+100 bps -> +$1.06B NPV (+1.5%)"
+          },
+          {
+            "nodeKey": "synergy_realization",
+            "label": "Synergy Plan Toward $8.5B EBITDA Target",
+            "varianceSharePct": 12.4,
+            "rankCorrelation": 0.3865,
+            "downsideImpactPct": -4.25,
+            "upsideImpactPct": 4.25,
+            "deltaPerUnitText": "+10 pp -> +$1.94B NPV (+2.8%)"
+          },
+          {
+            "nodeKey": "wacc",
+            "label": "Discount Rate (WACC)",
+            "varianceSharePct": 11.44,
+            "rankCorrelation": -0.3713,
+            "downsideImpactPct": 6.01,
+            "upsideImpactPct": 0,
+            "deltaPerUnitText": "+100 bps -> +$0M NPV (+0.0%)"
+          }
+        ],
+        "gateProofs": [
+          {
+            "id": "rule_hurdle_prob",
+            "label": "Chance NPV is positive",
+            "status": "fail",
+            "actualText": "3%",
+            "thresholdText": ">= 75% (Blocked < 60%)",
+            "detail": "Below committee minimum (3% < 60%) for positive NPV (IRR > 15.0% hurdle). Deal blocked."
+          },
+          {
+            "id": "rule_cvar5",
+            "label": "Downside case (worst 5% average)",
+            "status": "fail",
+            "actualText": "-50.2%",
+            "thresholdText": ">= -25.0%",
+            "detail": "Downside case (-50.2%) breaches committee loss limit (-25.0%)."
+          },
+          {
+            "id": "rule_critical_jira",
+            "label": "Critical Jira Diligence Gate",
+            "status": "pass",
+            "actualText": "0 blockers",
+            "thresholdText": "0 critical flagged",
+            "detail": "Zero flagged Jira due-diligence blockers linked to model assumptions."
+          },
+          {
+            "id": "rule_freshness",
+            "label": "Evidence freshness",
+            "status": "pass",
+            "actualText": "All current",
+            "thresholdText": "0 stale, 0 overdue",
+            "detail": "All assumptions verified within their review window and all Jira diligence checks on schedule."
+          }
+        ],
+        "simulationMeta": {
+          "trials": 5000,
+          "degreesOfFreedom": 5,
+          "seed": 20261222,
+          "durationMs": 18.33
+        }
+      }
+    },
+    {
+      "tool": "run_macro_shock",
+      "label": "edge (PII actor \"John Smith\" with persist=true)",
+      "ok": true,
+      "preview": "{\"ok\":true,\"snapshotNumber\":2,\"thesisId\":\"deal-avgo-vmw\",\"code\":\"AVGO-VMW\",\"persisted\":true,\"auditHashPrefix\":\"f764743c60b3b039\",\"appliedShock\":{\"nodeKey\":\"wacc\",\"label\":\"Discount Rate (WACC)\",\"unit\":\"percent\",\"mode\":\"absolute\",\"delta\":0.005,\"baseValue\":0.0934,\"baseFormatted\":\"9.3%\",\"shockedValue\":0.0984,\"shockedFormat",
+      "full": {
+        "ok": true,
+        "snapshotNumber": 2,
+        "thesisId": "deal-avgo-vmw",
+        "code": "AVGO-VMW",
+        "persisted": true,
+        "auditHashPrefix": "f764743c60b3b039",
+        "appliedShock": {
+          "nodeKey": "wacc",
+          "label": "Discount Rate (WACC)",
+          "unit": "percent",
+          "mode": "absolute",
+          "delta": 0.005,
+          "baseValue": 0.0934,
+          "baseFormatted": "9.3%",
+          "shockedValue": 0.0984,
+          "shockedFormatted": "9.8%"
+        },
+        "before": {
+          "gateStatus": "CLEARED",
+          "gateLabel": "Clears hurdle",
+          "pHurdleMetPct": 91,
+          "downsideCasePct": -19.26,
+          "cvar5UpsidePct": -19.26,
+          "p50Price": 90720.12,
+          "p50UpsidePct": 30.72
+        },
+        "after": {
+          "gateStatus": "DRIFT",
+          "gateLabel": "At risk",
+          "pHurdleMetPct": 84,
+          "downsideCasePct": -24.11,
+          "cvar5UpsidePct": -24.11,
+          "p50Price": 84341.71,
+          "p50UpsidePct": 21.53,
+          "p10Price": 65561.2,
+          "p90Price": 110012.94
+        },
+        "deltaImpact": {
+          "gateTransition": "Clears hurdle -> At risk",
+          "pHurdleMetPctChange": -7,
+          "cvar5UpsidePctChange": -4.85,
+          "p50PriceChange": -6378.41
+        },
+        "topVarianceDrivers": [
+          {
+            "nodeKey": "wacc",
+            "label": "Discount Rate (WACC)",
+            "varianceSharePct": 39.6,
+            "rankCorrelation": -0.6871,
+            "downsideImpactPct": 18.63,
+            "upsideImpactPct": -14.39,
+            "deltaPerUnitText": "+100 bps -> -$10.54B NPV (-15.2%)"
+          },
+          {
+            "nodeKey": "rev_cagr",
+            "label": "5Y Revenue Growth (CAGR)",
+            "varianceSharePct": 33.6,
+            "rankCorrelation": 0.6329,
+            "downsideImpactPct": -10.65,
+            "upsideImpactPct": 12.15,
+            "deltaPerUnitText": "+100 bps -> +$2.11B NPV (+3.0%)"
+          },
+          {
+            "nodeKey": "ebitda_margin",
+            "label": "Standalone EBITDA Margin",
+            "varianceSharePct": 14.2,
+            "rankCorrelation": 0.4115,
+            "downsideImpactPct": -7.86,
+            "upsideImpactPct": 7.86,
+            "deltaPerUnitText": "+100 bps -> +$1.82B NPV (+2.6%)"
+          },
+          {
+            "nodeKey": "synergy_realization",
+            "label": "Synergy Plan Toward $8.5B EBITDA Target",
+            "varianceSharePct": 6.62,
+            "rankCorrelation": 0.2809,
+            "downsideImpactPct": -7.53,
+            "upsideImpactPct": 7.53,
+            "deltaPerUnitText": "+10 pp -> +$3.44B NPV (+5.0%)"
+          }
+        ],
+        "gateProofs": [
+          {
+            "id": "rule_hurdle_prob",
+            "label": "Chance NPV is positive",
+            "status": "pass",
+            "actualText": "84%",
+            "thresholdText": ">= 75% (Blocked < 60%)",
+            "detail": "Clears committee target (>= 75%) for positive NPV (IRR > 9.8% hurdle)."
+          },
+          {
+            "id": "rule_cvar5",
+            "label": "Downside case (worst 5% average)",
+            "status": "warn",
+            "actualText": "-24.1%",
+            "thresholdText": ">= -25.0%",
+            "detail": "Downside case (-24.1%) sits within 3 points of loss limit (-25.0%)."
+          },
+          {
+            "id": "rule_critical_jira",
+            "label": "Critical Jira Diligence Gate",
+            "status": "pass",
+            "actualText": "0 blockers",
+            "thresholdText": "0 critical flagged",
+            "detail": "Zero flagged Jira due-diligence blockers linked to model assumptions."
+          },
+          {
+            "id": "rule_freshness",
+            "label": "Evidence freshness",
+            "status": "pass",
+            "actualText": "All current",
+            "thresholdText": "0 stale, 0 overdue",
+            "detail": "All assumptions verified within their review window and all Jira diligence checks on schedule."
+          }
+        ],
+        "simulationMeta": {
+          "trials": 5000,
+          "degreesOfFreedom": 5,
+          "seed": 20261222,
+          "durationMs": 36.87
+        }
+      }
+    },
+    {
+      "tool": "create_diligence_task",
+      "label": "normal",
+      "ok": true,
+      "preview": "{\"ok\":true,\"snapshotNumber\":3,\"thesisId\":\"deal-avgo-vmw\",\"code\":\"AVGO-VMW\",\"issueKey\":\"CD-112\",\"summary\":\"Verify debt syndicate pricing\",\"boundNodeKey\":\"wacc\",\"boundNodeLabel\":\"Discount Rate (WACC)\",\"isCritical\":false,\"initialVarianceMultiplier\":1.25,\"gateTransition\":\"At risk -> Blocked\",\"metrics\":{\"pHurdleMetPct\":82,\"",
+      "full": {
+        "ok": true,
+        "snapshotNumber": 3,
+        "thesisId": "deal-avgo-vmw",
+        "code": "AVGO-VMW",
+        "issueKey": "CD-112",
+        "summary": "Verify debt syndicate pricing",
+        "boundNodeKey": "wacc",
+        "boundNodeLabel": "Discount Rate (WACC)",
+        "isCritical": false,
+        "initialVarianceMultiplier": 1.25,
+        "gateTransition": "At risk -> Blocked",
+        "metrics": {
+          "pHurdleMetPct": 82,
+          "downsideCasePct": -26.81,
+          "cvar5UpsidePct": -26.81,
+          "cvar5ChangePct": -2.7,
+          "openBlockerCount": 0
+        },
+        "auditHashPrefix": "8ee79cf3259c3754",
+        "message": "Created Jira diligence task CD-112 bound to Discount Rate (WACC) (wacc)."
+      }
+    },
+    {
+      "tool": "create_diligence_task",
+      "label": "invalid (empty summary)",
+      "ok": true,
+      "preview": "{\"ok\":false,\"code\":\"MISSING_SUMMARY\",\"message\":\"A concise Jira diligence task \\\"summary\\\" is required.\"}",
+      "full": {
+        "ok": false,
+        "code": "MISSING_SUMMARY",
+        "message": "A concise Jira diligence task \"summary\" is required."
+      }
+    },
+    {
+      "tool": "create_diligence_task",
+      "label": "invalid (unknown nodeKey)",
+      "ok": true,
+      "preview": "{\"ok\":false,\"code\":\"INVALID_NODE_KEY\",\"message\":\"Assumption key \\\"fake_key\\\" was not found in AVGO-VMW.\",\"availableNodeKeys\":[\"rev_cagr\",\"ebitda_margin\",\"wacc\",\"synergy_realization\",\"customer_retention\",\"term_growth\"]}",
+      "full": {
+        "ok": false,
+        "code": "INVALID_NODE_KEY",
+        "message": "Assumption key \"fake_key\" was not found in AVGO-VMW.",
+        "availableNodeKeys": [
+          "rev_cagr",
+          "ebitda_margin",
+          "wacc",
+          "synergy_realization",
+          "customer_retention",
+          "term_growth"
+        ]
+      }
+    },
+    {
+      "tool": "create_diligence_task",
+      "label": "edge (500-char summary)",
+      "ok": true,
+      "preview": "{\"ok\":true,\"snapshotNumber\":4,\"thesisId\":\"deal-avgo-vmw\",\"code\":\"AVGO-VMW\",\"issueKey\":\"CD-113\",\"summary\":\"XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
+      "full": {
+        "ok": true,
+        "snapshotNumber": 4,
+        "thesisId": "deal-avgo-vmw",
+        "code": "AVGO-VMW",
+        "issueKey": "CD-113",
+        "summary": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
+        "boundNodeKey": "wacc",
+        "boundNodeLabel": "Discount Rate (WACC)",
+        "isCritical": false,
+        "initialVarianceMultiplier": 1.25,
+        "gateTransition": "Blocked (unchanged)",
+        "metrics": {
+          "pHurdleMetPct": 80,
+          "downsideCasePct": -30.1,
+          "cvar5UpsidePct": -30.1,
+          "cvar5ChangePct": -3.29,
+          "openBlockerCount": 0
+        },
+        "auditHashPrefix": "63b38dcc8a45613c",
+        "message": "Created Jira diligence task CD-113 bound to Discount Rate (WACC) (wacc)."
+      }
+    },
+    {
+      "tool": "draft_ic_summary",
+      "label": "normal (AVGO-VMW)",
+      "ok": true,
+      "preview": "{\"ok\":true,\"snapshotNumber\":4,\"snapshotHashPrefix\":\"63b38dcc8a45\",\"dealCode\":\"AVGO-VMW\",\"gateStatus\":\"BLOCKED\",\"markdownSummary\":\"## Investment Committee Summary: Broadcom / VMware (AVGO-VMW)\\n- **Approval Gate Status:** Blocked (Snapshot #4, verified `63b38dcc8a45`)\\n- **Verdict:** Approval blocked: downside case aver",
+      "full": {
+        "ok": true,
+        "snapshotNumber": 4,
+        "snapshotHashPrefix": "63b38dcc8a45",
+        "dealCode": "AVGO-VMW",
+        "gateStatus": "BLOCKED",
+        "markdownSummary": "## Investment Committee Summary: Broadcom / VMware (AVGO-VMW)\n- **Approval Gate Status:** Blocked (Snapshot #4, verified `63b38dcc8a45`)\n- **Verdict:** Approval blocked: downside case averages -30.1% (limit is -25%).\n- **Valuation Margin (Offer $142.50):** Median $84419.09 (+21.6%), P10-P90 range $62146.36 to $120583.36.\n- **Downside case (average of worst 5% of scenarios):** -30.1% (committee limit: -25%).\n- **What Has to Be True:**\n  - Needs Discount Rate (WACC) below 9.5% to clear (today 9.8%).\n  - Needs 5Y Revenue Growth (CAGR) above 8.1% to clear (today 6.5%).\n  - Needs Standalone EBITDA Margin above 32.8% to clear (today 31.0%).\n- **Since Last Committee Review:** Since snapshot #1: Gate moved from CLEARED to BLOCKED; chance of clearing shifted -11.2 pts; worst-5% outcomes moved -10.8 pts; 2 diligence ticket(s) changed status (CD-112, CD-113); 1 model input(s) updated.\n- **Decision Authority:** Draft summary for human Investment Committee sign-off."
+      }
+    },
+    {
+      "tool": "draft_ic_summary",
+      "label": "normal (NOVO-CTLT cross-border)",
+      "ok": true,
+      "preview": "{\"ok\":true,\"snapshotNumber\":1,\"snapshotHashPrefix\":\"572c1a6227b4\",\"dealCode\":\"NOVO-CTLT\",\"gateStatus\":\"BLOCKED\",\"markdownSummary\":\"## Investment Committee Summary: Novo Holdings / Catalent (Cross-Border FX) (NOVO-CTLT)\\n- **Approval Gate Status:** Blocked (Snapshot #1, verified `572c1a6227b4`)\\n- **Verdict:** Approval ",
+      "full": {
+        "ok": true,
+        "snapshotNumber": 1,
+        "snapshotHashPrefix": "572c1a6227b4",
+        "dealCode": "NOVO-CTLT",
+        "gateStatus": "BLOCKED",
+        "markdownSummary": "## Investment Committee Summary: Novo Holdings / Catalent (Cross-Border FX) (NOVO-CTLT)\n- **Approval Gate Status:** Blocked (Snapshot #1, verified `572c1a6227b4`)\n- **Verdict:** Approval blocked: downside case averages -48.7% (limit is -25%).\n- **Valuation Margin (Offer $63.50):** Median $19111.18 (+14.4%), P10-P90 range $12590.18 to $29704.15.\n- **Downside case (average of worst 5% of scenarios):** -48.7% (committee limit: -25%).\n- **What Has to Be True:**\n  - Needs CDMO Adjusted EBITDA Margin above 29.3% to clear (today 24.0%).\n  - Needs Discount Rate (WACC) below 6.1% to clear (today 7.8%).\n  - Needs 5Y Fill-Finish Revenue Growth (CAGR) above 25.4% to clear (today 11.0%).\n- **Since Last Committee Review:** No material change since snapshot #1.\n- **Decision Authority:** Draft summary for human Investment Committee sign-off."
+      }
+    },
+    {
+      "tool": "draft_ic_summary",
+      "label": "invalid (unknown deal)",
+      "ok": true,
+      "preview": "{\"ok\":true,\"snapshotNumber\":1,\"snapshotHashPrefix\":\"572c1a6227b4\",\"dealCode\":\"NOVO-CTLT\",\"gateStatus\":\"BLOCKED\",\"markdownSummary\":\"## Investment Committee Summary: Novo Holdings / Catalent (Cross-Border FX) (NOVO-CTLT)\\n- **Approval Gate Status:** Blocked (Snapshot #1, verified `572c1a6227b4`)\\n- **Verdict:** Approval ",
+      "full": {
+        "ok": true,
+        "snapshotNumber": 1,
+        "snapshotHashPrefix": "572c1a6227b4",
+        "dealCode": "NOVO-CTLT",
+        "gateStatus": "BLOCKED",
+        "markdownSummary": "## Investment Committee Summary: Novo Holdings / Catalent (Cross-Border FX) (NOVO-CTLT)\n- **Approval Gate Status:** Blocked (Snapshot #1, verified `572c1a6227b4`)\n- **Verdict:** Approval blocked: downside case averages -48.7% (limit is -25%).\n- **Valuation Margin (Offer $63.50):** Median $19111.18 (+14.4%), P10-P90 range $12590.18 to $29704.15.\n- **Downside case (average of worst 5% of scenarios):** -48.7% (committee limit: -25%).\n- **What Has to Be True:**\n  - Needs CDMO Adjusted EBITDA Margin above 29.3% to clear (today 24.0%).\n  - Needs Discount Rate (WACC) below 6.1% to clear (today 7.8%).\n  - Needs 5Y Fill-Finish Revenue Growth (CAGR) above 25.4% to clear (today 11.0%).\n- **Since Last Committee Review:** No material change since snapshot #1.\n- **Decision Authority:** Draft summary for human Investment Committee sign-off."
+      }
+    }
+  ],
+  "actors": [
+    "Analyst",
+    "John Smith",
+    "Rovo assistant",
+    "Rovo assistant"
+  ]
+}

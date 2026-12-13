@@ -1,0 +1,25 @@
+[
+  {
+    "step": "portfolio loaded on dev",
+    "ms": 7478,
+    "initialRows": 4,
+    "guardCollapsedByDefault": true,
+    "deleteBtnCount": 4
+  },
+  {
+    "step": "delete confirm modal (F-02)",
+    "visible": true,
+    "snippet": "Delete deal Remove Broadcom / VMware (AVGO-VMW) from Hurdle? This deletes the deal model and its Hurdle audit history. Also delete linked Jira ticket CD-44 Cancel Delete deal"
+  },
+  {
+    "step": "reset demo (F-08)",
+    "ms": 4966,
+    "noticeText": "Updated Removed 4 demo deals, 11 Jira tickets. Dismiss"
+  },
+  {
+    "step": "re-seed demo (F-17)",
+    "ms": 6500,
+    "rowsAfter": 4,
+    "seedNotice": "Updated Loaded demo portfolio (11 Jira tickets). Dismiss"
+  }
+]

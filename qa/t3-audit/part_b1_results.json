@@ -1,0 +1,482 @@
+[
+  {
+    "code": "AVGO-VMW",
+    "title": "Broadcom / VMware",
+    "gate": "CLEARED",
+    "gateReason": "Clears hurdle: ~90% chance of positive NPV (16.0% IRR vs 9.3% hurdle), downside case -19.3%, zero open blockers.",
+    "hurdle": {
+      "pricePaidM": 69400,
+      "standaloneM": 54465,
+      "pvSynergiesM": 36072,
+      "npvM": 21137,
+      "irrPct": 15.96,
+      "hurdlePct": 9.34,
+      "y3RoicPct": 8.98,
+      "synCovPct": 241.5,
+      "clearProbPct": 90.76,
+      "cvar5Pct": -19.26,
+      "medianValueM": 90720
+    },
+    "independent_exact": {
+      "pricePaidM": 69400,
+      "standaloneM": 54465,
+      "pvSynergiesM": 36072,
+      "npvM": 21137,
+      "irrPct": 15.96,
+      "hurdlePct": 9.34,
+      "y3RoicPct": 8.98,
+      "synCovPct": 241.5,
+      "clearProb_unitVar_50k": 91.08,
+      "cvar5_unitVar_50k": -18.81,
+      "clearProb_rawT_50k": 86.11,
+      "cvar5_rawT_50k": -28.36
+    },
+    "textbook_alt_noSynGrowth_ctaInRoic": {
+      "pvSynergiesM": 27967,
+      "npvM": 13032,
+      "y3RoicPct": 8.84
+    },
+    "stdCheck": [
+      {
+        "key": "rev_cagr",
+        "baseStd": 0.03511368657447908,
+        "state": "verified",
+        "lvl": "medium",
+        "mult": 1,
+        "effStd": 0.03511368657447908,
+        "hurdleStd": 0.0381
+      },
+      {
+        "key": "ebitda_margin",
+        "baseStd": 0.03901520730497675,
+        "state": "verified",
+        "lvl": "medium",
+        "mult": 1,
+        "effStd": 0.03901520730497675,
+        "hurdleStd": 0.0299
+      },
+      {
+        "key": "wacc",
+        "baseStd": 0.011704562191493026,
+        "state": "verified",
+        "lvl": "medium",
+        "mult": 1,
+        "effStd": 0.011704562191493026,
+        "hurdleStd": 0.0094
+      },
+      {
+        "key": "synergy_realization",
+        "baseStd": 0.19507603652488373,
+        "state": "verified",
+        "lvl": "low",
+        "mult": 1,
+        "effStd": 0.19507603652488373,
+        "hurdleStd": 0.152
+      },
+      {
+        "key": "customer_retention",
+        "baseStd": 0.06632585241846051,
+        "state": "verified",
+        "lvl": "high",
+        "mult": 1,
+        "effStd": 0.06632585241846051,
+        "hurdleStd": 0.0517
+      },
+      {
+        "key": "term_growth",
+        "baseStd": 0.006632585241846049,
+        "state": "verified",
+        "lvl": "medium",
+        "mult": 1,
+        "effStd": 0.006632585241846049,
+        "hurdleStd": 0.003
+      }
+    ],
+    "breakevens": [
+      {
+        "key": "wacc",
+        "base": 0.0934
+      },
+      {
+        "key": "rev_cagr",
+        "base": 0.065
+      },
+      {
+        "key": "ebitda_margin",
+        "base": 0.31
+      },
+      {
+        "key": "synergy_realization",
+        "base": 1
+      },
+      {
+        "key": "customer_retention",
+        "base": 1
+      },
+      {
+        "key": "term_growth",
+        "base": 0.025
+      }
+    ]
+  },
+  {
+    "code": "PFE-SGEN",
+    "title": "Pfizer / Seagen",
+    "gate": "BLOCKED",
+    "gateReason": "Approval blocked: ~40% chance of positive NPV (committee minimum is 60%); downside case averages -56.0% (limit is -25%).",
+    "hurdle": {
+      "pricePaidM": 43350,
+      "standaloneM": 25407,
+      "pvSynergiesM": 14535,
+      "npvM": -3408,
+      "irrPct": 7.6,
+      "hurdlePct": 8.99,
+      "y3RoicPct": 5.18,
+      "synCovPct": 81,
+      "clearProbPct": 39.04,
+      "cvar5Pct": -55.96,
+      "medianValueM": 39959
+    },
+    "independent_exact": {
+      "pricePaidM": 43350,
+      "standaloneM": 25407,
+      "pvSynergiesM": 14535,
+      "npvM": -3408,
+      "irrPct": 7.6,
+      "hurdlePct": 8.99,
+      "y3RoicPct": 5.18,
+      "synCovPct": 81,
+      "clearProb_unitVar_50k": 38.91,
+      "cvar5_unitVar_50k": -55.64,
+      "clearProb_rawT_50k": 41.05,
+      "cvar5_rawT_50k": -63.12
+    },
+    "textbook_alt_noSynGrowth_ctaInRoic": {
+      "pvSynergiesM": 11486,
+      "npvM": -6457,
+      "y3RoicPct": 5.12
+    },
+    "stdCheck": [
+      {
+        "key": "rev_cagr",
+        "baseStd": 0.06632585241846048,
+        "state": "verified",
+        "lvl": "medium",
+        "mult": 1,
+        "effStd": 0.06632585241846048,
+        "hurdleStd": 0.0481
+      },
+      {
+        "key": "ebitda_margin",
+        "baseStd": 0.08583345607094886,
+        "state": "verified",
+        "lvl": "medium",
+        "mult": 1,
+        "effStd": 0.08583345607094886,
+        "hurdleStd": 0.0378
+      },
+      {
+        "key": "wacc",
+        "baseStd": 0.01287501841064233,
+        "state": "verified",
+        "lvl": "low",
+        "mult": 1,
+        "effStd": 0.01287501841064233,
+        "hurdleStd": 0.0109
+      },
+      {
+        "key": "synergy_realization",
+        "baseStd": 0.23409124382986052,
+        "state": "verified",
+        "lvl": "medium",
+        "mult": 1,
+        "effStd": 0.23409124382986052,
+        "hurdleStd": 0.1824
+      },
+      {
+        "key": "customer_retention",
+        "baseStd": 0.16776539141140004,
+        "state": "verified",
+        "lvl": "medium",
+        "mult": 1,
+        "effStd": 0.16776539141140004,
+        "hurdleStd": 0.19605
+      },
+      {
+        "key": "term_growth",
+        "baseStd": 0.009753801826244189,
+        "state": "verified",
+        "lvl": "medium",
+        "mult": 1,
+        "effStd": 0.009753801826244189,
+        "hurdleStd": 0.003
+      }
+    ],
+    "breakevens": [
+      {
+        "key": "rev_cagr",
+        "base": 0.24
+      },
+      {
+        "key": "wacc",
+        "base": 0.0849
+      },
+      {
+        "key": "customer_retention",
+        "base": 1
+      },
+      {
+        "key": "ebitda_margin",
+        "base": 0.3359
+      },
+      {
+        "key": "synergy_realization",
+        "base": 1
+      },
+      {
+        "key": "term_growth",
+        "base": 0.025
+      }
+    ]
+  },
+  {
+    "code": "MSFT-ATVI",
+    "title": "Microsoft / Activision Blizzard",
+    "gate": "BLOCKED",
+    "gateReason": "Approval blocked: ~55% chance of positive NPV (committee minimum is 60%); downside case averages -44.8% (limit is -25%); critical diligence ticket CD-9 is flagged.",
+    "hurdle": {
+      "pricePaidM": 69000,
+      "standaloneM": 57671,
+      "pvSynergiesM": 14367,
+      "npvM": 3038,
+      "irrPct": 9.97,
+      "hurdlePct": 8.94,
+      "y3RoicPct": 6.08,
+      "synCovPct": 126.8,
+      "clearProbPct": 56,
+      "cvar5Pct": -44.8,
+      "medianValueM": 71613
+    },
+    "independent_exact": {
+      "pricePaidM": 69000,
+      "standaloneM": 57671,
+      "pvSynergiesM": 14367,
+      "npvM": 3038,
+      "irrPct": 9.97,
+      "hurdlePct": 8.94,
+      "y3RoicPct": 6.08,
+      "synCovPct": 126.8,
+      "clearProb_unitVar_50k": 56.16,
+      "cvar5_unitVar_50k": -44.18,
+      "clearProb_rawT_50k": 53.98,
+      "cvar5_rawT_50k": -52.75
+    },
+    "textbook_alt_noSynGrowth_ctaInRoic": {
+      "pvSynergiesM": 10125,
+      "npvM": -1204,
+      "y3RoicPct": 6.04
+    },
+    "stdCheck": [
+      {
+        "key": "rev_cagr",
+        "baseStd": 0.046818248765972105,
+        "state": "verified",
+        "lvl": "low",
+        "mult": 1,
+        "effStd": 0.046818248765972105,
+        "hurdleStd": 0.0393
+      },
+      {
+        "key": "ebitda_margin",
+        "baseStd": 0.05462129022696746,
+        "state": "verified",
+        "lvl": "medium",
+        "mult": 1,
+        "effStd": 0.05462129022696746,
+        "hurdleStd": 0.0309
+      },
+      {
+        "key": "wacc",
+        "baseStd": 0.011704562191493026,
+        "state": "verified",
+        "lvl": "medium",
+        "mult": 1,
+        "effStd": 0.011704562191493026,
+        "hurdleStd": 0.0096
+      },
+      {
+        "key": "synergy_realization",
+        "baseStd": 0.2731064511348373,
+        "state": "verified",
+        "lvl": "medium",
+        "mult": 1,
+        "effStd": 0.2731064511348373,
+        "hurdleStd": 0.2128
+      },
+      {
+        "key": "customer_retention",
+        "baseStd": 0.07412889387945586,
+        "state": "verified",
+        "lvl": "high",
+        "mult": 1,
+        "effStd": 0.07412889387945586,
+        "hurdleStd": 0.1156
+      },
+      {
+        "key": "term_growth",
+        "baseStd": 0.005852281095746515,
+        "state": "verified",
+        "lvl": "medium",
+        "mult": 1,
+        "effStd": 0.005852281095746515,
+        "hurdleStd": 0.003
+      }
+    ],
+    "breakevens": [
+      {
+        "key": "wacc",
+        "base": 0.0844
+      },
+      {
+        "key": "rev_cagr",
+        "base": 0.09
+      },
+      {
+        "key": "ebitda_margin",
+        "base": 0.392
+      },
+      {
+        "key": "customer_retention",
+        "base": 1
+      },
+      {
+        "key": "synergy_realization",
+        "base": 1
+      },
+      {
+        "key": "term_growth",
+        "base": 0.03
+      }
+    ]
+  },
+  {
+    "code": "NOVO-CTLT",
+    "title": "Novo Holdings / Catalent (Cross-Border FX)",
+    "gate": "BLOCKED",
+    "gateReason": "Approval blocked: downside case averages -48.7% (limit is -25%).",
+    "hurdle": {
+      "pricePaidM": 16700,
+      "standaloneM": 12727,
+      "pvSynergiesM": 6315,
+      "npvM": 2343,
+      "irrPct": 11.44,
+      "hurdlePct": 8.35,
+      "y3RoicPct": 7.31,
+      "synCovPct": 159,
+      "clearProbPct": 67.78,
+      "cvar5Pct": -48.73,
+      "medianValueM": 19111
+    },
+    "independent_exact": {
+      "pricePaidM": 16700,
+      "standaloneM": 12727,
+      "pvSynergiesM": 6315,
+      "npvM": 2343,
+      "irrPct": 11.44,
+      "hurdlePct": 8.35,
+      "y3RoicPct": 7.31,
+      "synCovPct": 159,
+      "clearProb_unitVar_50k": 67.99,
+      "cvar5_unitVar_50k": -48.03,
+      "clearProb_rawT_50k": 64.19,
+      "cvar5_rawT_50k": -58.5
+    },
+    "textbook_alt_noSynGrowth_ctaInRoic": {
+      "pvSynergiesM": 4620,
+      "npvM": 647,
+      "y3RoicPct": 7.17
+    },
+    "stdCheck": [
+      {
+        "key": "rev_cagr",
+        "baseStd": 0.05071976949646979,
+        "state": "verified",
+        "lvl": "medium",
+        "mult": 1,
+        "effStd": 0.05071976949646979,
+        "hurdleStd": 0.0483
+      },
+      {
+        "key": "ebitda_margin",
+        "baseStd": 0.051890225715619076,
+        "state": "verified",
+        "lvl": "medium",
+        "mult": 1,
+        "effStd": 0.051890225715619076,
+        "hurdleStd": 0.0379
+      },
+      {
+        "key": "wacc",
+        "baseStd": 0.010534105972343723,
+        "state": "verified",
+        "lvl": "medium",
+        "mult": 1,
+        "effStd": 0.010534105972343723,
+        "hurdleStd": 0.0109
+      },
+      {
+        "key": "fx_rate",
+        "baseStd": 0.07022737314895817,
+        "state": "verified",
+        "lvl": "medium",
+        "mult": 1,
+        "effStd": 0.07022737314895817,
+        "hurdleStd": 0.0547
+      },
+      {
+        "key": "synergy_realization",
+        "baseStd": 0.21458364017737214,
+        "state": "verified",
+        "lvl": "medium",
+        "mult": 1,
+        "effStd": 0.21458364017737214,
+        "hurdleStd": 0.1672
+      },
+      {
+        "key": "term_growth",
+        "baseStd": 0.007803041460995353,
+        "state": "verified",
+        "lvl": "medium",
+        "mult": 1,
+        "effStd": 0.007803041460995353,
+        "hurdleStd": 0.003
+      }
+    ],
+    "breakevens": [
+      {
+        "key": "ebitda_margin",
+        "base": 0.24
+      },
+      {
+        "key": "wacc",
+        "base": 0.0785
+      },
+      {
+        "key": "rev_cagr",
+        "base": 0.11
+      },
+      {
+        "key": "fx_rate",
+        "base": 0.92
+      },
+      {
+        "key": "synergy_realization",
+        "base": 1
+      },
+      {
+        "key": "term_growth",
+        "base": 0.025
+      }
+    ]
+  }
+]

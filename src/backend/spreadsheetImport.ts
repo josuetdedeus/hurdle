@@ -81,7 +81,7 @@ export const IMPORT_FIELD_SPECS: ImportFieldSpec[] = [
       /offer\s*equity\s*value/i,
       /purchase\s*price/i,
       /equity\s*consideration/i,
-      /offer\s*price\s*\(.*m|b\)/i,
+      /offer\s*price\s*\(.*(?:m|b)\)/i,
     ],
   },
   {
@@ -272,14 +272,115 @@ function unwrapCellValue(val: unknown): string | number | null {
   return null;
 }
 
+function isUncachedFormulaCell(val: unknown): string | null {
+  if (!val || typeof val !== 'object') return null;
+  const rec = val as Record<string, unknown>;
+  if ('formula' in rec && typeof rec.formula === 'string' && rec.result === undefined) {
+    return rec.formula;
+  }
+  if ('sharedFormula' in rec && rec.result === undefined) {
+    return String(rec.sharedFormula);
+  }
+  return null;
+}
+
+function sanitizeTextCell(
+  raw: string,
+  fieldLabel: string,
+  warnings: string[],
+): string {
+  const trimmed = raw.trim();
+  if (/^[=+\-@]/.test(trimmed)) {
+    const cleaned = trimmed.replace(/^[=+\-@]+/, '').trim() || 'Untitled';
+    warnings.push(
+      `Removed leading formula character from ${fieldLabel} ("${trimmed.slice(0, 32)}") for safety.`,
+    );
+    return cleaned;
+  }
+  return trimmed;
+}
+
+export type SheetUnitScale = 'millions' | 'thousands' | 'billions';
+
+function detectSheetUnitScale(sheetName: string, headerLines: string[]): SheetUnitScale {
+  const combined = [sheetName, ...headerLines].join(' ').toLowerCase();
+  if (/\(\s*\$?\s*in\s+thousands|\b000s?\b|\(\$?\s*k\b|\bin\s+thousands\b/i.test(combined)) {
+    return 'thousands';
+  }
+  if (/\(\s*\$?\s*in\s+billions|\(\$?\s*b\b|\bin\s+billions\b/i.test(combined) && !/\$?\s*m\b|\bmillions\b/i.test(combined)) {
+    return 'billions';
+  }
+  return 'millions';
+}
+
+function appendRangeAndUnitWarnings(
+  mappedByField: Map<ImportFieldKey, MappedFieldSuggestion>,
+  warnings: string[],
+): void {
+  const numVal = (k: ImportFieldKey): number | undefined => {
+    const v = mappedByField.get(k)?.parsedValue;
+    return typeof v === 'number' && Number.isFinite(v) ? v : undefined;
+  };
+
+  const price = numVal('equityPurchasePriceM');
+  const rev = numVal('baseRevenueM');
+  const margin = numVal('ebitdaMargin');
+  const wacc = numVal('wacc');
+  const tax = numVal('taxRate');
+  const termG = numVal('termGrowth');
+
+  if (price !== undefined && price <= 0) {
+    warnings.push(
+      `Equity Purchase Price (${price}) must be greater than zero. Confirm the value before saving.`,
+    );
+  }
+  if (rev !== undefined && rev <= 0) {
+    warnings.push(
+      `Base Revenue (${rev}) must be greater than zero. Confirm the value before saving.`,
+    );
+  }
+  if (price !== undefined && price > 250000) {
+    warnings.push(
+      `Equity Purchase Price (${price.toLocaleString()}M) is unusually large; verify whether the source cell is in raw dollars or thousands ($000s) instead of millions ($M).`,
+    );
+  }
+  if (rev !== undefined && rev > 250000) {
+    warnings.push(
+      `Base Revenue (${rev.toLocaleString()}M) is unusually large; verify whether the source cell is in raw dollars or thousands ($000s) instead of millions ($M).`,
+    );
+  }
+  if (margin !== undefined && (margin <= 0 || margin > 1.0)) {
+    warnings.push(
+      `EBITDA Margin (${(margin * 100).toFixed(1)}%) is outside the normal 1% to 100% range. Confirm before saving.`,
+    );
+  }
+  if (tax !== undefined && (tax < 0 || tax > 0.6)) {
+    warnings.push(
+      `Effective Tax Rate (${(tax * 100).toFixed(1)}%) is outside the normal 0% to 60% range. Confirm before saving.`,
+    );
+  }
+  if (wacc !== undefined && termG !== undefined && wacc <= termG) {
+    warnings.push(
+      `Discount Rate / WACC (${(wacc * 100).toFixed(1)}%) must be above Terminal Growth Rate (${(termG * 100).toFixed(1)}%).`,
+    );
+  }
+  if (mappedByField.size === 0) {
+    warnings.push(
+      'No recognizable deal fields were found in this file. Check column headers or download Hurdle-Deal-Template.xlsx.',
+    );
+  }
+}
+
 /**
  * Parses numbers flexibly across US ($1,500.5M, 14.5%, 68.7B, (250)) and
- * European (14,5%, €4.200,5M) spreadsheet formatting.
+ * European (14,5%, €4.200,5M) spreadsheet formatting, respecting cell-level
+ * unit suffixes first, row label unit hints second, and sheet-level units third.
  */
 export function parseNumericCell(
   raw: string | number | null,
   kind: 'money_m' | 'percent',
   labelHint: string = '',
+  sheetScale: SheetUnitScale = 'millions',
 ): number | null {
   if (raw === null || raw === undefined) return null;
 
@@ -287,6 +388,18 @@ export function parseNumericCell(
   const labelSaysBillions =
     /\(\$?\s*b\b|\bbillion|\bbn\b/i.test(hintLower) &&
     !/\$?\s*m\b|\bmillion/i.test(hintLower);
+  const labelSaysThousands =
+    /\(\$?\s*k\b|\b000s?\b|\bthousand/i.test(hintLower) &&
+    !/\$?\s*m\b|\bmillion|\bbillion/i.test(hintLower);
+  const labelSaysMillions = /\(\$?\s*m\b|\bmillion|\bmm\b/i.test(hintLower);
+
+  const effectiveUnitScale: SheetUnitScale = labelSaysBillions
+    ? 'billions'
+    : labelSaysThousands
+      ? 'thousands'
+      : labelSaysMillions
+        ? 'millions'
+        : sheetScale;
 
   if (typeof raw === 'number') {
     if (!Number.isFinite(raw)) return null;
@@ -297,7 +410,9 @@ export function parseNumericCell(
       }
       return Number(raw.toFixed(6));
     }
-    return labelSaysBillions ? Number((raw * 1000).toFixed(2)) : Number(raw.toFixed(2));
+    if (effectiveUnitScale === 'billions') return Number((raw * 1000).toFixed(2));
+    if (effectiveUnitScale === 'thousands') return Number((raw / 1000).toFixed(2));
+    return Number(raw.toFixed(2));
   }
 
   let s = raw.trim();
@@ -315,8 +430,10 @@ export function parseNumericCell(
 
   const hasPct = s.includes('%');
   const hasBps = /\bbps\b/i.test(s);
-  const hasBillions = /[0-9]\s*(b|bn)\b/i.test(s) || labelSaysBillions;
-  const hasThousands = /[0-9]\s*k\b/i.test(s);
+  const cellSaysBillions = /[0-9]\s*(b|bn)\b/i.test(s);
+  const cellSaysMillions = /[0-9]\s*(m|mm|mn)\b/i.test(s);
+  const cellSaysThousands = /[0-9]\s*k\b/i.test(s);
+  const hasExplicitUnitSuffix = cellSaysBillions || cellSaysMillions || cellSaysThousands;
 
   // Strip currency symbols and trailing unit suffixes (supports "$2,400M", "$6.5B", "150 bps")
   let numPart = s
@@ -328,13 +445,14 @@ export function parseNumericCell(
     .trim();
 
   // Distinguish US thousands ("2,400", "1,250.50") vs European decimal comma ("14,5", "4.200,50", "4.200")
+  // Never strip dots from explicit scaled decimals like "1.250B"
   if (/^\d{1,3}(\.\d{3})+,\d+$/.test(numPart)) {
     numPart = numPart.replace(/\./g, '').replace(',', '.');
   } else if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(numPart)) {
     numPart = numPart.replace(/,/g, '');
   } else if (/^\d+,\d{1,2}$/.test(numPart)) {
     numPart = numPart.replace(',', '.');
-  } else if (/^\d{1,3}(\.\d{3})+$/.test(numPart) && !hasPct) {
+  } else if (/^\d{1,3}(\.\d{3})+$/.test(numPart) && !hasPct && !cellSaysBillions) {
     numPart = numPart.replace(/\./g, '');
   } else {
     numPart = numPart.replace(/,/g, '');
@@ -352,8 +470,13 @@ export function parseNumericCell(
     return Number(value.toFixed(6));
   }
 
-  if (hasBillions) value *= 1000;
-  else if (hasThousands) value /= 1000;
+  if (hasExplicitUnitSuffix) {
+    if (cellSaysBillions) value *= 1000;
+    else if (cellSaysThousands) value /= 1000;
+  } else {
+    if (effectiveUnitScale === 'billions') value *= 1000;
+    else if (effectiveUnitScale === 'thousands') value /= 1000;
+  }
   return Number(value.toFixed(2));
 }
 
@@ -363,10 +486,16 @@ function parseCsvRows(csvText: string): string[][] {
   let field = '';
   let inQuotes = false;
 
-  // Auto-detect delimiter (semicolon vs comma) from first line
-  const firstLine = csvText.split(/\r?\n/)[0] ?? '';
-  const semiCount = (firstLine.match(/;/g) ?? []).length;
-  const commaCount = (firstLine.match(/,/g) ?? []).length;
+  // Auto-detect delimiter (semicolon vs comma) across the first 5 non-empty lines
+  // so single-column title banners do not force comma mode on European semicolon CSVs.
+  const sampleLines = csvText
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter((l) => l.length > 0)
+    .slice(0, 5);
+  const sampleText = sampleLines.join('\n');
+  const semiCount = (sampleText.match(/;/g) ?? []).length;
+  const commaCount = (sampleText.match(/,/g) ?? []).length;
   const delim = semiCount > commaCount ? ';' : ',';
 
   for (let i = 0; i < csvText.length; i++) {
@@ -458,6 +587,14 @@ export async function parseSpreadsheetProposal(params: {
       return val !== undefined && val.length > 0 ? val : null;
     };
 
+    const topCsvLines = rows.slice(0, 5).map((r) => r.join(' '));
+    const csvScale = detectSheetUnitScale(filename, topCsvLines);
+    if (csvScale === 'thousands') {
+      warnings.push(
+        `Detected thousands ($000s) scale in ${filename}; scaled monetary values to millions ($M). Confirm before saving.`,
+      );
+    }
+
     // Pass 1: saved mapping
     if (savedMapping?.cells) {
       for (const spec of IMPORT_FIELD_SPECS) {
@@ -474,7 +611,9 @@ export async function parseSpreadsheetProposal(params: {
         const raw = readCell(rowIdx, colIdx);
         if (raw === null) continue;
         const parsed =
-          spec.kind === 'text' ? raw : parseNumericCell(raw, spec.kind, spec.label);
+          spec.kind === 'text'
+            ? sanitizeTextCell(raw, spec.label, warnings)
+            : parseNumericCell(raw, spec.kind, spec.label, csvScale);
         if (parsed !== null) {
           mappedByField.set(spec.key, {
             field: spec.key,
@@ -506,8 +645,8 @@ export async function parseSpreadsheetProposal(params: {
           if (raw === null) continue;
           const parsed =
             spec.kind === 'text'
-              ? raw
-              : parseNumericCell(raw, spec.kind, label);
+              ? sanitizeTextCell(raw, spec.label, warnings)
+              : parseNumericCell(raw, spec.kind, label, csvScale);
           if (parsed !== null) {
             mappedByField.set(spec.key, {
               field: spec.key,
@@ -525,6 +664,8 @@ export async function parseSpreadsheetProposal(params: {
         }
       }
     }
+
+    appendRangeAndUnitWarnings(mappedByField, warnings);
 
     const mapped = IMPORT_FIELD_SPECS.map((s) => mappedByField.get(s.key)).filter(
       (x): x is MappedFieldSuggestion => Boolean(x),
@@ -547,8 +688,14 @@ export async function parseSpreadsheetProposal(params: {
 
   // .xlsx path via ExcelJS
   const workbook = new ExcelJS.Workbook();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  await workbook.xlsx.load(Buffer.from(buffer) as any);
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    await workbook.xlsx.load(Buffer.from(buffer) as any);
+  } catch {
+    throw new Error(
+      `Could not read "${filename}". The file appears corrupted or is not a valid .xlsx workbook. Re-save as .xlsx or .csv and try again.`,
+    );
+  }
 
   const sheets = workbook.worksheets.slice(0, 5);
   const sheetNames = sheets.map((s) => s.name);
@@ -627,6 +774,23 @@ export async function parseSpreadsheetProposal(params: {
   // Pass 3: Label-based discovery across sheets (unknown/messy layouts)
   for (const ws of sheets) {
     const maxRow = Math.min(ws.rowCount || 0, 300);
+    const headerLines: string[] = [];
+    for (let hr = 1; hr <= Math.min(maxRow, 3); hr++) {
+      const hRow = ws.getRow(hr);
+      const parts: string[] = [];
+      for (let hc = 1; hc <= Math.min(hRow.cellCount || 8, 8); hc++) {
+        const hv = unwrapCellValue(hRow.getCell(hc).value);
+        if (typeof hv === 'string') parts.push(hv);
+      }
+      if (parts.length > 0) headerLines.push(parts.join(' '));
+    }
+    const sheetScale = detectSheetUnitScale(ws.name, headerLines);
+    if (sheetScale === 'thousands') {
+      warnings.push(
+        `Detected thousands ($000s) scale on sheet "${ws.name}"; scaled monetary values to millions ($M). Confirm before saving.`,
+      );
+    }
+
     for (let r = 1; r <= maxRow; r++) {
       const row = ws.getRow(r);
       const maxCol = Math.min(row.cellCount || 15, 15);
@@ -639,12 +803,20 @@ export async function parseSpreadsheetProposal(params: {
         // Look to the right (up to 4 columns)
         let found = false;
         for (let dc = 1; dc <= 4; dc++) {
-          const rightRaw = unwrapCellValue(row.getCell(c + dc).value);
+          const rawCellObj = row.getCell(c + dc).value;
+          const uncachedFormula = isUncachedFormulaCell(rawCellObj);
+          if (uncachedFormula) {
+            warnings.push(
+              `Cell ${ws.name}!${colLetter(c + dc)}${r} (${spec.label}) has formula "=${uncachedFormula}" with no cached result. Open and save the workbook in Excel or enter the value manually.`,
+            );
+            continue;
+          }
+          const rightRaw = unwrapCellValue(rawCellObj);
           if (rightRaw === null) continue;
           const parsed =
             spec.kind === 'text'
-              ? String(rightRaw)
-              : parseNumericCell(rightRaw, spec.kind, val);
+              ? sanitizeTextCell(String(rightRaw), spec.label, warnings)
+              : parseNumericCell(rightRaw, spec.kind, val, sheetScale);
           if (parsed !== null) {
             mappedByField.set(spec.key, {
               field: spec.key,
@@ -663,30 +835,40 @@ export async function parseSpreadsheetProposal(params: {
         }
         // Fallback: check cell directly below (vertical table headers)
         if (!found && r < maxRow) {
-          const belowRaw = unwrapCellValue(ws.getRow(r + 1).getCell(c).value);
-          if (belowRaw !== null) {
-            const parsed =
-              spec.kind === 'text'
-                ? String(belowRaw)
-                : parseNumericCell(belowRaw, spec.kind, val);
-            if (parsed !== null) {
-              mappedByField.set(spec.key, {
-                field: spec.key,
-                label: spec.label,
-                kind: spec.kind,
-                sheetName: ws.name,
-                cellRef: `${colLetter(c)}${r + 1}`,
-                rawLabel: val,
-                rawValue: String(belowRaw),
-                parsedValue: parsed,
-                confidence: 'matched',
-              });
+          const belowCellObj = ws.getRow(r + 1).getCell(c).value;
+          const uncachedBelow = isUncachedFormulaCell(belowCellObj);
+          if (uncachedBelow) {
+            warnings.push(
+              `Cell ${ws.name}!${colLetter(c)}${r + 1} (${spec.label}) has formula "=${uncachedBelow}" with no cached result. Open and save the workbook in Excel or enter the value manually.`,
+            );
+          } else {
+            const belowRaw = unwrapCellValue(belowCellObj);
+            if (belowRaw !== null) {
+              const parsed =
+                spec.kind === 'text'
+                  ? sanitizeTextCell(String(belowRaw), spec.label, warnings)
+                  : parseNumericCell(belowRaw, spec.kind, val, sheetScale);
+              if (parsed !== null) {
+                mappedByField.set(spec.key, {
+                  field: spec.key,
+                  label: spec.label,
+                  kind: spec.kind,
+                  sheetName: ws.name,
+                  cellRef: `${colLetter(c)}${r + 1}`,
+                  rawLabel: val,
+                  rawValue: String(belowRaw),
+                  parsedValue: parsed,
+                  confidence: 'matched',
+                });
+              }
             }
           }
         }
       }
     }
   }
+
+  appendRangeAndUnitWarnings(mappedByField, warnings);
 
   const mapped = IMPORT_FIELD_SPECS.map((s) => mappedByField.get(s.key)).filter(
     (x): x is MappedFieldSuggestion => Boolean(x),
@@ -906,33 +1088,74 @@ export function buildAcquirerDealFromInputs(
   input: ConfirmedDealImportInput,
   nowIso: string = new Date().toISOString(),
 ): { meta: ThesisMeta; graph: ThesisGraph; initialResult: ReturnType<typeof runSimulation> } {
-  const damo = buildDamodaranDefaults(input.industryName);
-  const slug = input.dealCode
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '') || 'deal';
-  const id = `deal-${slug}-${Date.now().toString(36).slice(-4)}`;
+  const safeIndustry =
+    typeof input.industryName === 'string' && input.industryName.trim().length > 0
+      ? input.industryName.trim()
+      : 'Software (System & Application)';
+  const safeCode =
+    typeof input.dealCode === 'string' && input.dealCode.trim().length > 0
+      ? input.dealCode.trim()
+      : 'DEAL';
+  const safeTitle =
+    typeof input.dealTitle === 'string' && input.dealTitle.trim().length > 0
+      ? input.dealTitle.trim().replace(/^[=+\-@]+/, '').trim() || 'Imported Acquisition'
+      : 'Imported Acquisition';
+  const safeCurrency =
+    typeof input.currencySymbol === 'string' && input.currencySymbol.trim().length > 0
+      ? input.currencySymbol.trim()
+      : '$';
+
+  const damo = buildDamodaranDefaults(safeIndustry);
+  const slug =
+    safeCode
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '') || 'deal';
+  const id = `deal-${slug}-${Date.parse(nowIso).toString(36).slice(-4)}${Math.floor(Math.random() * 1296).toString(36).padStart(2, '0')}`;
 
   const srcFor = (
     key: ImportFieldKey,
     fallback: InputSource,
   ): InputSource => input.fieldSources?.[key] ?? fallback;
 
-  const wacc = Number.isFinite(input.wacc) && input.wacc > 0 ? input.wacc : damo.wacc;
+  const wacc =
+    Number.isFinite(input.wacc) && input.wacc > 0.025 && input.wacc <= 0.4
+      ? input.wacc
+      : damo.wacc;
   const ebitdaMargin =
-    Number.isFinite(input.ebitdaMargin) && input.ebitdaMargin > 0
+    Number.isFinite(input.ebitdaMargin) &&
+    input.ebitdaMargin > 0 &&
+    input.ebitdaMargin <= 0.95
       ? input.ebitdaMargin
       : damo.ebitdaMargin;
-  const revCagr = Number.isFinite(input.revCagr) ? input.revCagr : 0.1;
-  const termGrowth =
+  const revCagr = Number.isFinite(input.revCagr)
+    ? Math.max(-0.25, Math.min(0.6, input.revCagr))
+    : 0.1;
+  const rawTermGrowth =
     input.termGrowth !== undefined && Number.isFinite(input.termGrowth)
       ? input.termGrowth
       : 0.03;
+  const termGrowth = Math.max(0.005, Math.min(wacc - 0.015, rawTermGrowth));
+  const safeEquityPriceM =
+    Number.isFinite(input.equityPurchasePriceM) && input.equityPurchasePriceM > 0
+      ? input.equityPurchasePriceM
+      : 1000;
+  const safeBaseRevenueM =
+    Number.isFinite(input.baseRevenueM) && input.baseRevenueM > 0
+      ? input.baseRevenueM
+      : 250;
+  const safeTaxRate =
+    input.taxRate !== undefined &&
+    Number.isFinite(input.taxRate) &&
+    input.taxRate >= 0 &&
+    input.taxRate <= 0.6
+      ? input.taxRate
+      : (damo.taxRate ?? 0.21);
 
   const meta: ThesisMeta = {
     id,
-    code: input.dealCode.toUpperCase(),
-    title: input.dealTitle,
+    code: safeCode.toUpperCase(),
+    title: safeTitle,
     sector: damo.industry,
     dealDescription: input.sourceFilename
       ? `Imported from ${input.sourceFilename} (${damo.industry}, Damodaran Jan 2026 industry volatility defaults).`
@@ -1077,25 +1300,25 @@ export function buildAcquirerDealFromInputs(
     model: {
       type: 'ma_acquirer',
       isPublicTarget: Boolean(input.isPublicTarget),
-      currencySymbol: input.currencySymbol || '$',
+      currencySymbol: safeCurrency,
       industryName: damo.industry,
       currentPrice: input.offerPricePerShare ?? 0,
       sharesOutstandingM: input.sharesOutstandingM ?? 0,
-      equityPurchasePriceM: input.equityPurchasePriceM,
-      netDebtAssumedM: input.netDebtAssumedM,
-      netDebtM: input.netDebtAssumedM,
-      transactionFeesM: input.transactionFeesM ?? 0,
-      baseRevenueM: input.baseRevenueM,
+      equityPurchasePriceM: safeEquityPriceM,
+      netDebtAssumedM: Number.isFinite(input.netDebtAssumedM) ? input.netDebtAssumedM : 0,
+      netDebtM: Number.isFinite(input.netDebtAssumedM) ? input.netDebtAssumedM : 0,
+      transactionFeesM: Number.isFinite(input.transactionFeesM) ? Math.max(0, input.transactionFeesM!) : 0,
+      baseRevenueM: safeBaseRevenueM,
       forecastYears: 5,
       baseFxRate: 1,
       currencyPair: 'DOMESTIC',
-      reportingCurrency: input.currencySymbol === '€' ? 'EUR' : input.currencySymbol === '£' ? 'GBP' : 'USD',
-      localCurrency: input.currencySymbol === '€' ? 'EUR' : input.currencySymbol === '£' ? 'GBP' : 'USD',
+      reportingCurrency: safeCurrency === '€' ? 'EUR' : safeCurrency === '£' ? 'GBP' : 'USD',
+      localCurrency: safeCurrency === '€' ? 'EUR' : safeCurrency === '£' ? 'GBP' : 'USD',
       runRateCostSynergiesM: input.runRateCostSynergiesM ?? 0,
       runRateRevenueSynergiesM: input.runRateRevenueSynergiesM ?? 0,
       synergyPhaseIn: [0.25, 0.6, 0.9, 1.0, 1.0],
       costToAchieveM: input.costToAchieveM ?? 0,
-      taxRate: input.taxRate ?? damo.taxRate ?? 0.21,
+      taxRate: safeTaxRate,
       daPctOfRevenue: 0.04,
       capexPctOfRevenue: input.capexPctOfRevenue ?? 0.04,
       nwcPctOfDeltaRevenue: 0.04,

@@ -1,0 +1,68 @@
+{
+  "timings": [
+    {
+      "step": "Initial Hurdle project page load",
+      "ms": 6469,
+      "over2s": true
+    },
+    {
+      "step": "Open deal ACME-ACQ",
+      "ms": 1892,
+      "over2s": false
+    },
+    {
+      "step": "Verify hash chain",
+      "ms": 1518,
+      "over2s": false
+    },
+    {
+      "step": "Scenarios shock preview (2022 Rates)",
+      "ms": 2918,
+      "over2s": true
+    },
+    {
+      "step": "Jira issue page (CD-8) load",
+      "ms": 5908,
+      "over2s": true
+    },
+    {
+      "step": "Confluence page (Welcome to your company hub!) load",
+      "ms": 9149,
+      "over2s": true
+    }
+  ],
+  "observations": [
+    {
+      "area": "Initial State",
+      "msg": "Ask Hurdle in Rovo Blocked deals in Jira New deal Acquisition portfolio 1 active deals in CD. No deals are currently blocked. 1 Clears hurdle 0 At risk 0 Blocked Auto-revert guard on Hard gate not attached Zero-setup guard moves blocked deals back from Done au"
+    },
+    {
+      "area": "Guided Form Text Check",
+      "msg": "Has tax rate input label? false | text snippet: Deal Gate Chance of clearing Downside case Primary reason Jira ticket Acme Cloud Security ACME-ACQ · Software (System & Application) Clears hurdle 97% -5.5% CD-33 Open"
+    },
+    {
+      "area": "Reset Demo vs Imported Deal",
+      "msg": "Reset demo left non-demo imported deal (ACME-ACQ) in portfolio -> Load the demo portfolio button is NOT visible on PortfolioView! A judge who starts with New deal before loading demo has NO button to load the demo portfolio afterward!"
+    },
+    {
+      "area": "PortfolioView buttons when 1 user deal exists",
+      "msg": "[\"Ask Hurdle in Rovo\",\"Blocked deals in Jira\",\"New deal\",\"\",\"Pause auto-revert\",\"Hide setup\",\"Open CD workflow settings\",\"CD-33\",\"Open\"]"
+    },
+    {
+      "area": "Live Jira CD issues",
+      "msg": "[{\"key\":\"CD-10\",\"status\":\"Backlog\",\"labels\":[\"hurdle-diligence\",\"hurdle-ebitda-margin\"],\"summary\":\"Verify cold room lease terms and impact on margins\"},{\"key\":\"CD-9\",\"status\":\"Backlog\",\"labels\":[\"flagged\",\"hurdle-critical\",\"hurdle-customer-retention\",\"hurdle-demo\",\"hurdle-diligence\"],\"summary\":\"[Diligence] Verify MOH Clinical Lab Accreditation Renewal\"},{\"key\":\"CD-8\",\"status\":\"Backlog\",\"labels\":[\"hurdle-deal-gate\",\"hurdle-demo\"],\"summary\":\"[Acquisition Gate] Surya Diagnostics ASEAN (Acquisition) (SDA-ACQ)\"},{\"key\":\"CD-7\",\"status\":\"Backlog\",\"labels\":[\"hurdle-demo\",\"hurdle-diligence\",\"hurdle-rev-cagr\"],\"summary\":\"[Diligence] Confirm Port Klang Phase-2 Cold Room Lease Commitments\"},{\"key\":\"CD-6\",\"status\":\"Backlog\",\"labels\":[\"hurdle-deal-gate\",\"hurdle-demo\"],\"summary\":\"[Acquisition Gate] Harborline Cold Logistics MY (Acquisition) (HCL-ACQ)\"},{\"key\":\"CD-5\",\"status\":\"Done\",\"labels\":[\"hurdle-critical\",\"hurdle-customer-retention\",\"hurdle-demo\",\"hurdle-diligence\"],\"summary\":\"[Diligence] Verify Top-3 Insurer Panel Renewal Contracts\"},{\"key\":\"CD-4\",\"status\":\"Done\",\"labels\":[\"hurdle-demo\",\"hurdle-diligence\",\"hurdle-ebitda-margin\"],\"summary\":\"[Diligence] Check Specialist Staffing & Medical Supply Cost Lock\"},{\"key\":\"CD-3\",\"status\":\"Done\",\"labels\":[\"hurdle-demo\",\"hurdle-diligence\",\"hurdle-rev-cagr\"],\"summary\":\"[Diligence] Validate Klang Valley Wing Bed Utilization Ramp\"},{\"key\":\"CD-2\",\"status\":\"Done\",\"labels\":[\"hurdle-critical\",\"hurdle-demo\",\"hurdle-diligence\",\"hurdle-fx-rate\"],\"summary\":\"[Diligence] Audit MYR FX Hedge Book Coverage (Next 12M)\"},{\"key\":\"CD-1\",\"status\":\"Backlog\",\"labels\":[\"hurdle-deal-gate\",\"hurdle-demo\"],\"summary\":\"[Acquisition Gate] Meridian Healthcare Malaysia (Acquisition) (MHM-ACQ)\"}]"
+    },
+    {
+      "area": "Live Confluence pages",
+      "msg": "[{\"id\":\"3604555\",\"title\":\"Welcome to your company hub!\",\"spaceId\":\"3604483\",\"status\":\"current\"},{\"id\":\"2785306\",\"title\":\"Dashloop Synchronization Architecture\",\"spaceId\":\"2785288\",\"status\":\"current\"},{\"id\":\"2523154\",\"title\":\"FY26 Q1 high-priority features\",\"spaceId\":\"2523141\",\"status\":\"current\"},{\"id\":\"2359307\",\"title\":\"Website Launch Readiness\",\"spaceId\":\"2359299\",\"status\":\"current\"},{\"id\":\"2359305\",\"title\":\"Registration page requirements\",\"spaceId\":\"2359299\",\"status\":\"current\"},{\"id\":\"2359314\",\"title\":\"Product requirements\",\"spaceId\":\"2359299\",\"status\":\"current\"},{\"id\":\"2359309\",\"title\":\"Meeting notes\",\"spaceId\":\"2359299\",\"status\":\"current\"},{\"id\":\"2359301\",\"title\":\"M0003 - CodeCrafters\",\"spaceId\":\"2359299\",\"status\":\"current\"},{\"id\":\"1180650\",\"title\":\"Which Countries and Regions Can I Send Eur To Via Swift\",\"spaceId\":\"1179651\",\"status\":\"current\"},{\"id\":\"1180415\",\"title\":\"What Countries and Regions Can I Send To\",\"spaceId\":\"1179651\",\"status\":\"current\"},{\"id\":\"1179703\",\"title\":\"How Do I Freeze or Unfreeze My Tally Card?\",\"spaceId\":\"1179651\",\"status\":\"current\"},{\"id\":\"1179699\",\"title\":\"How Do I Send Money With Tally\",\"spaceId\":\"1179651\",\"status\":\"current\"},{\"id\":\"1180075\",\"title\":\"How Do I Use My Tally Card With Samsung Pay\",\"spaceId\":\"1179651\",\"status\":\"current\"},{\"id\":\"1179989\",\"title\":\"Can My Business Use Tally\",\"spaceId\":\"1179651\",\"status\":\"current\"},{\"id\":\"1180340\",\"title\":\"How Do I Use My Tally Card With Google Pay\",\"spaceId\":\"1179651\",\"status\":\"current\"},{\"id\":\"1180410\",\"title\":\"How Do I Receive Money From Goat With Tally\",\"spaceId\":\"1179651\",\"status\":\"current\"},{\"id\":\"1179998\",\"title\":\"Who Can Contact Tally About My Business Account\",\"spaceId\":\"1179651\",\"status\":\"current\"},{\"id\":\"1180269\",\"title\":\"Can I Receive Money Without Sharing My Tally Account Details\",\"spaceId\":\"1179651\",\"status\":\"current\"},{\"id\":\"1179808\",\"title\":\"How Do I Use My Tally Card With Apple Pay\",\"spaceId\":\"1179651\",\"status\":\"current\"},{\"id\":\"1180677\",\"title\":\"How Can I Receive Money To My Tally Card\",\"spaceId\":\"1179651\",\"status\":\"current\"},{\"id\":\"1180670\",\"title\":\"How Do I Import And Pay Bills From Xero With Tally\",\"spaceId\":\"1179651\",\"status\":\"current\"},{\"id\":\"1179748\",\"title\":\"Im Having Trouble Adding My Tally Card To A Mobile Wallet\",\"spaceId\":\"1179651\",\"status\":\"current\"},{\"id\":\"1179737\",\"title\":\"How Do I Use My Tally Card With Garmin Pay Or Fitbit Pay\",\"spaceId\":\"1179651\",\"status\":\"current\"},{\"id\":\"1180628\",\"title\":\"How Do I Receive Money From Stripe With Tally\",\"spaceId\":\"1179651\",\"status\":\"current\"},{\"id\":\"1179771\",\"title\":\"Am I Eligible For Tally Balance Interest In The Us And How Can I Opt In\",\"spaceId\":\"1179651\",\"status\":\"current\"}]"
+    },
+    {
+      "area": "Live JQL hurdleGate = \"Blocked\"",
+      "msg": "{\"status\":200,\"body\":\"{\\\"issues\\\":[{\\\"expand\\\":\\\"renderedFields,names,schema,operations,editmeta,changelog,versionedRepresentations\\\",\\\"id\\\":\\\"66407\\\",\\\"self\\\":\\\"https://one-atlas-zqwo.atlassian.net/rest/api/3/issue/66407\\\",\\\"key\\\":\\\"CD-8\\\",\\\"fields\\\":{\\\"summary\\\":\\\"[Acquisition Gate] Surya Diagnostics ASEAN (Acquisition) (SDA-ACQ)\\\",\\\"status\\\":{\\\"self\\\":\\\"https://one-atlas-zqwo.atlassian.net/rest/api/3/status/10032\\\",\\\"description\\\":\\\"\\\",\\\"iconUrl\\\":\\\"https://one-atlas-zqwo.atlassian.net/\\\",\\\"name\\\":\\\"Backlog\\\",\\\"id\\\":\\\"10032\\\",\\\"statusCategory\\\":{\\\"self\\\":\\\"https://one-atlas-zqwo.atlassian.net/rest/api/3/statuscategory/2\\\",\\\"id\\\":2,\\\"key\\\":\\\"new\\\",\\\"colorName\\\":\\\"blue-gray\"}"
+    },
+    {
+      "area": "Portfolio row count",
+      "msg": "1"
+    }
+  ]
+}

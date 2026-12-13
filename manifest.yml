@@ -303,13 +303,13 @@ permissions:
     - read:page:confluence
     - write:page:confluence
     - read:space:confluence
-    - read:comment:confluence
+    - delete:page:confluence
     - write:comment:confluence
 
 app:
   runtime:
     name: nodejs24.x
-    memoryMB: 256
+    memoryMB: 512
     architecture: arm64
   rovo:
     tag: hurdle

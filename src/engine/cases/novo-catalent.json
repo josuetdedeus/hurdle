@@ -32,10 +32,12 @@
     "transactionFeesM": 200,
     "baseRevenueM": 4280,
     "forecastYears": 5,
-    "baseFxRate": 0.92,
+    "baseFxRate": 1.0746,
     "currencyPair": "EUR/USD",
     "reportingCurrency": "USD",
     "localCurrency": "EUR",
+    "fxQuoteDirection": "reporting_per_foreign",
+    "fxExposedRevenueShare": 0.25,
     "runRateCostSynergiesM": 350,
     "runRateRevenueSynergiesM": 950,
     "synergyPhaseIn": [0.2, 0.55, 0.85, 1.0, 1.0],
@@ -103,16 +105,16 @@
       "label": "EUR/USD Exchange Rate",
       "kind": "macro",
       "unit": "fx_rate",
-      "baseValue": 0.92,
-      "downsideValue": 1.02,
-      "upsideValue": 0.84,
-      "minValue": 0.72,
-      "maxValue": 1.25,
-      "tooltip": "Cross-border EUR/USD translation across European and US fill-finish sites.",
+      "baseValue": 1.0746,
+      "downsideValue": 0.97,
+      "upsideValue": 1.18,
+      "minValue": 0.85,
+      "maxValue": 1.35,
+      "tooltip": "Standard EUR/USD quote (USD per 1 EUR) applied to Catalent's ~25% European / non-US operating footprint (Anagni, Brussels).",
       "source": {
-        "kind": "analyst",
-        "label": "Analyst estimate",
-        "citation": "Spot EUR/USD near February 2024 announcement (~0.92)"
+        "kind": "filing",
+        "label": "From filing",
+        "citation": "ECB reference rate Feb 5, 2024: 1 EUR = 1.0746 USD; Catalent FY2023 Form 10-K: 25% non-US long-lived assets ($924M of $3,682M)"
       }
     },
     {
@@ -160,8 +162,8 @@
     {
       "fromKey": "wacc",
       "toKey": "fx_rate",
-      "rho": 0.2,
-      "rationale": "US rate increases strengthen USD against EUR."
+      "rho": -0.25,
+      "rationale": "Higher US rates strengthen USD, pulling EUR/USD lower."
     }
   ],
   "diligenceTasks": [

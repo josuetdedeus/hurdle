@@ -83,11 +83,20 @@ export function evaluateValuation(
     0.01,
     readVal(values, layout.ebitdaMarginIdx, 0.25),
   );
+  const baseFx = model.baseFxRate || 1;
   const fxRate = Math.max(
     0.0001,
-    readVal(values, layout.fxRateIdx, model.baseFxRate || 1),
+    readVal(values, layout.fxRateIdx, baseFx),
   );
-  const fxFactor = (model.baseFxRate || 1) / fxRate;
+  const rawFxFactor =
+    model.fxQuoteDirection === 'reporting_per_foreign'
+      ? fxRate / baseFx
+      : baseFx / fxRate;
+  const fxShare =
+    model.fxExposedRevenueShare !== undefined
+      ? Math.max(0, Math.min(1, model.fxExposedRevenueShare))
+      : 1;
+  const fxFactor = 1 - fxShare + fxShare * rawFxFactor;
   const customerRetention = Math.max(
     0.2,
     readVal(values, layout.customerRetentionIdx, 1.0),

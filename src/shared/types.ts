@@ -86,6 +86,14 @@ export interface ValuationModelConfig {
   currencyPair: string;
   reportingCurrency: string;
   localCurrency: string;
+  /**
+   * Quote convention for fx_rate:
+   * - 'reporting_per_foreign': e.g. EUR/USD = 1.0746 (USD per 1 EUR; higher rate = stronger foreign currency)
+   * - 'foreign_per_reporting': e.g. USD/JPY = 142.8 (JPY per 1 USD; higher rate = weaker foreign currency)
+   */
+  fxQuoteDirection?: 'foreign_per_reporting' | 'reporting_per_foreign';
+  /** Share of target operating cash flows denominated in foreign currency (0 to 1, default 1.0). */
+  fxExposedRevenueShare?: number;
   /** Acquirer M&A corporate finance parameters (used by ma_acquirer and optional on legacy models) */
   isPublicTarget?: boolean;
   currencySymbol?: string;

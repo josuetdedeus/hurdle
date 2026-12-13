@@ -46,7 +46,7 @@
   > To see how to rescue a deal, reviewers click Ask Hurdle in Rovo. Hurdle's assistant calls the calculation engine directly and cites exact breakeven thresholds and the saved check number. Those same eight tools also run over Atlassian's standard interface for external AI tools, called the Model Context Protocol.
 
 ### Shot 6: Spreadsheet Import in 10 Seconds (`1:54 to 2:10`, 16s)
-- **Visual (live demo site):** Click **Add deal**, select an attached `.xlsx` model on a Jira ticket, inspect **Confirm detected cell mappings**, and click **Create deal** to land on the live curve.
+- **Visual (live demo site):** Click **New deal**, select an attached `.xlsx` model on a Jira ticket, inspect **Confirm detected cell mappings**, and click **Create deal** to land on the live curve.
 - **On-screen text:** `Attach .xlsx or .csv to Jira` -> `Confirm cell mappings` -> `Live deal in 10 seconds`
 - **Voiceover:**
   > Adding a real deal takes ten seconds. Attach an Excel or CSV model to any Jira ticket, confirm the detected cell mappings on screen, and save. You can also import a Confluence table or start from a guided form.

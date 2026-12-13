@@ -12,16 +12,25 @@ import type {
   ValuationModelType,
 } from './types';
 
-function invoke<T>(fnKey: string, payload?: Record<string, unknown>): Promise<T> {
+async function invoke<T>(fnKey: string, payload?: Record<string, unknown>): Promise<T> {
   const mock = (
     window as unknown as {
       __HURDLE_MOCK_INVOKE__?: (key: string, body?: Record<string, unknown>) => Promise<unknown>;
     }
   ).__HURDLE_MOCK_INVOKE__;
-  if (mock) {
-    return mock(fnKey, payload) as Promise<T>;
+  const res = mock
+    ? ((await mock(fnKey, payload)) as T)
+    : ((await forgeInvoke<T>(fnKey, payload)) as T);
+  if (
+    res &&
+    typeof res === 'object' &&
+    'ok' in (res as Record<string, unknown>) &&
+    (res as Record<string, unknown>).ok === false &&
+    typeof (res as Record<string, unknown>).error === 'string'
+  ) {
+    throw new Error(String((res as Record<string, unknown>).error));
   }
-  return forgeInvoke<T>(fnKey, payload) as Promise<T>;
+  return res;
 }
 
 export const hurdleApi = {
@@ -114,8 +123,21 @@ export const hurdleApi = {
 
   resetDemoWorkspace(params: {
     deleteAtlassianArtifacts?: boolean;
+    projectKey?: string;
   } = {}): Promise<DemoResetResult> {
     return invoke<DemoResetResult>('resetDemoWorkspace', params);
+  },
+
+  deleteThesis(params: {
+    thesisId: string;
+    deleteJiraIssue?: boolean;
+  }): Promise<{
+    ok: boolean;
+    deletedThesisId: string;
+    deletedIssueKey?: string;
+    warnings: string[];
+  }> {
+    return invoke('deleteThesis', params);
   },
 
   verifyAuditTrail(thesisId: string): Promise<AuditVerificationResult> {

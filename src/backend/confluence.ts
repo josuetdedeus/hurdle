@@ -508,18 +508,72 @@ export async function updateConfluencePage(
   return { id: input.pageId, versionNumber: nextVersion };
 }
 
-export async function deleteConfluencePage(
+export interface ConfluenceDeleteResult {
+  ok: boolean;
+  status?: number;
+  error?: string;
+}
+
+export async function deleteConfluencePageDetailed(
   pageId: string,
   client: ProductRequestClient = createDefaultProductClient(),
-): Promise<boolean> {
+): Promise<ConfluenceDeleteResult> {
   try {
     const res = await client.requestConfluence(
       route`/wiki/api/v2/pages/${pageId}`,
       { method: 'DELETE' },
     );
-    return res.ok || res.status === 404;
+    if (res.ok || res.status === 404) {
+      return { ok: true, status: res.status };
+    }
+    const detail = await res.text().catch(() => '');
+    return {
+      ok: false,
+      status: res.status,
+      error: detail.slice(0, 180) || res.statusText || `HTTP ${res.status}`,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : 'Confluence delete request failed',
+    };
+  }
+}
+
+export async function deleteConfluencePage(
+  pageId: string,
+  client: ProductRequestClient = createDefaultProductClient(),
+): Promise<boolean> {
+  const res = await deleteConfluencePageDetailed(pageId, client);
+  return res.ok;
+}
+
+/**
+ * Finds Hurdle demo IC Memo pages in a Confluence space so reset/re-seed can
+ * clean up orphaned demo pages from earlier runs.
+ */
+export async function findConfluenceDemoPageIds(
+  spaceId: string,
+  client: ProductRequestClient = createDefaultProductClient(),
+): Promise<string[]> {
+  try {
+    const res = await client.requestConfluence(
+      route`/wiki/api/v2/spaces/${spaceId}/pages?limit=100&status=current`,
+      { headers: { Accept: 'application/json' } },
+    );
+    if (!res.ok) return [];
+    const data = (await res.json()) as {
+      results?: Array<{ id?: string; title?: string }>;
+    };
+    return (data.results ?? [])
+      .filter((p) => {
+        const title = String(p.title ?? '');
+        return /\bIC Memo \[\d{4,6}\]/i.test(title) || /Hurdle Demo/i.test(title);
+      })
+      .map((p) => String(p.id))
+      .filter(Boolean);
   } catch {
-    return false;
+    return [];
   }
 }
 

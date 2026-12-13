@@ -109,6 +109,17 @@ describe('Problem 8: Full Forge Resolver Contract & Integration Tests', () => {
         if (path.includes('/properties/hurdle-gate') && method === 'PUT') {
           return mockRes({}, 200);
         }
+        if (path.startsWith('/rest/api/3/mypermissions')) {
+          return mockRes({
+            permissions: {
+              BROWSE_PROJECTS: { havePermission: true },
+              CREATE_ISSUES: { havePermission: true },
+              EDIT_ISSUES: { havePermission: true },
+              DELETE_ISSUES: { havePermission: true },
+              ADMINISTER_PROJECTS: { havePermission: true },
+            },
+          });
+        }
         const m = path.match(/^\/rest\/api\/3\/issue\/([^/?]+)$/);
         if (m) {
           const key = decodeURIComponent(m[1]);

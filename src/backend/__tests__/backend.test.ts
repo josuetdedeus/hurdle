@@ -581,15 +581,18 @@ describe('Chapter 3: Atlassian Backbone Verification Suite', () => {
     );
     expect((await store.getAuditTrail(seeded.bundle.meta.id)).length).toBe(1);
 
-    // 3. Judge flags critical Enterprise Renewal ticket (FIN-3) with native Jira Flag
+    // 3. Judge flags critical Enterprise Renewal ticket on flagship deal with native Jira Flag
     const pageVersionBefore = state.pages.get(seeded.confluencePageId!)!.version;
-    const custIssue = state.issues.get('FIN-3')!;
+    const criticalKey = seeded.bundle.graph.nodes
+      .flatMap((n) => n.jiraBindings)
+      .find((b) => b.isCritical)!.issueKey;
+    const custIssue = state.issues.get(criticalKey)!;
     (custIssue.fields as Record<string, unknown>).customfield_10021 = [
       { value: 'Impediment' },
     ];
 
     const triggerOutcome = await orchestrator.handleJiraIssueUpdatedEvent({
-      issue: { key: 'FIN-3' },
+      issue: { key: criticalKey },
       atlassianId: 'judge-user',
     });
 
@@ -628,7 +631,7 @@ describe('Chapter 3: Atlassian Backbone Verification Suite', () => {
     // Review diff shows exact changes since baseline review snapshot #1
     const diff = await orchestrator.getChangesSinceLastReview(seeded.bundle.meta.id);
     expect(diff).not.toBeNull();
-    expect(diff!.jiraChanges.some((j) => j.issueKey === 'FIN-3' && j.after === 'flagged')).toBe(
+    expect(diff!.jiraChanges.some((j) => j.issueKey === criticalKey && j.after === 'flagged')).toBe(
       true,
     );
 

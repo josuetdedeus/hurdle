@@ -47,6 +47,7 @@ import {
   buildGateTransitionAdfComment,
   classifyJiraIssueState,
   createDefaultProductClient,
+  createUserProductClient,
   createJiraIssue,
   discoverCreateIssueTypeId,
   getJiraIssue,
@@ -62,6 +63,7 @@ import { HurdleStore } from './storage';
 export interface OrchestratorOptions {
   store?: HurdleStore;
   client?: ProductRequestClient;
+  userClient?: ProductRequestClient;
   nowMs?: () => number;
 }
 
@@ -235,11 +237,15 @@ function extractPrimaryBlocker(
 export class HurdleOrchestrator {
   public readonly store: HurdleStore;
   public readonly client: ProductRequestClient;
+  public readonly userClient: ProductRequestClient;
   private readonly nowMs: () => number;
 
   constructor(options: OrchestratorOptions = {}) {
     this.store = options.store ?? new HurdleStore();
     this.client = options.client ?? createDefaultProductClient();
+    this.userClient =
+      options.userClient ??
+      (options.client ? options.client : createUserProductClient());
     this.nowMs = options.nowMs ?? (() => Date.now());
   }
 
@@ -1166,7 +1172,7 @@ export class HurdleOrchestrator {
       );
     }
 
-    const page = await getConfluencePage(pageId, this.client);
+    const page = await getConfluencePage(pageId, this.userClient);
     const parsed = parseConfluenceAssumptionTable(page.storageValue);
     if (parsed.rows.length === 0) {
       throw new Error(

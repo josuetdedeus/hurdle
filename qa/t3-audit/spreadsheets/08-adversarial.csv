@@ -1,0 +1,8 @@
+Field,Value
+Deal Name,=HYPERLINK("http://evil.example","ClickMe")
+Equity Purchase Price ($M),-500
+Base Revenue ($M),-100
+EBITDA Margin,150%
+WACC,2.0%
+Terminal Growth,5.0%
+Tax Rate,80%

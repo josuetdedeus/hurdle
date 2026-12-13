@@ -3,6 +3,10 @@ import {
   DEFAULT_SIMULATION_SEED,
   DEFAULT_SIMULATION_TRIALS,
 } from '../engine/index';
+import {
+  checkUserJiraPermissions,
+  discoverJiraProjects,
+} from '../backend/jira';
 import { HurdleOrchestrator } from '../backend/orchestrator';
 import type {
   AssumptionNode,
@@ -142,43 +146,230 @@ function extractContextHints(
   };
 }
 
+export type ResolveThesisStrictResult =
+  | { ok: true; bundle: ThesisBundle }
+  | { ok: false; response: Record<string, unknown> };
+
+async function listAccessibleSummaries(
+  orchestrator: HurdleOrchestrator,
+): Promise<{ ok: true; summaries: Awaited<ReturnType<HurdleOrchestrator['listThesisSummaries']>> } | { ok: false; response: Record<string, unknown> }> {
+  const all = await orchestrator.listThesisSummaries();
+  if (all.length === 0) {
+    return { ok: true, summaries: [] };
+  }
+  try {
+    const projects = await discoverJiraProjects(orchestrator.userClient);
+    const allowed = new Set(projects.map((p) => p.key.toUpperCase()));
+    return {
+      ok: true,
+      summaries: all.filter((s) => allowed.has(s.projectKey.toUpperCase())),
+    };
+  } catch {
+    return {
+      ok: false,
+      response: {
+        ok: false,
+        code: 'PERMISSION_DENIED',
+        message: 'Permission denied: you do not have access to browse Jira projects on this site.',
+      },
+    };
+  }
+}
+
+export async function resolveThesisStrict(
+  orchestrator: HurdleOrchestrator,
+  rawThesisRef: unknown,
+  payload: Record<string, unknown>,
+  context?: RovoActionContext,
+): Promise<ResolveThesisStrictResult> {
+  const access = await listAccessibleSummaries(orchestrator);
+  if (!access.ok) return access;
+  const summaries = access.summaries;
+
+  if (summaries.length === 0) {
+    return { ok: false, response: noActiveThesisResponse() };
+  }
+
+  const activeDeals = summaries.map((s) => ({
+    id: s.id,
+    code: s.code,
+    title: s.title,
+    gateLabel: gateLabelFromStatus(s.gateStatus),
+  }));
+  const activeSummaryText = activeDeals
+    .map((d) => `${d.title} (${d.code})`)
+    .join(', ');
+
+  const hasExplicitRef =
+    Object.prototype.hasOwnProperty.call(payload, 'thesisId') &&
+    rawThesisRef !== undefined &&
+    rawThesisRef !== null;
+  const ref = readString(rawThesisRef);
+
+  // If caller explicitly passed thesisId="" (empty/whitespace), never silently fall back
+  if (hasExplicitRef && !ref) {
+    return {
+      ok: false,
+      response: {
+        ok: false,
+        code: 'NOT_FOUND',
+        message: `Deal identifier was empty. Active deals in Hurdle: ${activeSummaryText}.`,
+        requestedDeal: '',
+        activeDeals,
+      },
+    };
+  }
+
+  let matchedId: string | null = null;
+
+  if (ref) {
+    const refLower = ref.toLowerCase();
+    const byId = summaries.find((s) => s.id.toLowerCase() === refLower);
+    if (byId) {
+      matchedId = byId.id;
+    } else {
+      const byCode = summaries.find((s) => s.code.toLowerCase() === refLower);
+      if (byCode) {
+        matchedId = byCode.id;
+      } else {
+        const directSubstring = summaries.filter((s) =>
+          s.title.toLowerCase().includes(refLower) ||
+          s.code.toLowerCase().includes(refLower),
+        );
+        if (directSubstring.length === 1) {
+          matchedId = directSubstring[0].id;
+        } else if (directSubstring.length > 1) {
+          return {
+            ok: false,
+            response: {
+              ok: false,
+              code: 'AMBIGUOUS_DEAL',
+              message: `Multiple active deals matched "${ref}". Specify one of: ${directSubstring.map((d) => `${d.title} (${d.code})`).join(', ')}.`,
+              requestedDeal: ref,
+              matchingDeals: directSubstring.map((d) => ({
+                id: d.id,
+                code: d.code,
+                title: d.title,
+              })),
+              activeDeals,
+            },
+          };
+        } else {
+          // Token-level match (all words >= 3 chars must appear in title or code)
+          const tokens = refLower
+            .split(/[^a-z0-9]+/)
+            .filter((t) => t.length >= 3);
+          const tokenMatches =
+            tokens.length > 0
+              ? summaries.filter((s) => {
+                  const hay = `${s.title} ${s.code}`.toLowerCase();
+                  return tokens.every((tok) => hay.includes(tok));
+                })
+              : [];
+          if (tokenMatches.length === 1) {
+            matchedId = tokenMatches[0].id;
+          } else if (tokenMatches.length > 1) {
+            return {
+              ok: false,
+              response: {
+                ok: false,
+                code: 'AMBIGUOUS_DEAL',
+                message: `Multiple active deals matched "${ref}". Specify one of: ${tokenMatches.map((d) => `${d.title} (${d.code})`).join(', ')}.`,
+                requestedDeal: ref,
+                matchingDeals: tokenMatches.map((d) => ({
+                  id: d.id,
+                  code: d.code,
+                  title: d.title,
+                })),
+                activeDeals,
+              },
+            };
+          } else {
+            return {
+              ok: false,
+              response: {
+                ok: false,
+                code: 'NOT_FOUND',
+                message: `No active deal matched "${ref}". Active deals in Hurdle: ${activeSummaryText}.`,
+                requestedDeal: ref,
+                activeDeals,
+              },
+            };
+          }
+        }
+      }
+    }
+  } else {
+    // No thesisId supplied: resolve strictly from Jira/Confluence page context first
+    const hints = extractContextHints(payload, context);
+    if (hints.issueKey) {
+      const mapped = await orchestrator.store.findThesisIdByIssue(hints.issueKey);
+      if (mapped && summaries.some((s) => s.id === mapped)) {
+        matchedId = mapped;
+      }
+    }
+    if (!matchedId && hints.contentId) {
+      const mapped = await orchestrator.store.findThesisIdByPage(hints.contentId);
+      if (mapped && summaries.some((s) => s.id === mapped)) {
+        matchedId = mapped;
+      }
+    }
+    if (!matchedId && summaries.length === 1) {
+      matchedId = summaries[0].id;
+    }
+    if (!matchedId) {
+      return {
+        ok: false,
+        response: {
+          ok: false,
+          code: 'AMBIGUOUS_DEAL',
+          message: `Multiple active deals exist in Hurdle (${summaries.length}). Specify a deal code or title. Active deals: ${activeSummaryText}.`,
+          activeDeals,
+        },
+      };
+    }
+  }
+
+  const bundle = await orchestrator.getThesisBundle(matchedId);
+  if (!bundle) {
+    return {
+      ok: false,
+      response: {
+        ok: false,
+        code: 'NOT_FOUND',
+        message: `Deal "${ref ?? matchedId}" could not be loaded. Active deals in Hurdle: ${activeSummaryText}.`,
+        activeDeals,
+      },
+    };
+  }
+
+  const perm = await checkUserJiraPermissions(
+    bundle.meta.projectKey,
+    ['BROWSE_PROJECTS'],
+    orchestrator.userClient,
+  );
+  if (!perm.allowed) {
+    return {
+      ok: false,
+      response: {
+        ok: false,
+        code: 'PERMISSION_DENIED',
+        message: `Permission denied: you do not have access to view deals in Jira project ${bundle.meta.projectKey}.`,
+      },
+    };
+  }
+
+  return { ok: true, bundle };
+}
+
 export async function resolveThesisFlexible(
   orchestrator: HurdleOrchestrator,
   rawThesisRef: unknown,
   payload: Record<string, unknown>,
   context?: RovoActionContext,
 ): Promise<ThesisBundle | null> {
-  const ref = readString(rawThesisRef);
-  const hints = extractContextHints(payload, context);
-
-  // 1. Direct ID or context mapping resolution
-  if (ref) {
-    const direct = await orchestrator.getThesisBundle(ref);
-    if (direct) return direct;
-
-    // 2. Match by thesis code (e.g., "APX-MY") or title substring
-    const summaries = await orchestrator.listThesisSummaries();
-    const refLower = ref.toLowerCase();
-    const byCode = summaries.find((s) => s.code.toLowerCase() === refLower);
-    if (byCode) {
-      return (await orchestrator.getThesisBundle(byCode.id)) ?? null;
-    }
-    const byTitle = summaries.find((s) =>
-      s.title.toLowerCase().includes(refLower),
-    );
-    if (byTitle) {
-      return (await orchestrator.getThesisBundle(byTitle.id)) ?? null;
-    }
-  }
-
-  // 3. Context-based fallback (Jira issue, Confluence page, project, or primary thesis)
-  const resolvedId = await orchestrator.resolveThesisId({
-    issueKey: hints.issueKey,
-    contentId: hints.contentId,
-    projectKey: hints.projectKey,
-  });
-  if (!resolvedId) return null;
-  return (await orchestrator.getThesisBundle(resolvedId)) ?? null;
+  const res = await resolveThesisStrict(orchestrator, rawThesisRef, payload, context);
+  return res.ok ? res.bundle : null;
 }
 
 export function resolveNodeFlexible(
@@ -292,13 +483,14 @@ export function createRovoActionHandlers(
 ): RovoActionHandlers {
   return {
     async getThesisState(payload = {}, context) {
-      const bundle = await resolveThesisFlexible(
+      const resolved = await resolveThesisStrict(
         orchestrator,
         payload.thesisId,
         payload,
         context,
       );
-      if (!bundle) return noActiveThesisResponse();
+      if (!resolved.ok) return resolved.response;
+      const bundle = resolved.bundle;
 
       const auditCheck = await orchestrator.verifyAuditTrail(bundle.meta.id);
       const head = bundle.auditTrail[bundle.auditTrail.length - 1];
@@ -376,7 +568,9 @@ export function createRovoActionHandlers(
     },
 
     async listTheses() {
-      const summaries = await orchestrator.listThesisSummaries();
+      const access = await listAccessibleSummaries(orchestrator);
+      if (!access.ok) return access.response;
+      const summaries = access.summaries;
       return {
         ok: true,
         count: summaries.length,
@@ -405,13 +599,14 @@ export function createRovoActionHandlers(
     },
 
     async checkIcGate(payload = {}, context) {
-      const bundle = await resolveThesisFlexible(
+      const resolved = await resolveThesisStrict(
         orchestrator,
         payload.thesisId,
         payload,
         context,
       );
-      if (!bundle) return noActiveThesisResponse();
+      if (!resolved.ok) return resolved.response;
+      const bundle = resolved.bundle;
 
       const auditCheck = await orchestrator.verifyAuditTrail(bundle.meta.id);
       const failingRules = bundle.latest.gateProofs.filter(
@@ -458,13 +653,14 @@ export function createRovoActionHandlers(
     },
 
     async runMacroShock(payload = {}, context) {
-      const bundle = await resolveThesisFlexible(
+      const resolved = await resolveThesisStrict(
         orchestrator,
         payload.thesisId,
         payload,
         context,
       );
-      if (!bundle) return noActiveThesisResponse();
+      if (!resolved.ok) return resolved.response;
+      const bundle = resolved.bundle;
 
       const targetNode = resolveNodeFlexible(bundle.graph, payload.nodeKey);
       if (!targetNode) {
@@ -541,6 +737,18 @@ export function createRovoActionHandlers(
       let auditHashPrefix: string | null = null;
 
       if (persist) {
+        const perm = await checkUserJiraPermissions(
+          bundle.meta.projectKey,
+          ['EDIT_ISSUES'],
+          orchestrator.userClient,
+        );
+        if (!perm.allowed) {
+          return {
+            ok: false,
+            code: 'PERMISSION_DENIED',
+            message: `Permission denied: you do not have permission to save scenario changes in Jira project ${bundle.meta.projectKey}.`,
+          };
+        }
         const committed = await orchestrator.commitShock(
           bundle.meta.id,
           [shock],
@@ -643,13 +851,27 @@ export function createRovoActionHandlers(
     },
 
     async createDiligenceTask(payload = {}, context) {
-      const bundle = await resolveThesisFlexible(
+      const resolved = await resolveThesisStrict(
         orchestrator,
         payload.thesisId,
         payload,
         context,
       );
-      if (!bundle) return noActiveThesisResponse();
+      if (!resolved.ok) return resolved.response;
+      const bundle = resolved.bundle;
+
+      const perm = await checkUserJiraPermissions(
+        bundle.meta.projectKey,
+        ['CREATE_ISSUES', 'EDIT_ISSUES'],
+        orchestrator.userClient,
+      );
+      if (!perm.allowed) {
+        return {
+          ok: false,
+          code: 'PERMISSION_DENIED',
+          message: `Permission denied: you do not have permission to create diligence tickets in Jira project ${bundle.meta.projectKey}.`,
+        };
+      }
 
       const targetNode = resolveNodeFlexible(bundle.graph, payload.nodeKey);
       if (!targetNode) {
@@ -719,13 +941,14 @@ export function createRovoActionHandlers(
     },
 
     async pathToClear(payload = {}, context) {
-      const bundle = await resolveThesisFlexible(
+      const resolved = await resolveThesisStrict(
         orchestrator,
         payload.thesisId,
         payload,
         context,
       );
-      if (!bundle) return noActiveThesisResponse();
+      if (!resolved.ok) return resolved.response;
+      const bundle = resolved.bundle;
 
       const head = bundle.auditTrail[bundle.auditTrail.length - 1];
       const latest = bundle.latest;
@@ -784,13 +1007,14 @@ export function createRovoActionHandlers(
     },
 
     async biggestRisk(payload = {}, context) {
-      const bundle = await resolveThesisFlexible(
+      const resolved = await resolveThesisStrict(
         orchestrator,
         payload.thesisId,
         payload,
         context,
       );
-      if (!bundle) return noActiveThesisResponse();
+      if (!resolved.ok) return resolved.response;
+      const bundle = resolved.bundle;
 
       const head = bundle.auditTrail[bundle.auditTrail.length - 1];
       const latest = bundle.latest;
@@ -849,13 +1073,14 @@ export function createRovoActionHandlers(
     },
 
     async draftIcSummary(payload = {}, context) {
-      const bundle = await resolveThesisFlexible(
+      const resolved = await resolveThesisStrict(
         orchestrator,
         payload.thesisId,
         payload,
         context,
       );
-      if (!bundle) return noActiveThesisResponse();
+      if (!resolved.ok) return resolved.response;
+      const bundle = resolved.bundle;
 
       const head = bundle.auditTrail[bundle.auditTrail.length - 1];
       const latest = bundle.latest;

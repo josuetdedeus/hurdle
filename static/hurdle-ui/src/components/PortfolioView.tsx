@@ -42,7 +42,9 @@ interface PortfolioViewProps {
   busyAction: string | null;
   onSelectDeal: (dealId: string) => void;
   onOpenNewDeal: () => void;
+  onSeedDemo?: () => void;
   onResetDemo: () => void;
+  onDeleteDeal?: (dealId: string, deleteJiraIssue: boolean) => void;
   onAskRovo: () => void;
   onToggleTheme: () => void;
   onToggleAutoRevert?: (enabled: boolean) => void;
@@ -57,25 +59,30 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({
   busyAction,
   onSelectDeal,
   onOpenNewDeal,
+  onSeedDemo,
   onResetDemo,
+  onDeleteDeal,
   onAskRovo,
   onToggleTheme,
   onToggleAutoRevert,
 }) => {
-  const [showSetup, setShowSetup] = useState(!validatorHeartbeat);
+  const [showSetup, setShowSetup] = useState(false);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
+  const [pendingDeleteDeal, setPendingDeleteDeal] = useState<ThesisSummaryItem | null>(null);
+  const [deleteLinkedTicket, setDeleteLinkedTicket] = useState(false);
 
   useEffect(() => {
-    if (!showResetConfirm) return;
+    if (!showResetConfirm && !pendingDeleteDeal) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
         setShowResetConfirm(false);
+        setPendingDeleteDeal(null);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [showResetConfirm]);
+  }, [showResetConfirm, pendingDeleteDeal]);
   const [dismissedGuide, setDismissedGuide] = useState(() => {
     try {
       return typeof window !== 'undefined' && window.localStorage.getItem('hurdle_quickstart_done') === '1';
@@ -143,6 +150,17 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({
                 <Plus width={16} height={16} strokeWidth={1.5} />
                 New deal
               </button>
+              {!hasDemo && onSeedDemo && (
+                <button
+                  className="h-btn h-btn-sm h-btn-hero-ghost"
+                  onClick={onSeedDemo}
+                  disabled={busyAction !== null}
+                >
+                  {busyAction === 'seedDemo'
+                    ? 'Loading demo portfolio...'
+                    : 'Load the demo portfolio'}
+                </button>
+              )}
               {hasDemo && (
                 <button
                   className="h-btn h-btn-sm h-btn-hero-ghost"
@@ -327,30 +345,30 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({
         </div>
       )}
 
-      {/* Two-Layer Approval Protection Card */}
-      <div className="h-card" style={{ marginBottom: 24 }}>
+      {/* Two-Layer Approval Protection Bar (collapsed to one compact line by default) */}
+      <div className="h-card" style={{ marginBottom: 16 }}>
         <div
           className="h-card-header"
           style={{
-            padding: '12px 24px',
+            padding: '10px 18px',
             borderBottom: showSetup ? '1px solid var(--border)' : 'none',
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
             <span className={`h-pill ${autoRevertOn ? 'cleared' : 'neutral'}`}>
               <span className="h-pill-dot" />
-              {autoRevertOn ? 'Auto-revert guard on' : 'Auto-revert paused'}
+              {autoRevertOn ? 'Auto-revert on' : 'Auto-revert paused'}
             </span>
             <span className={`h-pill ${validatorHeartbeat ? 'cleared' : 'neutral'}`}>
               <span className="h-pill-dot" />
               {validatorHeartbeat ? 'Hard gate active' : 'Hard gate not attached'}
             </span>
-            <span className="h-body" style={{ color: 'var(--text)' }}>
+            <span className="h-caption" style={{ color: 'var(--text-subtle)' }}>
               {validatorHeartbeat
-                ? `Hard workflow gate and auto-revert guard protect ${projectKey}.`
+                ? `Approval guard protects ${projectKey}.`
                 : autoRevertOn
-                  ? `Zero-setup guard moves blocked deals back from Done automatically. Attach the workflow gate to stop transitions before they happen.`
-                  : `Enable auto-revert or attach the Hurdle Approval Gate validator in ${projectKey}.`}
+                  ? `Blocked deals moved to Done return automatically.`
+                  : `Enable auto-revert or attach the workflow gate in ${projectKey}.`}
             </span>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -497,12 +515,29 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({
                     )}
                   </td>
                   <td style={{ textAlign: 'right' }} onClick={(e) => e.stopPropagation()}>
-                    <button
-                      className="h-btn h-btn-sm"
-                      onClick={() => onSelectDeal(deal.id)}
-                    >
-                      Open
-                    </button>
+                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                      <button
+                        className="h-btn h-btn-sm"
+                        onClick={() => onSelectDeal(deal.id)}
+                      >
+                        Open
+                      </button>
+                      {onDeleteDeal && (
+                        <button
+                          type="button"
+                          className="h-btn h-btn-sm h-btn-subtle"
+                          aria-label={`Delete ${deal.code}`}
+                          title={`Delete ${deal.code}`}
+                          disabled={busyAction !== null}
+                          onClick={() => {
+                            setDeleteLinkedTicket(false);
+                            setPendingDeleteDeal(deal);
+                          }}
+                        >
+                          <Trash width={14} height={14} strokeWidth={1.6} />
+                        </button>
+                      )}
+                    </div>
                   </td>
                 </tr>
               );
@@ -553,6 +588,73 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({
                   }}
                 >
                   Reset demo
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+      {pendingDeleteDeal && onDeleteDeal && (
+        <div className="h-modal-backdrop" onClick={() => setPendingDeleteDeal(null)}>
+          <div
+            className="h-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Delete ${pendingDeleteDeal.code}`}
+            style={{ maxWidth: 440 }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="h-card-header" style={{ padding: '16px 24px' }}>
+              <span className="h-h3">Delete deal</span>
+            </div>
+            <div className="h-card-body">
+              <div className="h-body" style={{ color: 'var(--text)', marginBottom: 8 }}>
+                Remove <strong>{pendingDeleteDeal.title.replace(/\s*\(Acquisition\)$/i, '')}</strong>{' '}
+                (<span className="mono">{pendingDeleteDeal.code}</span>) from Hurdle?
+              </div>
+              <div className="h-caption" style={{ color: 'var(--text-subtle)', marginBottom: 14 }}>
+                This deletes the deal model and its Hurdle audit history.
+              </div>
+              {pendingDeleteDeal.icIssueKey && (
+                <label
+                  className="h-caption"
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 8,
+                    color: 'var(--text)',
+                    marginBottom: 18,
+                    cursor: 'pointer',
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={deleteLinkedTicket}
+                    onChange={(e) => setDeleteLinkedTicket(e.target.checked)}
+                  />
+                  Also delete linked Jira ticket{' '}
+                  <span className="mono">{pendingDeleteDeal.icIssueKey}</span>
+                </label>
+              )}
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+                <button
+                  type="button"
+                  className="h-btn"
+                  onClick={() => setPendingDeleteDeal(null)}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className="h-btn h-btn-primary"
+                  disabled={busyAction !== null}
+                  onClick={() => {
+                    const target = pendingDeleteDeal;
+                    setPendingDeleteDeal(null);
+                    onDeleteDeal(target.id, deleteLinkedTicket);
+                  }}
+                >
+                  Delete deal
                 </button>
               </div>
             </div>

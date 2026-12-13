@@ -27,8 +27,10 @@ import { createAuditSnapshot, sanitizeActorReference } from './audit';
 import { discoverConfluenceSpaces, getConfluencePage } from './confluence';
 import { resetDemoWorkspace, seedDemoWorkspace } from './demoSeed';
 import {
+  assertUserJiraPermissions,
   buildIcTicketDescriptionAdf,
   createJiraIssue,
+  deleteJiraIssue,
   discoverCreateIssueTypeId,
   discoverJiraProjects,
   downloadJiraAttachmentBuffer,
@@ -79,6 +81,9 @@ function extractActor(context: Record<string, unknown>): string {
 export function toCalmErrorMessage(err: unknown, fallback: string): string {
   const raw = err instanceof Error ? err.message : String(err ?? '');
   const lower = raw.toLowerCase();
+  if (lower.startsWith('permission denied:')) {
+    return raw.trim();
+  }
   if (lower.includes('401') || lower.includes('403') || lower.includes('permission')) {
     return `${fallback} Check that Hurdle has permission on this Jira project or Confluence space.`;
   }
@@ -128,6 +133,26 @@ export function createHurdleResolver(
     }),
   );
 
+  async function resolveProjectKeyForThesis(
+    thesisId: string | undefined,
+    fallbackProjectKey?: string,
+  ): Promise<string | undefined> {
+    if (thesisId) {
+      const meta = await orchestrator.store.getMeta(thesisId);
+      if (meta?.projectKey) return meta.projectKey;
+    }
+    return fallbackProjectKey;
+  }
+
+  async function getAccessibleProjectKeys(): Promise<Set<string> | null> {
+    try {
+      const projects = await discoverJiraProjects(orchestrator.userClient);
+      return new Set(projects.map((p) => p.key.toUpperCase()));
+    } catch {
+      return new Set<string>();
+    }
+  }
+
   resolver.define(
     'getSiteBootstrap',
     async ({ context }): Promise<SiteBootstrapResponse & { macroPresets: typeof MACRO_SHOCK_PRESETS }> => {
@@ -135,18 +160,30 @@ export function createHurdleResolver(
         context as Record<string, unknown>,
       );
 
-      const [projects, conf, theses, validatorHeartbeat] = await Promise.all([
-        discoverJiraProjects(orchestrator.client).catch(() => []),
-        discoverConfluenceSpaces(orchestrator.client),
+      const [projects, conf, allTheses, validatorHeartbeat] = await Promise.all([
+        discoverJiraProjects(orchestrator.userClient).catch(() => []),
+        discoverConfluenceSpaces(orchestrator.userClient),
         orchestrator.listThesisSummaries(),
         orchestrator.store.getValidatorHeartbeat(),
       ]);
 
-      const activeThesisId = await orchestrator.resolveThesisId({
+      // Only expose deals belonging to Jira projects the invoking user can browse
+      const accessibleKeys = new Set(projects.map((p) => p.key.toUpperCase()));
+      const theses = allTheses.filter(
+        (t) =>
+          accessibleKeys.size > 0 &&
+          accessibleKeys.has(t.projectKey.toUpperCase()),
+      );
+
+      const rawActiveId = await orchestrator.resolveThesisId({
         issueKey: capabilities.issueKey,
         contentId: capabilities.contentId,
         projectKey: capabilities.projectKey,
       });
+      const activeThesisId =
+        rawActiveId && theses.some((t) => t.id === rawActiveId)
+          ? rawActiveId
+          : (theses[0]?.id ?? null);
 
       return {
         ok: true,
@@ -166,7 +203,14 @@ export function createHurdleResolver(
   );
 
   resolver.define('listTheses', async (): Promise<ThesisSummaryItem[]> => {
-    return orchestrator.listThesisSummaries();
+    const [accessibleKeys, allTheses] = await Promise.all([
+      getAccessibleProjectKeys(),
+      orchestrator.listThesisSummaries(),
+    ]);
+    if (!accessibleKeys) return allTheses;
+    return allTheses.filter((t) =>
+      accessibleKeys.has(t.projectKey.toUpperCase()),
+    );
   });
 
   resolver.define(
@@ -190,13 +234,23 @@ export function createHurdleResolver(
         return { ok: true, bundle: null };
       }
       const bundle = await orchestrator.getThesisBundle(resolvedId);
-      return { ok: true, bundle: bundle ?? null };
+      if (!bundle) {
+        return { ok: true, bundle: null };
+      }
+      await assertUserJiraPermissions(
+        bundle.meta.projectKey,
+        ['BROWSE_PROJECTS'],
+        'view deals',
+        orchestrator.userClient,
+      );
+      return { ok: true, bundle };
     },
   );
 
   resolver.define(
     'runShockPreview',
-    async ({ payload }): Promise<{ ok: boolean; result: SimulationResult }> => {
+    async ({ payload, context }): Promise<{ ok: boolean; result: SimulationResult }> => {
+      const capabilities = extractCapabilities(context as Record<string, unknown>);
       const input = (payload ?? {}) as {
         thesisId: string;
         shocks?: ShockDelta[];
@@ -204,12 +258,30 @@ export function createHurdleResolver(
         degreesOfFreedom?: number;
         seed?: number;
       };
+      const projectKey = await resolveProjectKeyForThesis(
+        input.thesisId,
+        capabilities.projectKey,
+      );
+      await assertUserJiraPermissions(
+        projectKey,
+        ['BROWSE_PROJECTS'],
+        'preview scenarios',
+        orchestrator.userClient,
+      );
+      const safeTrials =
+        input.trials !== undefined
+          ? Math.max(200, Math.min(20000, Math.round(Number(input.trials))))
+          : undefined;
+      const safeDf =
+        input.degreesOfFreedom !== undefined
+          ? Math.max(3, Math.min(100, Math.round(Number(input.degreesOfFreedom))))
+          : undefined;
       const result = await orchestrator.previewShock(
         input.thesisId,
         input.shocks ?? [],
         {
-          trials: input.trials,
-          degreesOfFreedom: input.degreesOfFreedom,
+          trials: Number.isFinite(safeTrials) ? safeTrials : undefined,
+          degreesOfFreedom: Number.isFinite(safeDf) ? safeDf : undefined,
           seed: input.seed,
         },
       );
@@ -223,6 +295,7 @@ export function createHurdleResolver(
       payload,
       context,
     }): Promise<{ ok: boolean; bundle: ThesisBundle }> => {
+      const capabilities = extractCapabilities(context as Record<string, unknown>);
       const input = (payload ?? {}) as {
         thesisId: string;
         shocks?: ShockDelta[];
@@ -232,14 +305,32 @@ export function createHurdleResolver(
         seed?: number;
         postJiraComment?: boolean;
       };
+      const projectKey = await resolveProjectKeyForThesis(
+        input.thesisId,
+        capabilities.projectKey,
+      );
+      await assertUserJiraPermissions(
+        projectKey,
+        ['EDIT_ISSUES'],
+        'commit scenarios',
+        orchestrator.userClient,
+      );
+      const safeTrials =
+        input.trials !== undefined
+          ? Math.max(200, Math.min(20000, Math.round(Number(input.trials))))
+          : undefined;
+      const safeDf =
+        input.degreesOfFreedom !== undefined
+          ? Math.max(3, Math.min(100, Math.round(Number(input.degreesOfFreedom))))
+          : undefined;
       const bundle = await orchestrator.commitShock(
         input.thesisId,
         input.shocks ?? [],
         {
           actor: extractActor(context as Record<string, unknown>),
           note: input.note,
-          trials: input.trials,
-          degreesOfFreedom: input.degreesOfFreedom,
+          trials: Number.isFinite(safeTrials) ? safeTrials : undefined,
+          degreesOfFreedom: Number.isFinite(safeDf) ? safeDf : undefined,
           seed: input.seed,
           postJiraComment: input.postJiraComment,
           triggerSource: 'shock_lab',
@@ -255,7 +346,18 @@ export function createHurdleResolver(
       payload,
       context,
     }): Promise<{ ok: boolean; bundle: ThesisBundle }> => {
+      const capabilities = extractCapabilities(context as Record<string, unknown>);
       const input = (payload ?? {}) as UpdateNodeInput & { thesisId: string };
+      const projectKey = await resolveProjectKeyForThesis(
+        input.thesisId,
+        capabilities.projectKey,
+      );
+      await assertUserJiraPermissions(
+        projectKey,
+        ['EDIT_ISSUES'],
+        'edit deal assumptions',
+        orchestrator.userClient,
+      );
       const bundle = await orchestrator.updateNodeAssumption(
         input.thesisId,
         input,
@@ -276,7 +378,18 @@ export function createHurdleResolver(
       updatedKeys: string[];
       bundle: ThesisBundle;
     }> => {
+      const capabilities = extractCapabilities(context as Record<string, unknown>);
       const input = (payload ?? {}) as { thesisId: string; force?: boolean };
+      const projectKey = await resolveProjectKeyForThesis(
+        input.thesisId,
+        capabilities.projectKey,
+      );
+      await assertUserJiraPermissions(
+        projectKey,
+        ['BROWSE_PROJECTS'],
+        'refresh Jira diligence checks',
+        orchestrator.userClient,
+      );
       const out = await orchestrator.refreshJiraBindings(
         input.thesisId,
         extractActor(context as Record<string, unknown>),
@@ -292,7 +405,18 @@ export function createHurdleResolver(
       payload,
       context,
     }): Promise<{ ok: boolean; issueKey: string; bundle: ThesisBundle }> => {
+      const capabilities = extractCapabilities(context as Record<string, unknown>);
       const input = (payload ?? {}) as CreateDiligenceTaskInput;
+      const projectKey = await resolveProjectKeyForThesis(
+        input.thesisId,
+        capabilities.projectKey,
+      );
+      await assertUserJiraPermissions(
+        projectKey,
+        ['CREATE_ISSUES', 'EDIT_ISSUES'],
+        'create linked diligence tasks',
+        orchestrator.userClient,
+      );
       const out = await orchestrator.createAndBindDiligenceTask(
         input,
         extractActor(context as Record<string, unknown>),
@@ -305,7 +429,18 @@ export function createHurdleResolver(
   resolver.define(
     'syncFromConfluence',
     async ({ payload, context }): Promise<ConfluenceSyncResult> => {
+      const capabilities = extractCapabilities(context as Record<string, unknown>);
       const input = (payload ?? {}) as { thesisId: string; pageId?: string };
+      const projectKey = await resolveProjectKeyForThesis(
+        input.thesisId,
+        capabilities.projectKey,
+      );
+      await assertUserJiraPermissions(
+        projectKey,
+        ['EDIT_ISSUES'],
+        'sync Confluence assumptions',
+        orchestrator.userClient,
+      );
       return orchestrator.syncFromConfluenceMemo(
         input.thesisId,
         input.pageId,
@@ -330,6 +465,12 @@ export function createHurdleResolver(
         code?: string;
       };
       const projectKey = input.projectKey ?? capabilities.projectKey ?? 'KAN';
+      await assertUserJiraPermissions(
+        projectKey,
+        ['EDIT_ISSUES'],
+        'create deals',
+        orchestrator.userClient,
+      );
       const bundle = await orchestrator.createFromTemplate(
         {
           template: input.template ?? 'dcf_fx',
@@ -350,9 +491,16 @@ export function createHurdleResolver(
         context as Record<string, unknown>,
       );
       const input = (payload ?? {}) as DemoSeedInput;
+      const targetProjectKey = input.projectKey ?? capabilities.projectKey;
+      await assertUserJiraPermissions(
+        targetProjectKey,
+        ['CREATE_ISSUES', 'EDIT_ISSUES'],
+        'load the demo portfolio',
+        orchestrator.userClient,
+      );
       return seedDemoWorkspace(
         {
-          projectKey: input.projectKey ?? capabilities.projectKey,
+          projectKey: targetProjectKey,
           spaceId: input.spaceId,
           spaceKey: input.spaceKey ?? capabilities.spaceKey,
           includeConfluence: input.includeConfluence,
@@ -361,6 +509,7 @@ export function createHurdleResolver(
         {
           store: orchestrator.store,
           client: orchestrator.client,
+          userClient: orchestrator.userClient,
         },
       );
     },
@@ -368,30 +517,142 @@ export function createHurdleResolver(
 
   resolver.define(
     'resetDemoWorkspace',
-    async ({ payload }): Promise<DemoResetResult> => {
-      const input = (payload ?? {}) as { deleteAtlassianArtifacts?: boolean };
+    async ({ payload, context }): Promise<DemoResetResult> => {
+      const capabilities = extractCapabilities(context as Record<string, unknown>);
+      const input = (payload ?? {}) as {
+        deleteAtlassianArtifacts?: boolean;
+        projectKey?: string;
+      };
+      const registry = await orchestrator.store.getDemoRegistry();
+      const targetProjectKey =
+        input.projectKey ?? registry?.projectKey ?? capabilities.projectKey;
+      await assertUserJiraPermissions(
+        targetProjectKey,
+        ['EDIT_ISSUES'],
+        'reset the demo portfolio',
+        orchestrator.userClient,
+      );
       return resetDemoWorkspace(
-        { deleteAtlassianArtifacts: input.deleteAtlassianArtifacts },
+        {
+          deleteAtlassianArtifacts: input.deleteAtlassianArtifacts,
+          projectKey: targetProjectKey,
+        },
         {
           store: orchestrator.store,
           client: orchestrator.client,
+          userClient: orchestrator.userClient,
         },
       );
     },
   );
 
   resolver.define(
+    'deleteThesis',
+    async ({
+      payload,
+      context,
+    }): Promise<{
+      ok: boolean;
+      deletedThesisId: string;
+      deletedIssueKey?: string;
+      warnings: string[];
+    }> => {
+      const capabilities = extractCapabilities(context as Record<string, unknown>);
+      const input = (payload ?? {}) as {
+        thesisId: string;
+        deleteJiraIssue?: boolean;
+      };
+      if (!input.thesisId?.trim()) {
+        throw new Error('Select a deal to delete.');
+      }
+      const meta = await orchestrator.store.getMeta(input.thesisId);
+      if (!meta) {
+        throw new Error(`Deal "${input.thesisId}" was not found.`);
+      }
+      const projectKey = meta.projectKey || capabilities.projectKey;
+      await assertUserJiraPermissions(
+        projectKey,
+        ['EDIT_ISSUES'],
+        'delete deals',
+        orchestrator.userClient,
+      );
+
+      const warnings: string[] = [];
+      let deletedIssueKey: string | undefined;
+
+      await orchestrator.store.deleteThesis(meta.id);
+
+      // Update demo registry if a demo deal was deleted individually
+      const registry = await orchestrator.store.getDemoRegistry();
+      if (registry) {
+        const remainingDemoIds = (registry.thesisIds ?? [registry.thesisId]).filter(
+          (id) => id !== meta.id,
+        );
+        if (remainingDemoIds.length === 0) {
+          await orchestrator.store.clearDemoRegistry();
+        } else if (remainingDemoIds.length !== (registry.thesisIds?.length ?? 1)) {
+          await orchestrator.store.saveDemoRegistry({
+            ...registry,
+            thesisId: remainingDemoIds[0],
+            thesisIds: remainingDemoIds,
+          });
+        }
+      }
+
+      if (input.deleteJiraIssue && meta.icIssueKey) {
+        const ok = await deleteJiraIssue(meta.icIssueKey, orchestrator.userClient);
+        if (ok) {
+          deletedIssueKey = meta.icIssueKey;
+        } else {
+          warnings.push(
+            `Removed ${meta.code} from Hurdle, but could not delete Jira ticket ${meta.icIssueKey}.`,
+          );
+        }
+      }
+
+      return {
+        ok: true,
+        deletedThesisId: meta.id,
+        deletedIssueKey,
+        warnings,
+      };
+    },
+  );
+
+  resolver.define(
     'verifyAuditTrail',
-    async ({ payload }): Promise<AuditVerificationResult> => {
+    async ({ payload, context }): Promise<AuditVerificationResult> => {
+      const capabilities = extractCapabilities(context as Record<string, unknown>);
       const input = (payload ?? {}) as { thesisId: string };
+      const projectKey = await resolveProjectKeyForThesis(
+        input.thesisId,
+        capabilities.projectKey,
+      );
+      await assertUserJiraPermissions(
+        projectKey,
+        ['BROWSE_PROJECTS'],
+        'verify audit history',
+        orchestrator.userClient,
+      );
       return orchestrator.verifyAuditTrail(input.thesisId);
     },
   );
 
   resolver.define(
     'getChangesSinceLastReview',
-    async ({ payload }): Promise<{ ok: boolean; diff: SnapshotDiffResult | null }> => {
+    async ({ payload, context }): Promise<{ ok: boolean; diff: SnapshotDiffResult | null }> => {
+      const capabilities = extractCapabilities(context as Record<string, unknown>);
       const input = (payload ?? {}) as { thesisId: string };
+      const projectKey = await resolveProjectKeyForThesis(
+        input.thesisId,
+        capabilities.projectKey,
+      );
+      await assertUserJiraPermissions(
+        projectKey,
+        ['BROWSE_PROJECTS'],
+        'view review changes',
+        orchestrator.userClient,
+      );
       const diff = await orchestrator.getChangesSinceLastReview(input.thesisId);
       return { ok: true, diff };
     },
@@ -400,7 +661,18 @@ export function createHurdleResolver(
   resolver.define(
     'markCommitteeReview',
     async ({ payload, context }): Promise<{ ok: boolean; bundle: ThesisBundle }> => {
+      const capabilities = extractCapabilities(context as Record<string, unknown>);
       const input = (payload ?? {}) as { thesisId: string; reviewLabel?: string };
+      const projectKey = await resolveProjectKeyForThesis(
+        input.thesisId,
+        capabilities.projectKey,
+      );
+      await assertUserJiraPermissions(
+        projectKey,
+        ['EDIT_ISSUES'],
+        'mark committee reviews',
+        orchestrator.userClient,
+      );
       const bundle = await orchestrator.markCommitteeReview(
         input.thesisId,
         input.reviewLabel,
@@ -413,7 +685,18 @@ export function createHurdleResolver(
   resolver.define(
     'recordCommitteeOverride',
     async ({ payload, context }): Promise<{ ok: boolean; bundle: ThesisBundle }> => {
+      const capabilities = extractCapabilities(context as Record<string, unknown>);
       const input = (payload ?? {}) as { thesisId: string; reason: string };
+      const projectKey = await resolveProjectKeyForThesis(
+        input.thesisId,
+        capabilities.projectKey,
+      );
+      await assertUserJiraPermissions(
+        projectKey,
+        ['EDIT_ISSUES'],
+        'record committee overrides',
+        orchestrator.userClient,
+      );
       const bundle = await orchestrator.recordCommitteeOverride(
         input.thesisId,
         input.reason,
@@ -426,7 +709,18 @@ export function createHurdleResolver(
   resolver.define(
     'clearCommitteeOverride',
     async ({ payload, context }): Promise<{ ok: boolean; bundle: ThesisBundle }> => {
+      const capabilities = extractCapabilities(context as Record<string, unknown>);
       const input = (payload ?? {}) as { thesisId: string };
+      const projectKey = await resolveProjectKeyForThesis(
+        input.thesisId,
+        capabilities.projectKey,
+      );
+      await assertUserJiraPermissions(
+        projectKey,
+        ['EDIT_ISSUES'],
+        'clear committee overrides',
+        orchestrator.userClient,
+      );
       const bundle = await orchestrator.clearCommitteeOverride(
         input.thesisId,
         extractActor(context as Record<string, unknown>),
@@ -443,7 +737,10 @@ export function createHurdleResolver(
     if (!issueKey) {
       throw new Error('Enter a Jira issue key (for example CD-1) to list attachments.');
     }
-    const attachments = await listJiraIssueAttachments(issueKey, orchestrator.client);
+    const attachments = await listJiraIssueAttachments(
+      issueKey,
+      orchestrator.userClient,
+    );
     return {
       ok: true,
       issueKey,
@@ -463,7 +760,7 @@ export function createHurdleResolver(
     }
     const buffer = await downloadJiraAttachmentBuffer(
       input.attachmentId,
-      orchestrator.client,
+      orchestrator.userClient,
     );
     const savedMapping = input.thesisId
       ? await orchestrator.store.getSavedImportMapping<SavedImportMapping>(
@@ -487,7 +784,7 @@ export function createHurdleResolver(
     if (!pageId) {
       throw new Error('Enter a Confluence page ID or paste a Confluence page URL.');
     }
-    const page = await getConfluencePage(pageId, orchestrator.client);
+    const page = await getConfluencePage(pageId, orchestrator.userClient);
     const proposal = parseConfluenceHtmlProposal({
       pageTitle: page.title,
       bodyHtml: page.storageValue,
@@ -525,6 +822,12 @@ export function createHurdleResolver(
       const actor = extractActor(context as Record<string, unknown>);
       const projectKey =
         input.projectKey?.trim() || capabilities.projectKey || 'CD';
+      await assertUserJiraPermissions(
+        projectKey,
+        ['EDIT_ISSUES'],
+        'create or import deals',
+        orchestrator.userClient,
+      );
 
       const built = buildAcquirerDealFromInputs({
         ...input,
@@ -622,16 +925,28 @@ export function createHurdleResolver(
   );
 
   resolver.define('setAutoRevertGuard', async (req) => {
+    const capabilities = extractCapabilities(req.context as Record<string, unknown>);
     const payload = (req.payload ?? {}) as {
       thesisId?: string;
       enabled?: boolean;
     };
     const thesisId = payload.thesisId || 'all';
     const enabled = payload.enabled !== false;
+    const projectKey =
+      thesisId !== 'all'
+        ? await resolveProjectKeyForThesis(thesisId, capabilities.projectKey)
+        : capabilities.projectKey;
+    await assertUserJiraPermissions(
+      projectKey,
+      ['EDIT_ISSUES'],
+      'change approval guard settings',
+      orchestrator.userClient,
+    );
     return orchestrator.setAutoRevertGuard(thesisId, enabled);
   });
 
   resolver.define('savePostCloseMilestone', async (req) => {
+    const capabilities = extractCapabilities(req.context as Record<string, unknown>);
     const payload = (req.payload ?? {}) as {
       thesisId: string;
       id?: string;
@@ -648,6 +963,16 @@ export function createHurdleResolver(
     if (!payload.thesisId || !payload.title?.trim()) {
       throw new Error('Provide a deal and milestone title.');
     }
+    const projectKey = await resolveProjectKeyForThesis(
+      payload.thesisId,
+      capabilities.projectKey,
+    );
+    await assertUserJiraPermissions(
+      projectKey,
+      ['EDIT_ISSUES'],
+      'update post-close milestones',
+      orchestrator.userClient,
+    );
     const bundle = await orchestrator.savePostCloseMilestone(payload.thesisId, {
       id: payload.id,
       title: payload.title,
@@ -664,10 +989,21 @@ export function createHurdleResolver(
   });
 
   resolver.define('syncPostCloseMilestones', async (req) => {
+    const capabilities = extractCapabilities(req.context as Record<string, unknown>);
     const payload = (req.payload ?? {}) as { thesisId?: string };
     if (!payload.thesisId) {
       throw new Error('Missing deal ID.');
     }
+    const projectKey = await resolveProjectKeyForThesis(
+      payload.thesisId,
+      capabilities.projectKey,
+    );
+    await assertUserJiraPermissions(
+      projectKey,
+      ['BROWSE_PROJECTS'],
+      'sync post-close milestones',
+      orchestrator.userClient,
+    );
     const bundle = await orchestrator.syncPostCloseMilestones(payload.thesisId);
     return { ok: true, bundle };
   });

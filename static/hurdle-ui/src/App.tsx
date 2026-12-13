@@ -58,7 +58,7 @@ export function App() {
 
   const [loading, setLoading] = useState(true);
   const [busyAction, setBusyAction] = useState<string | null>(null);
-  const [notice, setNotice] = useState<{ kind: 'cleared' | 'blocked'; text: string } | null>(
+  const [notice, setNotice] = useState<{ kind: 'cleared' | 'drift' | 'blocked'; text: string } | null>(
     null,
   );
 
@@ -253,16 +253,49 @@ export function App() {
     setBusyAction('resetDemo');
     setNotice(null);
     try {
-      const res = await hurdleApi.resetDemoWorkspace({ deleteAtlassianArtifacts: true });
+      const res = await hurdleApi.resetDemoWorkspace({
+        deleteAtlassianArtifacts: true,
+        projectKey: bootstrap?.capabilities.projectKey ?? bootstrap?.projects[0]?.key,
+      });
+      const pagePart =
+        res.deletedPageIds.length > 0
+          ? ` and ${res.deletedPageIds.length} Confluence page${res.deletedPageIds.length === 1 ? '' : 's'}`
+          : '';
+      const warnPart = res.warnings.length > 0 ? ` (${res.warnings[0]})` : '';
       setNotice({
-        kind: 'cleared',
-        text: `Removed ${res.removedThesisIds.length} demo deals and ${res.deletedIssueKeys.length} Jira tickets.`,
+        kind: res.warnings.length > 0 ? 'drift' : 'cleared',
+        text: `Removed ${res.removedThesisIds.length} demo deals, ${res.deletedIssueKeys.length} Jira tickets${pagePart}.${warnPart}`,
       });
       await loadWorkspace();
     } catch (err) {
       setNotice({
         kind: 'blocked',
         text: err instanceof Error ? err.message : 'Reset failed.',
+      });
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleDeleteDeal = async (thesisId: string, deleteJiraIssue: boolean) => {
+    setBusyAction('deleteDeal');
+    setNotice(null);
+    try {
+      const res = await hurdleApi.deleteThesis({ thesisId, deleteJiraIssue });
+      if (bundle?.meta.id === thesisId) {
+        setBundle(null);
+        setViewMode('portfolio');
+      }
+      const warnPart = res.warnings.length > 0 ? ` ${res.warnings[0]}` : '';
+      setNotice({
+        kind: res.warnings.length > 0 ? 'drift' : 'cleared',
+        text: `Deleted deal${res.deletedIssueKey ? ` and Jira ticket ${res.deletedIssueKey}` : ''}.${warnPart}`,
+      });
+      await loadWorkspace();
+    } catch (err) {
+      setNotice({
+        kind: 'blocked',
+        text: err instanceof Error ? err.message : 'Could not delete deal.',
       });
     } finally {
       setBusyAction(null);
@@ -650,7 +683,15 @@ export function App() {
           busyAction={busyAction}
           onSelectDeal={(id) => openDeal(id)}
           onOpenNewDeal={() => setShowNewDeal(true)}
+          onSeedDemo={() =>
+            handleSeedDemo({
+              projectKey:
+                bootstrap.capabilities.projectKey ?? bootstrap.projects[0]?.key,
+              includeConfluence: bootstrap.confluenceAvailable,
+            })
+          }
           onResetDemo={handleResetDemo}
+          onDeleteDeal={handleDeleteDeal}
           onAskRovo={async () => {
             const projectKey =
               bootstrap.capabilities.projectKey ?? bootstrap.projects[0]?.key ?? 'DEALS';

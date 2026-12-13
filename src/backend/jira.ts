@@ -21,6 +21,130 @@ export function createDefaultProductClient(): ProductRequestClient {
   };
 }
 
+/**
+ * User-impersonated Forge client (`api.asUser()`). Used for all user-initiated
+ * reads and imports so Jira and Confluence ACLs natively block cross-project
+ * or restricted-page access.
+ */
+export function createUserProductClient(): ProductRequestClient {
+  return {
+    requestJira: (url, init) => api.asUser().requestJira(url, init),
+    requestConfluence: (url, init) => api.asUser().requestConfluence(url, init),
+  };
+}
+
+export type JiraPermissionKey =
+  | 'BROWSE_PROJECTS'
+  | 'CREATE_ISSUES'
+  | 'EDIT_ISSUES'
+  | 'DELETE_ISSUES'
+  | 'ADMINISTER_PROJECTS';
+
+export interface PermissionCheckResult {
+  allowed: boolean;
+  missing: JiraPermissionKey[];
+  status?: number;
+}
+
+/**
+ * Verifies the invoking user's Jira permissions on a project using `asUser()`.
+ * Fail-closed: HTTP 401/403/404 or missing `havePermission: true` denies access.
+ */
+export async function checkUserJiraPermissions(
+  projectKey: string | undefined,
+  permissions: JiraPermissionKey[],
+  userClient: ProductRequestClient = createUserProductClient(),
+): Promise<PermissionCheckResult> {
+  if (permissions.length === 0) {
+    return { allowed: true, missing: [] };
+  }
+  const permsParam = permissions.join(',');
+  const url = projectKey?.trim()
+    ? route`/rest/api/3/mypermissions?projectKey=${projectKey.trim().toUpperCase()}&permissions=${permsParam}`
+    : route`/rest/api/3/mypermissions?permissions=${permsParam}`;
+  try {
+    const res = await userClient.requestJira(url, {
+      headers: { Accept: 'application/json' },
+    });
+    if (!res.ok) {
+      return { allowed: false, missing: [...permissions], status: res.status };
+    }
+    const data = (await res.json()) as {
+      permissions?: Record<string, { havePermission?: boolean }>;
+    };
+    const missing = permissions.filter(
+      (p) => data.permissions?.[p]?.havePermission !== true,
+    );
+    return {
+      allowed: missing.length === 0,
+      missing,
+      status: res.status,
+    };
+  } catch {
+    return { allowed: false, missing: [...permissions] };
+  }
+}
+
+export async function assertUserJiraPermissions(
+  projectKey: string | undefined,
+  permissions: JiraPermissionKey[],
+  actionLabel: string,
+  userClient: ProductRequestClient = createUserProductClient(),
+): Promise<void> {
+  const check = await checkUserJiraPermissions(projectKey, permissions, userClient);
+  if (!check.allowed) {
+    const scopeText = projectKey?.trim()
+      ? `Jira project ${projectKey.trim().toUpperCase()}`
+      : 'this Jira site';
+    throw new Error(
+      `Permission denied: you do not have permission to ${actionLabel} in ${scopeText}.`,
+    );
+  }
+}
+
+/**
+ * Finds Jira issues carrying a reserved label (for example `hurdle-demo`)
+ * across a project or site so reset/re-seed cleans up earlier and legacy demo
+ * tickets without leaving JQL pollution behind.
+ */
+export async function searchJiraIssuesByLabel(
+  label: string,
+  projectKey?: string,
+  client: ProductRequestClient = createDefaultProductClient(),
+): Promise<string[]> {
+  const cleanLabel = label.replace(/"/g, '');
+  const jql = projectKey?.trim()
+    ? `project = "${projectKey.trim().toUpperCase()}" AND labels = "${cleanLabel}"`
+    : `labels = "${cleanLabel}"`;
+  const keys: string[] = [];
+  let nextPageToken: string | undefined;
+
+  for (let page = 0; page < 5; page++) {
+    const url = nextPageToken
+      ? route`/rest/api/3/search/jql?jql=${jql}&fields=summary&maxResults=100&nextPageToken=${nextPageToken}`
+      : route`/rest/api/3/search/jql?jql=${jql}&fields=summary&maxResults=100`;
+    try {
+      const res = await client.requestJira(url, {
+        headers: { Accept: 'application/json' },
+      });
+      if (!res.ok) break;
+      const data = (await res.json()) as {
+        issues?: Array<{ key?: string }>;
+        nextPageToken?: string;
+        isLast?: boolean;
+      };
+      for (const issue of data.issues ?? []) {
+        if (issue.key) keys.push(issue.key);
+      }
+      if (!data.nextPageToken || data.isLast) break;
+      nextPageToken = data.nextPageToken;
+    } catch {
+      break;
+    }
+  }
+  return Array.from(new Set(keys));
+}
+
 export interface JiraIssueFields {
   summary?: string;
   labels?: string[];
@@ -787,7 +911,7 @@ export async function listJiraIssueAttachments(
 
 export async function downloadJiraAttachmentBuffer(
   attachmentId: string,
-  client: ProductRequestClient = createDefaultProductClient(),
+  client: ProductRequestClient = createUserProductClient(),
 ): Promise<Buffer> {
   const res = await client.requestJira(
     route`/rest/api/3/attachment/content/${attachmentId}`,
@@ -798,6 +922,41 @@ export async function downloadJiraAttachmentBuffer(
       `Failed to download Jira attachment ${attachmentId} (${res.status} ${res.statusText})`,
     );
   }
+  const contentLenHeader = res.headers?.get?.('content-length');
+  if (contentLenHeader) {
+    const declaredBytes = Number(contentLenHeader);
+    if (Number.isFinite(declaredBytes) && declaredBytes > MAX_SPREADSHEET_BYTES) {
+      throw new Error(
+        `Spreadsheet attachment is ${(declaredBytes / (1024 * 1024)).toFixed(1)} MB (limit is 10 MB).`,
+      );
+    }
+  }
+  // Stream-cap reads when a ReadableStream body is exposed so oversized files
+  // cannot OOM the Forge runtime before size validation.
+  const maybeBody = (res as unknown as {
+    body?: { getReader?: () => { read: () => Promise<{ done: boolean; value?: Uint8Array }>; cancel: () => Promise<void> } };
+  }).body;
+  if (maybeBody && typeof maybeBody.getReader === 'function') {
+    const reader = maybeBody.getReader();
+    const chunks: Buffer[] = [];
+    let totalBytes = 0;
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (value) {
+        totalBytes += value.byteLength;
+        if (totalBytes > MAX_SPREADSHEET_BYTES) {
+          await reader.cancel().catch(() => {});
+          throw new Error(
+            `Spreadsheet attachment exceeds the 10 MB limit (stopped at ${(totalBytes / (1024 * 1024)).toFixed(1)} MB).`,
+          );
+        }
+        chunks.push(Buffer.from(value));
+      }
+    }
+    return Buffer.concat(chunks, totalBytes);
+  }
+
   const arrBuf = await res.arrayBuffer();
   if (arrBuf.byteLength > MAX_SPREADSHEET_BYTES) {
     throw new Error(

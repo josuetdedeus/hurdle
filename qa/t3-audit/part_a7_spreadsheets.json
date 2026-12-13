@@ -1,0 +1,654 @@
+[
+  {
+    "name": "1. Official template",
+    "filename": "01-official-template.xlsx",
+    "notes": "Bundled 18-field template",
+    "ok": true,
+    "detectedCount": 18,
+    "unmatchedRequired": [],
+    "warnings": [],
+    "mapped": [
+      {
+        "field": "dealTitle",
+        "value": "Acme Cloud Security (Acquisition)",
+        "raw": "Acme Cloud Security (Acquisition)",
+        "cell": "Deal Inputs!B2",
+        "conf": "exact"
+      },
+      {
+        "field": "dealCode",
+        "value": "ACME-ACQ",
+        "raw": "ACME-ACQ",
+        "cell": "Deal Inputs!B3",
+        "conf": "exact"
+      },
+      {
+        "field": "industryName",
+        "value": "Software (System & Application)",
+        "raw": "Software (System & Application)",
+        "cell": "Deal Inputs!B4",
+        "conf": "exact"
+      },
+      {
+        "field": "currencySymbol",
+        "value": "$",
+        "raw": "$",
+        "cell": "Deal Inputs!B5",
+        "conf": "exact"
+      },
+      {
+        "field": "equityPurchasePriceM",
+        "value": 4200,
+        "raw": "4200",
+        "cell": "Deal Inputs!B6",
+        "conf": "exact"
+      },
+      {
+        "field": "netDebtAssumedM",
+        "value": 300,
+        "raw": "300",
+        "cell": "Deal Inputs!B7",
+        "conf": "exact"
+      },
+      {
+        "field": "transactionFeesM",
+        "value": 75,
+        "raw": "75",
+        "cell": "Deal Inputs!B8",
+        "conf": "exact"
+      },
+      {
+        "field": "baseRevenueM",
+        "value": 1150,
+        "raw": "1150",
+        "cell": "Deal Inputs!B9",
+        "conf": "exact"
+      },
+      {
+        "field": "revCagr",
+        "value": 0.14,
+        "raw": "0.14",
+        "cell": "Deal Inputs!B10",
+        "conf": "exact"
+      },
+      {
+        "field": "ebitdaMargin",
+        "value": 0.32,
+        "raw": "0.32",
+        "cell": "Deal Inputs!B11",
+        "conf": "exact"
+      },
+      {
+        "field": "wacc",
+        "value": 0.0934,
+        "raw": "0.0934",
+        "cell": "Deal Inputs!B12",
+        "conf": "exact"
+      },
+      {
+        "field": "hurdleRiskPremium",
+        "value": 0.01,
+        "raw": "0.01",
+        "cell": "Deal Inputs!B13",
+        "conf": "exact"
+      },
+      {
+        "field": "runRateCostSynergiesM",
+        "value": 165,
+        "raw": "165",
+        "cell": "Deal Inputs!B14",
+        "conf": "exact"
+      },
+      {
+        "field": "runRateRevenueSynergiesM",
+        "value": 90,
+        "raw": "90",
+        "cell": "Deal Inputs!B15",
+        "conf": "exact"
+      },
+      {
+        "field": "costToAchieveM",
+        "value": 120,
+        "raw": "120",
+        "cell": "Deal Inputs!B16",
+        "conf": "exact"
+      },
+      {
+        "field": "capexPctOfRevenue",
+        "value": 0.04,
+        "raw": "0.04",
+        "cell": "Deal Inputs!B17",
+        "conf": "exact"
+      },
+      {
+        "field": "taxRate",
+        "value": 0.21,
+        "raw": "0.21",
+        "cell": "Deal Inputs!B18",
+        "conf": "exact"
+      },
+      {
+        "field": "termGrowth",
+        "value": 0.03,
+        "raw": "0.03",
+        "cell": "Deal Inputs!B19",
+        "conf": "exact"
+      }
+    ],
+    "built": {
+      "title": "Acme Cloud Security (Acquisition)",
+      "code": "ACME-ACQ",
+      "pricePaidM": 4575,
+      "npvM": 2547,
+      "irrPct": 21.69,
+      "clearProbPct": 97.1,
+      "gate": "CLEARED",
+      "gateReason": "Clears hurdle: ~95% chance of positive NPV (21.7% IRR vs 10.3% hurdle), downside case -5.5%, zero open blockers."
+    },
+    "buildErr": null
+  },
+  {
+    "name": "2. Messy multi-sheet ($B + $M mixed)",
+    "filename": "02-messy-multisheet.xlsx",
+    "notes": "Cover sheet, blank cols, $B strings mixed with $M number, extra GL tab",
+    "ok": true,
+    "detectedCount": 8,
+    "unmatchedRequired": [
+      "baseRevenueM"
+    ],
+    "warnings": [],
+    "mapped": [
+      {
+        "field": "dealTitle",
+        "value": "Orion Industrial Sensors",
+        "raw": "Orion Industrial Sensors",
+        "cell": "Executive Summary!D2",
+        "conf": "matched"
+      },
+      {
+        "field": "dealCode",
+        "value": "ORION-26",
+        "raw": "ORION-26",
+        "cell": "Executive Summary!D3",
+        "conf": "matched"
+      },
+      {
+        "field": "industryName",
+        "value": "Machinery",
+        "raw": "Machinery",
+        "cell": "Executive Summary!D4",
+        "conf": "matched"
+      },
+      {
+        "field": "equityPurchasePriceM",
+        "value": 3400,
+        "raw": "$3.4B",
+        "cell": "Executive Summary!D5",
+        "conf": "matched"
+      },
+      {
+        "field": "revCagr",
+        "value": 0.075,
+        "raw": "7.5%",
+        "cell": "Executive Summary!D8",
+        "conf": "matched"
+      },
+      {
+        "field": "ebitdaMargin",
+        "value": 0.24,
+        "raw": "24.0%",
+        "cell": "Executive Summary!D9",
+        "conf": "matched"
+      },
+      {
+        "field": "wacc",
+        "value": 0.092,
+        "raw": "9.2%",
+        "cell": "Executive Summary!D11",
+        "conf": "matched"
+      },
+      {
+        "field": "runRateCostSynergiesM",
+        "value": 120,
+        "raw": "120",
+        "cell": "Executive Summary!D10",
+        "conf": "matched"
+      }
+    ],
+    "built": {
+      "title": "Orion Industrial Sensors",
+      "code": "ORION-26",
+      "pricePaidM": 3400,
+      "npvM": -970,
+      "irrPct": 1.57,
+      "clearProbPct": 4.5,
+      "gate": "BLOCKED",
+      "gateReason": "Approval blocked: ~5% chance of positive NPV (committee minimum is 60%); downside case averages -53.0% (limit is -22%); Year-3 ROIC (4.7%) sits below WACC (9.2%)."
+    },
+    "buildErr": null
+  },
+  {
+    "name": "3. Sparse / missing fields",
+    "filename": "03-sparse-missing.xlsx",
+    "notes": "Only 4 fields provided; tests Damodaran defaults",
+    "ok": true,
+    "detectedCount": 4,
+    "unmatchedRequired": [
+      "ebitdaMargin"
+    ],
+    "warnings": [],
+    "mapped": [
+      {
+        "field": "dealTitle",
+        "value": "Apex Robotics",
+        "raw": "Apex Robotics",
+        "cell": "Quick Pitch!B1",
+        "conf": "matched"
+      },
+      {
+        "field": "industryName",
+        "value": "Electronics (General)",
+        "raw": "Electronics (General)",
+        "cell": "Quick Pitch!B4",
+        "conf": "matched"
+      },
+      {
+        "field": "equityPurchasePriceM",
+        "value": 850,
+        "raw": "850",
+        "cell": "Quick Pitch!B2",
+        "conf": "matched"
+      },
+      {
+        "field": "baseRevenueM",
+        "value": 240,
+        "raw": "240",
+        "cell": "Quick Pitch!B3",
+        "conf": "matched"
+      }
+    ],
+    "built": {
+      "title": "Apex Robotics",
+      "code": "TEST",
+      "pricePaidM": 850,
+      "npvM": 120,
+      "irrPct": 12.23,
+      "clearProbPct": 71.9,
+      "gate": "BLOCKED",
+      "gateReason": "Approval blocked: downside case averages -37.9% (limit is -22%); Year-3 ROIC (6.9%) sits below WACC (9.0%)."
+    },
+    "buildErr": null
+  },
+  {
+    "name": "4. Wrong/ambiguous units ($K, raw $, mixed %)",
+    "filename": "04-wrong-units.xlsx",
+    "notes": "Tests whether parser misreads $000s or raw dollars as $M",
+    "ok": true,
+    "detectedCount": 7,
+    "unmatchedRequired": [],
+    "warnings": [],
+    "mapped": [
+      {
+        "field": "dealTitle",
+        "value": "KiloCloud Systems",
+        "raw": "KiloCloud Systems",
+        "cell": "Model ($ in thousands)!B1",
+        "conf": "matched"
+      },
+      {
+        "field": "equityPurchasePriceM",
+        "value": 1500000,
+        "raw": "1500000",
+        "cell": "Model ($ in thousands)!B2",
+        "conf": "matched"
+      },
+      {
+        "field": "baseRevenueM",
+        "value": 420000000,
+        "raw": "420000000",
+        "cell": "Model ($ in thousands)!B3",
+        "conf": "matched"
+      },
+      {
+        "field": "revCagr",
+        "value": 0.12,
+        "raw": "0.12",
+        "cell": "Model ($ in thousands)!B5",
+        "conf": "matched"
+      },
+      {
+        "field": "ebitdaMargin",
+        "value": 0.28,
+        "raw": "28",
+        "cell": "Model ($ in thousands)!B4",
+        "conf": "matched"
+      },
+      {
+        "field": "wacc",
+        "value": 0.095,
+        "raw": "9.5",
+        "cell": "Model ($ in thousands)!B6",
+        "conf": "matched"
+      },
+      {
+        "field": "termGrowth",
+        "value": 0.025,
+        "raw": "0.025",
+        "cell": "Model ($ in thousands)!B7",
+        "conf": "matched"
+      }
+    ],
+    "built": null,
+    "buildErr": "Cannot read properties of undefined (reading 'trim')"
+  },
+  {
+    "name": "5. Standard US CSV",
+    "filename": "05-us-standard.csv",
+    "notes": "Clean comma CSV",
+    "ok": true,
+    "detectedCount": 12,
+    "unmatchedRequired": [],
+    "warnings": [],
+    "mapped": [
+      {
+        "field": "dealTitle",
+        "value": "Beacon Health IT",
+        "raw": "Beacon Health IT",
+        "cell": "CSV!B2",
+        "conf": "matched"
+      },
+      {
+        "field": "dealCode",
+        "value": "BCN-HIT",
+        "raw": "BCN-HIT",
+        "cell": "CSV!B3",
+        "conf": "matched"
+      },
+      {
+        "field": "industryName",
+        "value": "Healthcare Information and Technology",
+        "raw": "Healthcare Information and Technology",
+        "cell": "CSV!B4",
+        "conf": "matched"
+      },
+      {
+        "field": "equityPurchasePriceM",
+        "value": 2100,
+        "raw": "2100",
+        "cell": "CSV!B5",
+        "conf": "matched"
+      },
+      {
+        "field": "netDebtAssumedM",
+        "value": 250,
+        "raw": "250",
+        "cell": "CSV!B6",
+        "conf": "matched"
+      },
+      {
+        "field": "transactionFeesM",
+        "value": 45,
+        "raw": "45",
+        "cell": "CSV!B7",
+        "conf": "matched"
+      },
+      {
+        "field": "baseRevenueM",
+        "value": 640,
+        "raw": "640",
+        "cell": "CSV!B8",
+        "conf": "matched"
+      },
+      {
+        "field": "revCagr",
+        "value": 0.11,
+        "raw": "11.0%",
+        "cell": "CSV!B9",
+        "conf": "matched"
+      },
+      {
+        "field": "ebitdaMargin",
+        "value": 0.265,
+        "raw": "26.5%",
+        "cell": "CSV!B10",
+        "conf": "matched"
+      },
+      {
+        "field": "wacc",
+        "value": 0.09,
+        "raw": "9.0%",
+        "cell": "CSV!B11",
+        "conf": "matched"
+      },
+      {
+        "field": "runRateCostSynergiesM",
+        "value": 85,
+        "raw": "85",
+        "cell": "CSV!B12",
+        "conf": "matched"
+      },
+      {
+        "field": "costToAchieveM",
+        "value": 60,
+        "raw": "60",
+        "cell": "CSV!B13",
+        "conf": "matched"
+      }
+    ],
+    "built": {
+      "title": "Beacon Health IT",
+      "code": "BCN-HIT",
+      "pricePaidM": 2395,
+      "npvM": 1890,
+      "irrPct": 23.8,
+      "clearProbPct": 98.3,
+      "gate": "CLEARED",
+      "gateReason": "Clears hurdle: ~100% chance of positive NPV (23.8% IRR vs 9.0% hurdle), downside case +2.8%, zero open blockers."
+    },
+    "buildErr": null
+  },
+  {
+    "name": "6. European semicolon/comma CSV",
+    "filename": "06-eu-semicolon.csv",
+    "notes": "Tests European thousand dots and decimal commas",
+    "ok": true,
+    "detectedCount": 9,
+    "unmatchedRequired": [],
+    "warnings": [],
+    "mapped": [
+      {
+        "field": "dealTitle",
+        "value": "Nordic Grid Software",
+        "raw": "Nordic Grid Software",
+        "cell": "CSV!B2",
+        "conf": "matched"
+      },
+      {
+        "field": "dealCode",
+        "value": "NGS-EUR",
+        "raw": "NGS-EUR",
+        "cell": "CSV!B3",
+        "conf": "matched"
+      },
+      {
+        "field": "currencySymbol",
+        "value": "€",
+        "raw": "€",
+        "cell": "CSV!B4",
+        "conf": "matched"
+      },
+      {
+        "field": "equityPurchasePriceM",
+        "value": 1850.5,
+        "raw": "1.850,5",
+        "cell": "CSV!B5",
+        "conf": "matched"
+      },
+      {
+        "field": "netDebtAssumedM",
+        "value": 220,
+        "raw": "220,0",
+        "cell": "CSV!B6",
+        "conf": "matched"
+      },
+      {
+        "field": "baseRevenueM",
+        "value": 510.25,
+        "raw": "510,25",
+        "cell": "CSV!B7",
+        "conf": "matched"
+      },
+      {
+        "field": "revCagr",
+        "value": 0.085,
+        "raw": "8,5%",
+        "cell": "CSV!B8",
+        "conf": "matched"
+      },
+      {
+        "field": "ebitdaMargin",
+        "value": 0.29,
+        "raw": "29,0%",
+        "cell": "CSV!B9",
+        "conf": "matched"
+      },
+      {
+        "field": "wacc",
+        "value": 0.087,
+        "raw": "8,7%",
+        "cell": "CSV!B10",
+        "conf": "matched"
+      }
+    ],
+    "built": null,
+    "buildErr": "Cannot read properties of undefined (reading 'trim')"
+  },
+  {
+    "name": "7. Excel formulas (cached + uncached)",
+    "filename": "07-formulas.xlsx",
+    "notes": "Tests how ExcelJS handles cached vs uncached formulas",
+    "ok": true,
+    "detectedCount": 4,
+    "unmatchedRequired": [
+      "baseRevenueM"
+    ],
+    "warnings": [],
+    "mapped": [
+      {
+        "field": "dealTitle",
+        "value": "FormulaCo",
+        "raw": "FormulaCo",
+        "cell": "Assumptions!B1",
+        "conf": "matched"
+      },
+      {
+        "field": "equityPurchasePriceM",
+        "value": 1500,
+        "raw": "1500",
+        "cell": "Assumptions!B2",
+        "conf": "matched"
+      },
+      {
+        "field": "ebitdaMargin",
+        "value": 0.25,
+        "raw": "0.25",
+        "cell": "Assumptions!B4",
+        "conf": "matched"
+      },
+      {
+        "field": "wacc",
+        "value": 0.09,
+        "raw": "0.09",
+        "cell": "Assumptions!B5",
+        "conf": "matched"
+      }
+    ],
+    "built": null,
+    "buildErr": "Cannot read properties of undefined (reading 'trim')"
+  },
+  {
+    "name": "8. Adversarial values & formula injection",
+    "filename": "08-adversarial.csv",
+    "notes": "Negative price/rev, WACC < g, 150% margin, CSV formula payload",
+    "ok": true,
+    "detectedCount": 7,
+    "unmatchedRequired": [],
+    "warnings": [],
+    "mapped": [
+      {
+        "field": "dealTitle",
+        "value": "=HYPERLINK(http://evil.example",
+        "raw": "=HYPERLINK(http://evil.example",
+        "cell": "CSV!B2",
+        "conf": "matched"
+      },
+      {
+        "field": "equityPurchasePriceM",
+        "value": -500,
+        "raw": "-500",
+        "cell": "CSV!B3",
+        "conf": "matched"
+      },
+      {
+        "field": "baseRevenueM",
+        "value": -100,
+        "raw": "-100",
+        "cell": "CSV!B4",
+        "conf": "matched"
+      },
+      {
+        "field": "ebitdaMargin",
+        "value": 1.5,
+        "raw": "150%",
+        "cell": "CSV!B5",
+        "conf": "matched"
+      },
+      {
+        "field": "wacc",
+        "value": 0.02,
+        "raw": "2.0%",
+        "cell": "CSV!B6",
+        "conf": "matched"
+      },
+      {
+        "field": "taxRate",
+        "value": 0.8,
+        "raw": "80%",
+        "cell": "CSV!B8",
+        "conf": "matched"
+      },
+      {
+        "field": "termGrowth",
+        "value": 0.05,
+        "raw": "5.0%",
+        "cell": "CSV!B7",
+        "conf": "matched"
+      }
+    ],
+    "built": null,
+    "buildErr": "Cannot read properties of undefined (reading 'trim')"
+  },
+  {
+    "name": "9. Empty / unmapped workbook",
+    "filename": "09-empty.xlsx",
+    "notes": "No recognizable deal fields",
+    "ok": true,
+    "detectedCount": 0,
+    "unmatchedRequired": [
+      "equityPurchasePriceM",
+      "baseRevenueM",
+      "ebitdaMargin"
+    ],
+    "warnings": [],
+    "mapped": [],
+    "built": null,
+    "buildErr": "Cannot read properties of undefined (reading 'trim')"
+  },
+  {
+    "name": "10. Corrupted .xlsx file",
+    "filename": "10-corrupted.xlsx",
+    "notes": "Tests error handling on corrupt attachment",
+    "ok": false,
+    "error": "Can't find end of central directory : is this a zip file ? If it is, see https://stuk.github.io/jszip/documentation/howto/read_zip.html"
+  }
+]
