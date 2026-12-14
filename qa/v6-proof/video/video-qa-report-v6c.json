@@ -1,0 +1,150 @@
+{
+  "version": "C",
+  "file": "C:\\Users\\josue\\codegeist\\hurdle\\assets\\video\\hurdle-v6-C-opener.mp4",
+  "srt": "C:\\Users\\josue\\codegeist\\hurdle\\assets\\video\\hurdle-v6-C-opener.srt",
+  "contactSheet": "C:\\Users\\josue\\codegeist\\hurdle\\assets\\video\\hurdle-v6-C-contact-sheet.png",
+  "meta": {
+    "width": 1920,
+    "height": 1080,
+    "rFrameRate": "60/1",
+    "avgFrameRate": "60/1",
+    "durationSec": 216.0,
+    "durationFmt": "3:35",
+    "audioCodec": "aac",
+    "audioSampleRate": 48000,
+    "sizeMB": 25.29
+  },
+  "integratedLufs": -16.0,
+  "captionCount": 89,
+  "maxCaptionChars": 50,
+  "stabilityBackgroundFullStretch": {
+    "totalChecked": 12,
+    "exactByteIdentical": 0,
+    "allStable": true,
+    "maxMae": 0.1289,
+    "stretches": [
+      {
+        "label": "opener_hold_0",
+        "tStart": 0.2,
+        "tEnd": 4.661,
+        "exactByteIdentical": false,
+        "stable": true,
+        "mae": 0.0316,
+        "maxDiff": 7
+      },
+      {
+        "label": "opener_hold_2",
+        "tStart": 5.961,
+        "tEnd": 9.53,
+        "exactByteIdentical": false,
+        "stable": true,
+        "mae": 0.0456,
+        "maxDiff": 6
+      },
+      {
+        "label": "opener_hold_4",
+        "tStart": 10.83,
+        "tEnd": 13.52,
+        "exactByteIdentical": false,
+        "stable": true,
+        "mae": 0.0502,
+        "maxDiff": 7
+      },
+      {
+        "label": "opener_hold_6",
+        "tStart": 15.32,
+        "tEnd": 19.03,
+        "exactByteIdentical": false,
+        "stable": true,
+        "mae": 0.0652,
+        "maxDiff": 9
+      },
+      {
+        "label": "s02_truths",
+        "tStart": 59.367,
+        "tEnd": 63.967,
+        "exactByteIdentical": false,
+        "stable": true,
+        "mae": 0.0734,
+        "maxDiff": 6
+      },
+      {
+        "label": "s04_hard",
+        "tStart": 114.333,
+        "tEnd": 119.65,
+        "exactByteIdentical": false,
+        "stable": true,
+        "mae": 0.0766,
+        "maxDiff": 7
+      },
+      {
+        "label": "s07_backtest",
+        "tStart": 161.15,
+        "tEnd": 172.25,
+        "exactByteIdentical": false,
+        "stable": true,
+        "mae": 0.0756,
+        "maxDiff": 6
+      },
+      {
+        "label": "s07_bt_rows",
+        "tStart": 172.85,
+        "tEnd": 181.833,
+        "exactByteIdentical": false,
+        "stable": true,
+        "mae": 0.0735,
+        "maxDiff": 9
+      },
+      {
+        "label": "s08_pc",
+        "tStart": 189.0,
+        "tEnd": 194.017,
+        "exactByteIdentical": false,
+        "stable": true,
+        "mae": 0.061,
+        "maxDiff": 5
+      },
+      {
+        "label": "s08_hist",
+        "tStart": 194.617,
+        "tEnd": 198.083,
+        "exactByteIdentical": false,
+        "stable": true,
+        "mae": 0.0685,
+        "maxDiff": 6
+      },
+      {
+        "label": "s09_rules",
+        "tStart": 198.683,
+        "tEnd": 209.55,
+        "exactByteIdentical": false,
+        "stable": true,
+        "mae": 0.1289,
+        "maxDiff": 7
+      },
+      {
+        "label": "s09_close",
+        "tStart": 210.45,
+        "tEnd": 215.267,
+        "exactByteIdentical": false,
+        "stable": true,
+        "mae": 0.0408,
+        "maxDiff": 6
+      }
+    ]
+  },
+  "stabilityFullFramePerCaptionHold": {
+    "totalChecked": 24,
+    "exactByteIdentical": 1,
+    "allStable": true,
+    "maxMae": 0.1304
+  },
+  "captionAuditSheets720p": [
+    "C:\\Users\\josue\\codegeist\\hurdle\\qa\\v6-proof\\video\\captions-720p-sheet-1.png",
+    "C:\\Users\\josue\\codegeist\\hurdle\\qa\\v6-proof\\video\\captions-720p-sheet-2.png",
+    "C:\\Users\\josue\\codegeist\\hurdle\\qa\\v6-proof\\video\\captions-720p-sheet-3.png",
+    "C:\\Users\\josue\\codegeist\\hurdle\\qa\\v6-proof\\video\\captions-720p-sheet-4.png",
+    "C:\\Users\\josue\\codegeist\\hurdle\\qa\\v6-proof\\video\\captions-720p-sheet-5.png",
+    "C:\\Users\\josue\\codegeist\\hurdle\\qa\\v6-proof\\video\\captions-720p-sheet-6.png"
+  ]
+}

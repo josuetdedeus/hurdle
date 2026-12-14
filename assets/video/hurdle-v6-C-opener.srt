@@ -1,0 +1,355 @@
+1
+00:00:00,450 --> 00:00:02,628
+Big acquisitions can lose billions
+
+2
+00:00:02,628 --> 00:00:04,611
+when the numbers behind them change.
+
+3
+00:00:04,861 --> 00:00:08,090
+Teladoc wrote down $13.4 billion
+
+4
+00:00:08,090 --> 00:00:09,480
+after buying Livongo.
+
+5
+00:00:09,730 --> 00:00:13,470
+HP wrote down $8.8 billion on Autonomy.
+
+6
+00:00:13,720 --> 00:00:16,221
+Yet in many deal teams, the diligence work
+
+7
+00:00:16,221 --> 00:00:18,731
+and the deal model still don't talk to each other.
+
+8
+00:00:19,530 --> 00:00:22,318
+Checks before a deal are called due diligence.
+
+9
+00:00:22,568 --> 00:00:25,074
+In corporate development they live in Jira.
+
+10
+00:00:25,324 --> 00:00:27,656
+Committee memos live in Confluence.
+
+11
+00:00:27,906 --> 00:00:30,035
+Deal models live in spreadsheets.
+
+12
+00:00:30,285 --> 00:00:31,524
+Nothing links them.
+
+13
+00:00:31,774 --> 00:00:34,109
+Corporate development and integration teams
+
+14
+00:00:34,109 --> 00:00:35,733
+already plan diligence work
+
+15
+00:00:35,733 --> 00:00:37,485
+in Jira and Confluence.
+
+16
+00:00:37,734 --> 00:00:39,685
+If a check fails, the model often
+
+17
+00:00:39,685 --> 00:00:41,574
+stays the same until approval.
+
+18
+00:00:42,374 --> 00:00:45,085
+Hurdle puts the deal model inside Jira.
+
+19
+00:00:45,335 --> 00:00:46,808
+Here is an illustrative case
+
+20
+00:00:46,808 --> 00:00:50,196
+built from public filings for Broadcom and VMware.
+
+21
+00:00:50,447 --> 00:00:53,121
+First, Hurdle checks whether future cash flows
+
+22
+00:00:53,121 --> 00:00:54,976
+are worth more than the price paid.
+
+23
+00:00:55,226 --> 00:00:57,398
+This is called net present value.
+
+24
+00:00:57,648 --> 00:00:59,924
+Next, it checks whether the return beats
+
+25
+00:00:59,924 --> 00:01:01,904
+the minimum the committee requires.
+
+26
+00:01:02,154 --> 00:01:04,008
+This is called the hurdle rate.
+
+27
+00:01:04,258 --> 00:01:07,098
+Then Hurdle runs the deal 5,000 times
+
+28
+00:01:07,098 --> 00:01:08,552
+with different assumptions.
+
+29
+00:01:08,803 --> 00:01:11,446
+This is called a Monte Carlo simulation.
+
+30
+00:01:11,695 --> 00:01:13,952
+It shows how often the deal clears.
+
+31
+00:01:14,753 --> 00:01:15,937
+Every part of the model
+
+32
+00:01:15,937 --> 00:01:17,994
+links to live Jira tickets.
+
+33
+00:01:18,244 --> 00:01:21,422
+Say the team flags a problem during due diligence.
+
+34
+00:01:21,672 --> 00:01:23,242
+Hurdle widens the range
+
+35
+00:01:23,242 --> 00:01:24,650
+for that part of the model.
+
+36
+00:01:24,900 --> 00:01:27,853
+Then it reruns all 5,000 scenarios.
+
+37
+00:01:28,103 --> 00:01:31,585
+It tracks the average of the worst 5% of outcomes.
+
+38
+00:01:31,836 --> 00:01:34,563
+This is called conditional value at risk.
+
+39
+00:01:34,813 --> 00:01:37,267
+If the downside breaks the committee limit,
+
+40
+00:01:37,267 --> 00:01:39,372
+the deal flips to Blocked on its own.
+
+41
+00:01:40,172 --> 00:01:41,777
+Now someone tries to approve
+
+42
+00:01:41,777 --> 00:01:43,902
+a blocked deal in Jira anyway.
+
+43
+00:01:44,152 --> 00:01:46,045
+Hurdle catches the move to Done
+
+44
+00:01:46,045 --> 00:01:47,513
+with no admin setup.
+
+45
+00:01:47,763 --> 00:01:50,728
+It sends the ticket back to its previous status.
+
+46
+00:01:50,978 --> 00:01:53,776
+It also leaves a comment with the exact reason.
+
+47
+00:01:54,026 --> 00:01:56,947
+Teams can also add a workflow validator.
+
+48
+00:01:57,197 --> 00:01:59,447
+It stops the click before it happens.
+
+49
+00:02:00,247 --> 00:02:02,728
+Reviewers can ask how to rescue a deal.
+
+50
+00:02:02,978 --> 00:02:05,056
+They click Ask Hurdle in Rovo.
+
+51
+00:02:05,306 --> 00:02:07,060
+The assistant gets its numbers
+
+52
+00:02:07,060 --> 00:02:09,053
+straight from the calculation engine.
+
+53
+00:02:09,303 --> 00:02:12,272
+It cites the exact thresholds the deal must meet
+
+54
+00:02:12,272 --> 00:02:13,729
+and the saved check number.
+
+55
+00:02:13,979 --> 00:02:15,891
+The same nine tools also work
+
+56
+00:02:15,891 --> 00:02:17,536
+with outside AI tools.
+
+57
+00:02:17,786 --> 00:02:19,530
+They connect through Atlassian's
+
+58
+00:02:19,530 --> 00:02:21,653
+standard link for AI tools.
+
+59
+00:02:21,903 --> 00:02:24,703
+This is called the Model Context Protocol.
+
+60
+00:02:25,503 --> 00:02:27,987
+Adding a real deal takes ten seconds.
+
+61
+00:02:28,237 --> 00:02:32,085
+Attach an Excel or CSV model to any Jira ticket.
+
+62
+00:02:32,336 --> 00:02:34,688
+Check the cells Hurdle found on screen.
+
+63
+00:02:34,938 --> 00:02:35,892
+Then save.
+
+64
+00:02:36,142 --> 00:02:38,556
+You can also import a Confluence table
+
+65
+00:02:38,556 --> 00:02:40,388
+or start from a guided form.
+
+66
+00:02:41,188 --> 00:02:43,987
+Hurdle also includes a historical check.
+
+67
+00:02:44,237 --> 00:02:45,868
+This is called a backtest.
+
+68
+00:02:46,118 --> 00:02:48,920
+It replays twelve public deals using only
+
+69
+00:02:48,920 --> 00:02:50,764
+what was known on announcement day.
+
+70
+00:02:51,014 --> 00:02:52,713
+Then it compares its verdict
+
+71
+00:02:52,713 --> 00:02:54,182
+with what happened next.
+
+72
+00:02:54,432 --> 00:02:57,105
+It blocked all four deals that later failed.
+
+73
+00:02:57,355 --> 00:02:59,900
+It wrongly blocked one of the four that worked.
+
+74
+00:03:00,150 --> 00:03:01,920
+That was Cisco and Splunk.
+
+75
+00:03:02,170 --> 00:03:03,961
+Timeline Replay steps through
+
+76
+00:03:03,961 --> 00:03:05,440
+the real public dates.
+
+77
+00:03:05,691 --> 00:03:08,242
+The gate changes as each event happens.
+
+78
+00:03:09,042 --> 00:03:11,214
+After approval, Hurdle writes a clean
+
+79
+00:03:11,214 --> 00:03:13,239
+decision record in Confluence.
+
+80
+00:03:13,489 --> 00:03:15,649
+It also tracks promised synergies
+
+81
+00:03:15,649 --> 00:03:17,912
+against delivered results in Jira.
+
+82
+00:03:18,712 --> 00:03:21,610
+Every demo deal comes from public filings.
+
+83
+00:03:21,860 --> 00:03:23,566
+Default benchmarks come from
+
+84
+00:03:23,566 --> 00:03:25,779
+NYU Stern industry data.
+
+85
+00:03:26,030 --> 00:03:28,242
+Every calculation stays inside
+
+86
+00:03:28,242 --> 00:03:29,631
+your Atlassian site.
+
+87
+00:03:29,881 --> 00:03:31,296
+No data leaves it.
+
+88
+00:03:31,546 --> 00:03:33,373
+Hurdle stops deals in Jira
+
+89
+00:03:33,373 --> 00:03:34,799
+when the numbers say no.
